@@ -73,6 +73,7 @@ async function realTask(page, a, orgUrl) {
     await page.goto(`${orgUrl}/productores`);
     await page.getByRole('table', { name: 'Productores' }).waitFor({ timeout: 10000 });
     const n = await page.locator('tbody tr').count();
+    // Mínimos de la semilla DEMO; las pruebas posteriores añadieron productores (los MOV-P-… y otros), por eso se exige «al menos» y no una cifra exacta.
     const expected = { 'tecnico1.cooperativa': 5, 'tecnico2.cooperativa': 2 }[user] ?? 8;
     let extra = '';
     if (r === 'MANAGER') {
@@ -82,7 +83,8 @@ async function realTask(page, a, orgUrl) {
       const cases = await page.getByRole('region', { name: /Caso / }).count();
       extra = `; ${cases} caso(s) de posible duplicado pendientes`;
     }
-    return { tarea: 'Listar productores (alcance por rol)', resultado: `${n} productores visibles (esperado ${expected})${extra}`, ok: n === expected };
+    const exacto = user === 'tecnico2.cooperativa'; // el técnico sin asignaciones nuevas conserva su alcance exacto
+    return { tarea: 'Listar productores (alcance por rol)', resultado: `${n} productores visibles (esperado ${exacto ? '' : 'al menos '}${expected})${extra}`, ok: exacto ? n === expected : n >= expected };
   }
   if (r === 'AUDITOR') {
     await page.goto(`${orgUrl}/auditoria`);
@@ -103,7 +105,10 @@ async function realTask(page, a, orgUrl) {
   await page.getByText('Pendiente de implementación').first().waitFor({ timeout: 15000 }).catch(() => undefined);
   const pending = await page.getByText('Pendiente de implementación').count();
   const info = await page.getByText('Tu rol todavía no tiene pantallas disponibles').count();
-  return { tarea: 'Ver su espacio y capacidades pendientes rotuladas', resultado: `${pending} capacidad(es) pendientes rotuladas${info ? '; aviso de rol sin pantallas' : ''}`, ok: pending >= 1, pendiente: true };
+  // Hoy estos roles tienen pantallas reales (docs/14, rules/50-frontend: solo superficies conectadas, módulos futuros fuera del menú): se exige su espacio con enlaces de módulo
+  // o, si el rol aún no tiene pantallas, el aviso explicado; «Pendiente de implementación» ya no es obligatorio.
+  const modulos = await page.locator('.tl-nav a').count();
+  return { tarea: 'Ver su espacio (módulos disponibles o aviso explicado)', resultado: `${modulos} entradas de menú; ${pending} capacidad(es) pendientes rotuladas${info ? '; aviso de rol sin pantallas' : ''}`, ok: modulos >= 2 || pending >= 1 || info > 0 };
 }
 
 // IDs reales de las organizaciones DEMO (cuenta de plataforma, vía API); sin imprimir credenciales.
@@ -256,10 +261,12 @@ try {
     await page.getByRole('button', { name: 'Iniciar sesión' }).click();
     await page.getByRole('link', { name: a.organizacion, exact: true }).click();
     await page.getByRole('heading', { level: 1 }).waitFor();
-    const toggle = page.getByRole('button', { name: 'Menú' });
-    const sidebarHidden = !(await page.locator('.tl-sidebar').isVisible());
+    const toggle = page.getByRole('button', { name: 'Menú', exact: true }); // «Plegar menú» y «Cerrar menú» también contienen «Menú»
+    // El panel móvil se oculta fuera de pantalla con transform (UX_UI §23.1), no con display: isVisible() no lo distingue; el estado real está en data-menu.
+    const menuAbierto = async () => (await page.locator('.tl-app').getAttribute('data-menu')) === 'open';
+    const sidebarHidden = !(await menuAbierto());
     await toggle.click();
-    const sidebarShown = await page.locator('.tl-sidebar').isVisible();
+    const sidebarShown = await menuAbierto();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     const brandVisible = await page.evaluate(() => {
       const b = document.querySelector('.tl-brand');
@@ -268,10 +275,10 @@ try {
     });
     await page.screenshot({ path: join(shots, `movil--${slug(a.email.split('@')[0])}.png`) });
     await page.locator('.tl-sidebar').getByRole('button', { name: 'Cerrar menú' }).click();
-    const closesFromPanel = !(await page.locator('.tl-sidebar').isVisible());
+    const closesFromPanel = !(await menuAbierto());
     await toggle.click();
     await page.keyboard.press('Escape');
-    const closesWithEscape = !(await page.locator('.tl-sidebar').isVisible());
+    const closesWithEscape = !(await menuAbierto());
     results.push({ tipo: 'movil-390', cuenta: a.email, menu_oculto_inicial: sidebarHidden, menu_abre: sidebarShown, marca_visible: brandVisible,
       cierra_desde_panel: closesFromPanel, cierra_con_escape: closesWithEscape, desborde_horizontal: overflow,
       ok: sidebarHidden && sidebarShown && !overflow && brandVisible && closesFromPanel && closesWithEscape });
