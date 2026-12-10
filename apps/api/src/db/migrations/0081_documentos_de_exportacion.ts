@@ -56,7 +56,8 @@ export async function up(db: Kysely<unknown>): Promise<void> {
       ('CERTIFICATE_OF_ORIGIN', 'Certificado de origen', ARRAY['shipment'], 'OPERATIONAL', 'Propuesta 2026-12-10 (D-1); orientativo, B05'),
       ('SHIPMENT_QUALITY_CERTIFICATE', 'Certificado de calidad del embarque', ARRAY['shipment'], 'OPERATIONAL', 'Propuesta 2026-12-10 (D-1); no sustituye la decisión de calidad del lote'),
       ('VOLUNTARY_CERTIFICATION', 'Certificación voluntaria', ARRAY['shipment'], 'OPERATIONAL', 'Propuesta 2026-12-10 (D-1); docs/13: aporta soporte cuando aplica y no sustituye la diligencia'),
-      ('OTHER_EXPORT_SUPPORT', 'Otro soporte de exportación', ARRAY['shipment'], 'OPERATIONAL', 'Propuesta 2026-12-10 (D-1); válvula con título obligatorio')`.execute(db);
+      ('OTHER_EXPORT_SUPPORT', 'Otro soporte de exportación', ARRAY['shipment'], 'OPERATIONAL', 'Propuesta 2026-12-10 (D-1); válvula con título obligatorio')
+    ON CONFLICT (code) DO NOTHING`.execute(db); // idempotente: el down no retira tipos de catálogo, así que revertir y reaplicar no debe duplicarlos
 
   await sql`ALTER TABLE access_grants ADD COLUMN include_export_documents boolean NOT NULL DEFAULT false`.execute(db);
   await sql`ALTER TABLE access_grants ADD COLUMN include_commercial_documents boolean NOT NULL DEFAULT false`.execute(db);
