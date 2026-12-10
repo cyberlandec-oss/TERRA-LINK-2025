@@ -81,6 +81,31 @@ describeDb('Importar parcelas multiformato: lector GDAL real, PostGIS y autoriza
     const plot = (await h.http().get(`/api/v1/organizations/${org}/plots/${r.body.result.plots[0].id}`).set(h.as(ADMIN)).expect(200)).body;
     expect(plot.current_version.geometry_type).toBe('POINT');
   });
+  it('CSV de Excel (Windows-1252, ;) con X/Y invertidas y decimal perdido: detecta, no adivina sin confirmar y guarda puntos', async () => {
+    // Datos sintéticos con el patrón de una hoja de campo exportada por Excel en español.
+    const bytes = Buffer.from('Nro.;X;Y;Z;Sector\r\nXL-1;0.0500;-79.123.456;1200;Cañas\r\nXL-2;-1.2345;-7.912.345.678;S/D;Peña\r\n', 'latin1');
+    const b = await upload(bytes,'Datos prueba.csv');
+    expect(b.metadata.layers[0]).toMatchObject({ encoding:'WINDOWS-1252', delimiter:';', delimiter_detected:true, columns:['Nro.','X','Y','Z','Sector'] });
+    const review = async (id: string, x: string, y: string) => (await h.http().post(`${base()}/${id}/preview`).set(h.as(ADMIN))
+      .send({ options:{ mode:'POINT', source_crs:'EPSG:4326', columns:{ plot_code:'Nro.', x, y } }, default_crop:'Cacao', default_producer_code:'PROD' }).expect(201)).body;
+    // Ámbito fijado por el servidor (organización EC): las columnas invertidas se señalan, no se corrigen solas.
+    const swapped = await review(b.id,'X','Y');
+    expect(swapped.rows.map((r: { errors: string[] }) => r.errors)).toEqual([['XY_SWAPPED'],['XY_SWAPPED']]);
+    expect(swapped.can_commit).toBe(false);
+    const p = await review(b.id,'Y','X');
+    expect(p.rows.map((r: { geometry: unknown }) => r.geometry)).toEqual([{ type:'Point', coordinates:[-79.123456,0.05] },{ type:'Point', coordinates:[-79.12345678,-1.2345] }]);
+    expect(p.rows[0].warnings).toEqual(expect.arrayContaining(['COORDINATE_DECIMAL_REINTERPRETED','REFERENCE_POINT_PERIMETER_PENDING']));
+    // Una celda de error de Excel bloquea el lote completo: no se inventa la coordenada.
+    const blocked = await upload(Buffer.concat([bytes, Buffer.from('XL-3;#¡VALOR!;#¡VALOR!;S/D;Loma\r\n','latin1')]),'Datos prueba.csv');
+    const pb = await review(blocked.id,'Y','X');
+    expect(pb).toMatchObject({ can_commit:false, summary:{ error:1, create:2 } });
+    expect(pb.rows[2].errors).toContain('SPREADSHEET_ERROR_VALUE');
+    await confirm(blocked.id,pb.plan_hash).expect(409);
+    const r = await confirm(b.id,p.plan_hash).expect(201);
+    expect(r.body.result.create).toBe(2);
+    const stored = await sql<{ code: string; geom: string }>`SELECT p.plot_code code, ST_AsText(v.geometry) geom FROM plots p JOIN plot_versions v ON v.id=p.current_version_id WHERE p.organization_id=${org} AND p.plot_code IN ('XL-1','XL-2') ORDER BY 1`.execute(h.db);
+    expect(stored.rows).toEqual([{ code:'XL-1', geom:'POINT(-79.123456 0.05)' },{ code:'XL-2', geom:'POINT(-79.12345678 -1.2345)' }]);
+  });
   it('el productor importa sin permiso general de importación y el servidor resuelve su ficha propia', async () => {
     const b = await upload(geo('GIS-OWN',shape,''),'p.geojson',PRODUCER);
     const p = await preview(b.id,options,PRODUCER);

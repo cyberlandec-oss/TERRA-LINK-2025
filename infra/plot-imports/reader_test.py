@@ -117,6 +117,49 @@ class ReaderTest(unittest.TestCase):
             result = inspect(payload('p.xlsx', path.read_bytes(), source_crs='EPSG:4326', mode='POINT', columns={'x': 'x', 'y': 'y'}))
             self.assertEqual(result['features'][0]['geometry']['coordinates'], [-80, -1])
 
+    # Hoja exportada por Excel para Windows en espanol: datos sinteticos, no fincas reales.
+    EXCEL_CSV = 'Nro.;X;Y;Z\r\n1;0.0500;-79.123.456;1200\r\n2;-1.2345;-7.912.345.678;S/D\r\n3;#¡VALOR!;#¡VALOR!;S/D\r\n'.encode('cp1252')
+    POINT = dict(mode='POINT', source_crs='EPSG:4326', region='EC')
+
+    def test_excel_windows_csv_is_read_with_encoding_and_delimiter_reported(self):
+        result = inspect(payload('p.csv', self.EXCEL_CSV))
+        layer = result['layers'][0]
+        self.assertEqual((layer['encoding'], layer['delimiter'], layer['delimiter_detected']), ('WINDOWS-1252', ';', True))
+        self.assertEqual(layer['columns'], ['Nro.', 'X', 'Y', 'Z'])
+
+    def test_lost_decimal_is_read_only_inside_region_and_flagged(self):
+        result = inspect(payload('p.csv', self.EXCEL_CSV, columns={'plot_code': 'Nro.', 'x': 'Y', 'y': 'X'}, **self.POINT))
+        first, second, broken = result['features']
+        self.assertEqual(first['geometry']['coordinates'], [-79.123456, 0.05])
+        self.assertEqual(second['geometry']['coordinates'], [-79.12345678, -1.2345])
+        self.assertIn('COORDINATE_DECIMAL_REINTERPRETED', first['warnings'])
+        self.assertEqual(broken['errors'], ['SPREADSHEET_ERROR_VALUE'])
+        self.assertIsNone(broken['geometry'])
+        # Sin ambito geografico no se adivina la posicion decimal.
+        result = inspect(payload('p.csv', self.EXCEL_CSV, mode='POINT', source_crs='EPSG:4326', columns={'x': 'Y', 'y': 'X'}))
+        self.assertIn('COORDINATE_OUT_OF_RANGE', result['features'][0]['errors'])
+
+    def test_swapped_xy_columns_are_detected_not_silently_fixed(self):
+        result = inspect(payload('p.csv', self.EXCEL_CSV, columns={'x': 'X', 'y': 'Y'}, **self.POINT))
+        self.assertEqual([f['errors'] for f in result['features']], [['XY_SWAPPED'], ['XY_SWAPPED'], ['SPREADSHEET_ERROR_VALUE']])
+        self.assertTrue(all(f['geometry'] is None for f in result['features']))
+
+    def test_unrecognized_lost_decimal_is_error(self):
+        data = b'x;y\n-79.5;-9.999.999\n-79.5;\n'
+        result = inspect(payload('p.csv', data, columns={'x': 'x', 'y': 'y'}, **self.POINT))
+        self.assertEqual([f['errors'] for f in result['features']], [['COORDINATE_FORMAT_UNRECOGNIZED'], ['COORDINATE_MISSING']])
+
+    def test_delimiter_detection_comma_and_semicolon_with_decimal_comma(self):
+        for data, expected in [(b'codigo,x,y\nP01,-80.1,-1.2\nP02,-80.2,-1.3\n', ','), (b'codigo;x;y\nP01;-80,1;-1,2\nP02;-80,2;-1,3\n', ';')]:
+            result = inspect(payload('p.csv', data, mode='POINT', source_crs='EPSG:4326', columns={'x': 'x', 'y': 'y'}))
+            self.assertEqual(result['layers'][0]['delimiter'], expected)
+            self.assertEqual(result['features'][1]['geometry']['coordinates'], [-80.2, -1.3])
+
+    def test_projected_standard_grouping_is_kept(self):
+        result = inspect(payload('p.csv', b'x;y\n500000;9.876.543,25\n', mode='POINT', source_crs='EPSG:32717', region='EC', columns={'x': 'x', 'y': 'y'}))
+        self.assertIsNotNone(result['features'][0]['geometry'])
+        self.assertIn('COORDINATE_THOUSANDS_GROUPING_READ', result['features'][0]['warnings'])
+
     def test_unsafe_files_rejected(self):
         for name, data in [('p.zip', zipped({'../escape.shp': b'bad'})), ('p.kml', b'<!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]><kml/>'), ('p.zip', zipped({'a.shp': b'only shp'}))]:
             with self.assertRaises(InputError):

@@ -1,5 +1,13 @@
 # Estado compartido de desarrollo
 
+## Puntos X/Y desde CSV de Excel — 2026-11-30
+
+Misma rama. El importador acepta sin modificar una hoja de Excel en Windows-1252 con separador `;` o `,` detectado, punto por fila (≤ 4 ha), decimal perdido leído solo si es inequívoco dentro de Ecuador (aviso por fila), columnas X/Y invertidas señaladas con botón de intercambio y celdas `#¡VALOR!` explicadas. Lector 17/17, ejemplos 24/24, integración 11/11, Chromium 49/51 → 3/3 tras actualizar el texto del aviso de punto. Desplegado `a99013f+sucio`, comprobado con la réplica del archivo del propietario. Sin commit ni validación integral: no DONE_LOCAL. Pendientes: exclusión explícita de filas con error y columna de superficie declarada. [Evidencia](qa/IMPORTACION_PUNTOS_EXCEL_2026-11-30.md).
+
+## Retorno solicitado a archivos de prueba — 2026-11-30
+
+Rama activa `feat/archivos-prueba-parcelas`, base `a99013f10593f184a9eb09af8c914c861a046a8f`. El propietario solicita retirar del recorrido actual las incorporaciones PWA posteriores. Cambios locales anteriores conservados en stash `a400071483bc88e8aa0a0e8c657aea171521f44c`; no se aplican a esta rama. Código API/web sin modificaciones respecto a la base; se añade comprobación de los 24 archivos reales de ejemplo con dos roles. Lector 24/24, integración 10/10, Chromium 50/50, typecheck/lint y builds aprobados. Despliegue local `a99013f+sucio`, esquema público 0080, ready ok, ruta PWA retirada 404 y sin endpoints field-offline en OpenAPI. Base original 0081 conservada; ejecución en copia local verificada de 165 tablas, con registros posteriores resguardados. [Evidencia, configuración local y límites](qa/RETORNO_IMPORTACION_2026-11-30.md). Sin commit/push ni nueva validación integral sobre SHA limpio: no se asigna un nuevo DONE_LOCAL a esta comprobación. Los bloques siguientes son antecedentes.
+
 ## Integración y despliegue local vigentes (2026-11-25)
 
 Rama `feat/integracion-importacion-local`, merge de `a56f020` con la versión local preservada en `e82411f`. Código combinado **`00c1c1b84e3f626fdd20a877802b4e6acdfdfe69` VALIDADO Y DESPLEGADO LOCALMENTE**; menú/estilos/idioma conservados byte por byte. Validación integral limpia aprobada: API 1.269, web 27, navegador 180, lector 11; **55 TLS ejecutadas/aprobadas y 0 omitidas** usando OpenSSL de Git solo en PATH de sesión. `/version = 00c1c1b`, ready ok, web 200. [Evidencia, TLS y recorrido PRODUCER a 390 px](qa/INTEGRACION_IMPORTACION_2026-11-25.md). El commit posterior solo documenta; no es la revisión que corre. Sin push, producción ni conformidad EUDR acreditadas. El cierre aislado siguiente se conserva como histórico.

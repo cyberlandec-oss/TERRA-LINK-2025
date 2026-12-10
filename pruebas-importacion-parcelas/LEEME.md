@@ -55,6 +55,8 @@ Si el mapa no tiene fondo cartográfico, distingue la disponibilidad del mapa ba
 
 ## Validación realizada y límites
 
+**Comprobación posterior, 2026-11-30:** los 24 archivos completaron identificación, revisión, confirmación, apertura/recarga de parcela y reimportación sin duplicados con los roles PRODUCER y ORG_ADMIN (48 recorridos de navegador). También aprobaron los dos recorridos previos y 10 pruebas de integración de permisos, historial, conflictos e idempotencia. Se comprobaron coordenadas, reproyección, huecos y multipolígonos, área positiva y descarga original idéntica. Ejecución contra bases exclusivas de pruebas, no sobre parcelas de usuarios. [Evidencia y límites](../docs/qa/RETORNO_IMPORTACION_2026-11-30.md). El punto siguiente sobre importación no ejecutada describe el corte inicial del 25 de noviembre, no esta comprobación posterior.
+
 - Generados localmente con GDAL de `terra-link-plot-reader:local`, con red deshabilitada.
 - **24/24 aprobados** con el lector real `/app/reader.py`: una geometría válida por archivo, código conservado, sin errores, superficie geométrica equivalente tras lectura/reproyección; multipolígonos y huecos conservados.
 - Detalle reproducible de opciones y capas en [inventario.json](./inventario.json). El programa [generar.py](./generar.py) permite volver a verificar los archivos existentes sin sobrescribirlos.
