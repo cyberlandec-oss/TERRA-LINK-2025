@@ -1,5 +1,13 @@
 # Estado compartido de desarrollo
 
+## Documentos de exportación del embarque — 2026-12-10 — DONE_LOCAL (decisiones D-1 a D-5 aprobadas por el propietario)
+
+- **Qué cambió:** migración aditiva `0081` (titular `shipment`, 9 tipos orientativos, términos de concesión `include_export_documents` e `include_commercial_documents` no editables), permiso acotado `shipment:attach_document` (EXPORT_MANAGER y ORG_ADMIN), revisión por segunda persona (`SELF_REVIEW_NOT_ALLOWED`), resumen **informativo** en el preflight (no bloquea), rutas del destinatario `…/granted/:id/export-documents`, pantallas (embarque, concesiones, compartido, EN) y OpenAPI (321 rutas). Diseño: `docs/contexto/PROPUESTA_DOCUMENTOS_DE_EXPORTACION_2026-12-10.md`; contrato: `docs/12`.
+- **Validación:** `npm run validate` **APROBADA sobre `664f19c`** (118 suites, 1278 pruebas, 232 E2E). Un primer intento sobre `817a5c3` falló en 2 pruebas de satélite que revierten y reaplican migraciones (el `up` de 0081 duplicaba tipos de catálogo); se corrigió con inserción idempotente y se validó de nuevo. Registros: `validation-results/2026-12-10T15-36-35-515Z/`.
+- **Comportamiento comprobado tras reconstruir** (`docker compose --profile app up -d --build --wait`, sin respaldos ni cambios de datos salvo la migración aditiva): `node e2e/review/documentos-exportacion-demostracion.mjs` con cuentas DEMO existentes, 15/15 (marcador `ENSAYO-DOCEXP`): el exportador aporta, no sube a productores, no revisa lo suyo, otra persona revisa, el preflight lo informa sin bloquear, el comprador ve solo lo concedido, la factura exige su término, la huella coincide, y revocar corta el acceso.
+- **No demostrado:** revisión visual de las pantallas nuevas en el navegador y E2E Playwright propios del flujo; que estos documentos sean exigibles, completos o auténticos (los tipos son orientativos y no equivalen a READY ni a una DDS).
+- **Siguiente recomendado:** revisión visual de la sección del embarque y de «Compartido» con las cuentas DEMO; luego la siguiente historia del backlog.
+
 ## Revisión por rol y cadena de trazabilidad de extremo a extremo — 2026-12-10 — demostración local (no es validación integral)
 
 Commit `d7330b9` en `feat/archivos-prueba-parcelas`, push `d07ede3..d7330b9` sin force: solo alinea el arnés de `e2e/review/` (10 archivos); **sin cambios en `apps/` ni en datos conservados**, por lo que no se repitió `npm run validate`.
