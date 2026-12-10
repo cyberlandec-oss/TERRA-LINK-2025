@@ -21,7 +21,7 @@ import { Alert, EmptyState, ErrorPanel, Loading, PageHeader, StatusBadge, type T
 // productores, sin geometrías y sin documentos personales** — la concesión no levanta la clasificación. Y la
 // descarga es una **vista compartida interna**: **no** es un paquete DD ni una declaración oficial.
 
-interface Concesion { id: string; organization: string; resource_type: string; can_read: boolean; can_download: boolean; include_documents?: boolean; include_geometries?: boolean; expires_at: string }
+interface Concesion { id: string; organization: string; resource_type: string; can_read: boolean; can_download: boolean; include_documents?: boolean; include_geometries?: boolean; include_export_documents?: boolean; include_commercial_documents?: boolean; expires_at: string }
 interface Soporte { version_id: string; title: string; document_type: string; version_number: number; file_name: string; mime_type: string; size_bytes: number; sha256: string; matches_stored_sha256: boolean; used_by: string[]; expires_at: string | null; expired: boolean; availability: 'AVAILABLE' | 'PENDING' | 'REJECTED' | 'SCAN_FAILED'; downloadable: boolean }
 interface Produccion {
   period: { precision: string; start: string | null; end: string | null; note: string; deliveries: { total: number; declared: number; declared_unknown: number; not_declared: number; corrected: number };
@@ -46,8 +46,11 @@ interface Proyeccion {
   requirements?: Array<{ code: string; status: string }>;
   documents?: { shared: boolean; shareable_count?: number; restricted_count?: number };
   geometries?: { shared: boolean; count?: number };
+  export_documents?: { shared: boolean; count?: number; commercial_included?: boolean };
   production?: Produccion;
 }
+interface DocEnvio { version_id: string; title: string; document_type: string; type_label: string; version_number: number; file_name: string; mime_type: string; size_bytes: number; sha256: string; issuer: string | null; expires_at: string | null; expired: boolean; review: 'ACCEPTED' | 'PENDING_REVIEW'; availability: Soporte['availability']; downloadable: boolean }
+interface DocsEnvio { shipment_code: string; shipment_status: string; can_download: boolean; commercial_included: boolean; documents: DocEnvio[]; limits: string[] }
 
 const TIPO: Record<string, string> = { LOT: 'Lote', SHIPMENT: 'Embarque', DD_SNAPSHOT: 'Instantánea de diligencia' };
 
@@ -73,6 +76,7 @@ export default function CompartidoPage() {
   const [abierta, setAbierta] = useState<{ id: string; datos: Proyeccion } | null>(null);
   const [soportes, setSoportes] = useState<Soportes | null>(null);
   const [geometrias, setGeometrias] = useState<Geometrias | null>(null);
+  const [docsEnvio, setDocsEnvio] = useState<DocsEnvio | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [haySesion, setHaySesion] = useState<boolean | null>(null);
 
@@ -86,13 +90,15 @@ export default function CompartidoPage() {
 
   const abrir = async (g: Concesion) => {
     try {
-      setSoportes(null); setGeometrias(null);
-      setAbierta({ id: g.id, datos: await api<Proyeccion>(`/api/v1/granted/${g.id}`) });
+      setSoportes(null); setGeometrias(null); setDocsEnvio(null);
+      const datos = await api<Proyeccion>(`/api/v1/granted/${g.id}`);
+      setAbierta({ id: g.id, datos });
+      if (datos.export_documents?.shared) setDocsEnvio(await api<DocsEnvio>(`/api/v1/granted/${g.id}/export-documents`));
       // Los soportes tienen su propia ruta y solo existen si la concesión los incluye; la API revalida cada acceso.
       if (g.include_documents) setSoportes(await api<Soportes>(`/api/v1/granted/${g.id}/documents`));
       if (g.include_geometries) setGeometrias(await api<Geometrias>(`/api/v1/granted/${g.id}/geometries`));
       setError(null);
-    } catch (e) { setError(e as ApiError); setAbierta(null); setSoportes(null); setGeometrias(null); }
+    } catch (e) { setError(e as ApiError); setAbierta(null); setSoportes(null); setGeometrias(null); setDocsEnvio(null); }
   };
 
   const descargar = async (g: Concesion) => {
@@ -110,6 +116,14 @@ export default function CompartidoPage() {
     a.href = url; a.download = `parcelas-${g.case_number}-instantanea-${g.snapshot_number}.geojson`; a.click();
     URL.revokeObjectURL(url);
     setAviso(`Guardado ${a.download}: ${g.geojson.features.length} geometría(s) de la instantánea ${g.snapshot_number}. No es una presentación oficial.`);
+  };
+
+  const descargarDocEnvio = async (grantId: string, d: DocEnvio) => {
+    try {
+      const r = await apiDownload(`/api/v1/granted/${grantId}/export-documents/${d.version_id}/content`, d.file_name);
+      setAviso(`Descargado ${r.filename} (${r.bytes} bytes), versión ${d.version_number}. Huella SHA-256 ${d.sha256}. Un documento aportado no queda certificado por Terra Link.`);
+      setError(null);
+    } catch (e) { setError(e as ApiError); }
   };
 
   const descargarSoporte = async (grantId: string, s: Soporte) => {
@@ -271,6 +285,33 @@ export default function CompartidoPage() {
                 {' '}{abierta.datos.production.country.parcels.declared_unknown} declarada(s) como desconocida(s); {abierta.datos.production.country.parcels.not_declared} sin declarar.
               </p>
               <p className="field-help">{abierta.datos.production.country.note}</p>
+            </section>
+          )}
+          {docsEnvio && (
+            <section aria-labelledby="docs-envio-titulo">
+              <h3 id="docs-envio-titulo">Documentos de exportación del embarque</h3>
+              <Alert tone="review" title="Documentos aportados por la organización exportadora">
+                <p>
+                  Se entrega la <strong>versión vigente</strong> de cada documento; si la organización aporta una nueva, esa reemplaza a la anterior. Los tipos son orientativos:
+                  no son un conjunto exigible ni completo. «Pendiente de revisión» significa que una persona de la organización aún no lo revisó; un documento aportado no prueba cumplimiento.
+                  {docsEnvio.commercial_included ? ' Esta concesión incluye la factura comercial.' : ' Esta concesión no incluye la factura comercial.'}
+                </p>
+              </Alert>
+              {docsEnvio.documents.length === 0 ? <p className="muted">Todavía no hay documentos de exportación compartidos.</p> : (
+                <div className="table-wrap"><table aria-label="Documentos de exportación">
+                  <thead><tr><th scope="col">Documento</th><th scope="col">Versión</th><th scope="col">Revisión</th><th scope="col">Estado del archivo</th><th scope="col">Acción</th></tr></thead>
+                  <tbody>{docsEnvio.documents.map((d) => (
+                    <tr key={d.version_id}>
+                      <td>{d.title}<div className="muted">{d.type_label} · {d.file_name} · {d.issuer ?? 'emisor no indicado'}{d.expired ? ' · vencido' : ''}</div><code className="hash">{d.sha256}</code></td>
+                      <td>v{d.version_number}</td>
+                      <td>{d.review === 'ACCEPTED' ? 'Aceptado por una persona de la organización' : 'Pendiente de revisión'}</td>
+                      <td><StatusBadge tone={DISPONIBILIDAD[d.availability].tono}>{DISPONIBILIDAD[d.availability].texto}</StatusBadge></td>
+                      <td>{d.downloadable ? <button type="button" onClick={() => void descargarDocEnvio(abierta.id, d)}>Descargar</button> : <span className="muted">No descargable</span>}</td>
+                    </tr>
+                  ))}</tbody>
+                </table></div>
+              )}
+              <ul className="plain">{docsEnvio.limits.map((l) => <li key={l} className="field-help">{l}</li>)}</ul>
             </section>
           )}
           {soportes && (

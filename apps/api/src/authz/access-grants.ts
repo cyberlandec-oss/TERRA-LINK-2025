@@ -65,6 +65,10 @@ class CrearConcesionDto {
   @IsOptional() @IsBoolean() include_documents?: boolean;
   @ApiPropertyOptional({ default: false, description: 'Solo para DD_SNAPSHOT: incluye los POLÍGONOS de las parcelas de origen que esa instantánea fijó (por versión y huella), sin identidad del productor. Explícito, independiente de los soportes y no editable. Por omisión no se comparte ninguna geometría.' })
   @IsOptional() @IsBoolean() include_geometries?: boolean;
+  @ApiPropertyOptional({ default: false, description: 'Solo para SHIPMENT: incluye los DOCUMENTOS DE EXPORTACIÓN del embarque (lista y descarga), sin la factura comercial. Explícito, no editable. Por omisión no se comparte ningún archivo.' })
+  @IsOptional() @IsBoolean() include_export_documents?: boolean;
+  @ApiPropertyOptional({ default: false, description: 'Solo con include_export_documents: añade la FACTURA COMERCIAL (contiene precios). Término propio, apagado por omisión y no editable.' })
+  @IsOptional() @IsBoolean() include_commercial_documents?: boolean;
   @ApiProperty({ description: 'Vencimiento obligatorio, en el futuro. No existe la concesión indefinida.' })
   @IsISO8601() expires_at!: string;
   @ApiProperty() @IsString() @Length(3, 500) reason!: string;
@@ -125,6 +129,16 @@ export class AccessGrantsService {
       if (!ctx.permissions.includes('plot:read_geometry')) throw forbidden('GRANT_BEYOND_GRANTOR', 'No puedes compartir geometrías: tú no tienes permiso para leerlas.');
     }
 
+    // 1d) Documentos de exportación del embarque (propuesta 2026-12-10, D-3/D-4): explícito, solo para un embarque, con lectura; la factura (precios) es un término aparte.
+    const conExport = dto.include_export_documents === true;
+    const conComerciales = dto.include_commercial_documents === true;
+    if (conExport) {
+      if (dto.resource_type !== 'SHIPMENT') throw new AppError(422, 'GRANT_EXPORT_DOCUMENTS_ONLY_FOR_SHIPMENT', 'Los documentos de exportación solo se comparten junto con un embarque.', [{ field: 'include_export_documents', reason: 'solo SHIPMENT' }]);
+      if (!quiereLeer) throw new AppError(422, 'GRANT_EXPORT_DOCUMENTS_REQUIRE_READ', 'Compartir documentos de exportación exige también la lectura del embarque.', [{ field: 'can_read', reason: 'requerido' }]);
+      if (!ctx.permissions.includes('document:read')) throw forbidden('GRANT_BEYOND_GRANTOR', 'No puedes compartir documentos: tú no tienes permiso para leerlos.');
+    }
+    if (conComerciales && !conExport) throw new AppError(422, 'GRANT_COMMERCIAL_REQUIRES_EXPORT_DOCUMENTS', 'La factura comercial solo se comparte junto con los documentos de exportación.', [{ field: 'include_commercial_documents', reason: 'requiere include_export_documents' }]);
+
     // 2) Vencimiento obligatorio y futuro.
     const vence = new Date(dto.expires_at);
     if (Number.isNaN(vence.getTime()) || vence.getTime() <= Date.now()) {
@@ -148,11 +162,11 @@ export class AccessGrantsService {
         if (previa) return; // reintento idempotente
         await trx.insertInto('access_grants').values({
           id, organization_id: orgId, grantee_user_id: granteeId, resource_type: dto.resource_type, resource_id: dto.resource_id,
-          can_read: quiereLeer, can_download: quiereDescargar, include_documents: conSoportes, include_geometries: conGeometrias, expires_at: vence, reason: dto.reason.trim(),
+          can_read: quiereLeer, can_download: quiereDescargar, include_documents: conSoportes, include_geometries: conGeometrias, include_export_documents: conExport, include_commercial_documents: conComerciales, expires_at: vence, reason: dto.reason.trim(),
           granted_by: user.id, operation_id: dto.operation_id,
         }).execute();
         await this.audit.record(trx, { organizationId: orgId, actorUserId: user.id, action: 'grant.create', entityType: 'access_grant', entityId: id, requestId, result: 'SUCCESS',
-          after: { resource_type: dto.resource_type, resource_id: dto.resource_id, grantee_user_id: granteeId, can_read: quiereLeer, can_download: quiereDescargar, include_documents: conSoportes, include_geometries: conGeometrias, expires_at: vence.toISOString(), reason: dto.reason.trim() } });
+          after: { resource_type: dto.resource_type, resource_id: dto.resource_id, grantee_user_id: granteeId, can_read: quiereLeer, can_download: quiereDescargar, include_documents: conSoportes, include_geometries: conGeometrias, include_export_documents: conExport, include_commercial_documents: conComerciales, expires_at: vence.toISOString(), reason: dto.reason.trim() } });
       });
     } catch (e) {
       const c = (e as { constraint?: string }).constraint;
@@ -205,10 +219,10 @@ export class AccessGrantsService {
 
   async listar(user: AuthUser, orgId: string) {
     const ctx = await this.authz.require(user, orgId, 'grant:manage', { mutation: false });
-    const filas = await sql<{ id: string; grantee_user_id: string; grantee_email: string; resource_type: Tipo; resource_id: string; resource_label: string | null; can_read: boolean; can_download: boolean; include_documents: boolean; include_geometries: boolean; expires_at: string; revoked_at: string | null; reason: string; created_at: string; granted_by_name: string | null; revoked_by_name: string | null; revoke_reason: string | null }>`
+    const filas = await sql<{ id: string; grantee_user_id: string; grantee_email: string; resource_type: Tipo; resource_id: string; resource_label: string | null; can_read: boolean; can_download: boolean; include_documents: boolean; include_geometries: boolean; include_export_documents: boolean; include_commercial_documents: boolean; expires_at: string; revoked_at: string | null; reason: string; created_at: string; granted_by_name: string | null; revoked_by_name: string | null; revoke_reason: string | null }>`
       SELECT g.id, g.grantee_user_id, u.email AS grantee_email, g.resource_type, g.resource_id,
              COALESCE(l.lot_code, s.shipment_code, CASE WHEN sn.id IS NOT NULL THEN c.case_number || ' · instantánea ' || sn.snapshot_number END) AS resource_label,
-             g.can_read, g.can_download, g.include_documents, g.include_geometries, g.expires_at::text, g.revoked_at::text, g.reason, g.created_at::text,
+             g.can_read, g.can_download, g.include_documents, g.include_geometries, g.include_export_documents, g.include_commercial_documents, g.expires_at::text, g.revoked_at::text, g.reason, g.created_at::text,
              NULLIF(trim(coalesce(gb.first_name, '') || ' ' || coalesce(gb.last_name, '')), '') AS granted_by_name,
              NULLIF(trim(coalesce(rb.first_name, '') || ' ' || coalesce(rb.last_name, '')), '') AS revoked_by_name,
              g.revoke_reason
@@ -244,11 +258,11 @@ export class AccessGrantsService {
 
   private async ver(orgId: string, operationId: string) {
     const g = await this.db.selectFrom('access_grants').selectAll().where('organization_id', '=', orgId).where('operation_id', '=', operationId).executeTakeFirstOrThrow();
-    return { id: g.id, resource_type: g.resource_type, resource_id: g.resource_id, grantee_user_id: g.grantee_user_id, can_read: g.can_read, can_download: g.can_download, include_documents: g.include_documents, include_geometries: g.include_geometries, expires_at: g.expires_at, revoked_at: g.revoked_at };
+    return { id: g.id, resource_type: g.resource_type, resource_id: g.resource_id, grantee_user_id: g.grantee_user_id, can_read: g.can_read, can_download: g.can_download, include_documents: g.include_documents, include_geometries: g.include_geometries, include_export_documents: g.include_export_documents, include_commercial_documents: g.include_commercial_documents, expires_at: g.expires_at, revoked_at: g.revoked_at };
   }
   private async verPorId(orgId: string, id: string) {
     const g = await this.db.selectFrom('access_grants').selectAll().where('organization_id', '=', orgId).where('id', '=', id).executeTakeFirstOrThrow();
-    return { id: g.id, resource_type: g.resource_type, resource_id: g.resource_id, grantee_user_id: g.grantee_user_id, can_read: g.can_read, can_download: g.can_download, include_documents: g.include_documents, include_geometries: g.include_geometries, expires_at: g.expires_at, revoked_at: g.revoked_at };
+    return { id: g.id, resource_type: g.resource_type, resource_id: g.resource_id, grantee_user_id: g.grantee_user_id, can_read: g.can_read, can_download: g.can_download, include_documents: g.include_documents, include_geometries: g.include_geometries, include_export_documents: g.include_export_documents, include_commercial_documents: g.include_commercial_documents, expires_at: g.expires_at, revoked_at: g.revoked_at };
   }
 
   // --------------------------------------------------------------- lado del CONCESIONARIO
@@ -271,8 +285,8 @@ export class AccessGrantsService {
 
   /** Lo que una cuenta externa tiene concedido. No revela nada de la organización más allá de su nombre. */
   async mias(user: AuthUser) {
-    const filas = await sql<{ id: string; organization: string; resource_type: Tipo; can_read: boolean; can_download: boolean; include_documents: boolean; include_geometries: boolean; expires_at: string }>`
-      SELECT g.id, o.name AS organization, g.resource_type, g.can_read, g.can_download, g.include_documents, g.include_geometries, g.expires_at::text
+    const filas = await sql<{ id: string; organization: string; resource_type: Tipo; can_read: boolean; can_download: boolean; include_documents: boolean; include_geometries: boolean; include_export_documents: boolean; include_commercial_documents: boolean; expires_at: string }>`
+      SELECT g.id, o.name AS organization, g.resource_type, g.can_read, g.can_download, g.include_documents, g.include_geometries, g.include_export_documents, g.include_commercial_documents, g.expires_at::text
       FROM access_grants g JOIN organizations o ON o.id = g.organization_id
       JOIN users u ON u.id = g.grantee_user_id AND u.status = 'ACTIVE'
       WHERE g.grantee_user_id = ${user.id} AND g.revoked_at IS NULL AND g.expires_at > now()
@@ -298,7 +312,7 @@ export class AccessGrantsService {
    * ni geometrías, ni documentos personales; solo códigos, estados y agregados, como el Buyer Portal de
    * S3 §22.8 («183 productores», no sus nombres).
    */
-  private async proyeccion(g: { organization_id: string; resource_type: Tipo; resource_id: string; include_documents?: boolean; include_geometries?: boolean }) {
+  private async proyeccion(g: { organization_id: string; resource_type: Tipo; resource_id: string; include_documents?: boolean; include_geometries?: boolean; include_export_documents?: boolean; include_commercial_documents?: boolean }) {
     const org = g.organization_id;
     if (g.resource_type === 'LOT') {
       const l = (await sql<{ id: string; lot_code: string; status: string; origin_status: string; product: string; productores: number; parcelas: number }>`
@@ -339,6 +353,8 @@ export class AccessGrantsService {
       if (!s) throw this.opaca;
       return { resource_type: 'SHIPMENT', shipment_code: s.shipment_code, status: s.status,
         destination_country: s.destination_country, dispatch_at: s.dispatch_at, items: s.items,
+        // Documentos de exportación: solo la CIFRA; la lista y los archivos están en su propia ruta y solo si la concesión los incluye.
+        export_documents: g.include_export_documents ? { shared: true, count: (await this.documentosDeEmbarque(g as never)).length, commercial_included: g.include_commercial_documents === true } : { shared: false },
         public_reference: await referenciaDe(this.db, org, 'SHIPMENT', s.id),
         nota: 'Destino declarado por la organización; Terra Link no lo verifica.' };
     }
@@ -509,6 +525,68 @@ export class AccessGrantsService {
     return { nombre, cuerpo };
   }
 
+  /**
+   * Documentos de exportación que la concesión de un EMBARQUE incluye: la versión VIGENTE de cada documento del embarque. Nunca datos personales ni versiones rechazadas;
+   * la factura comercial (precios) solo con su término propio. A diferencia de una instantánea, un embarque es mutable: una versión nueva reemplaza a la vigente en lo compartido.
+   */
+  private async documentosDeEmbarque(g: { organization_id: string; resource_type: Tipo; resource_id: string; include_export_documents?: boolean; include_commercial_documents?: boolean }) {
+    if (g.resource_type !== 'SHIPMENT' || !g.include_export_documents) {
+      throw forbidden('GRANT_EXPORT_DOCUMENTS_NOT_INCLUDED', 'Esta concesión no incluye los documentos de exportación del embarque. Pide a la organización que te conceda una que los incluya.');
+    }
+    const filas = (await sql<{ document_id: string; version_id: string; title: string; document_type: string; type_label: string; classification: string; version_number: number; file_name: string; mime_type: string; size_bytes: number; sha256: string; object_key: string; issuer: string | null; issued_at: string | null; expires_at: string | null; expired: boolean; uploaded_at: string; scan: string | null; decision: string | null }>`
+      SELECT d.id AS document_id, v.id AS version_id, d.title, d.document_type, t.label AS type_label, t.classification, v.version_number, v.file_name, v.mime_type, v.size_bytes, v.sha256, v.object_key,
+             v.issuer, v.issued_at::text, v.expires_at::text, (v.expires_at IS NOT NULL AND v.expires_at < current_date) AS expired, v.uploaded_at::text,
+             (SELECT s.result FROM document_version_scans s WHERE s.version_id = v.id ORDER BY s.id DESC LIMIT 1) AS scan,
+             (SELECT r.decision FROM document_version_reviews r WHERE r.version_id = v.id ORDER BY r.id DESC LIMIT 1) AS decision
+      FROM documents d JOIN document_types t ON t.code = d.document_type
+      JOIN document_versions v ON v.id = d.current_version_id AND v.organization_id = d.organization_id
+      WHERE d.organization_id = ${g.organization_id} AND d.owner_type = 'shipment' AND d.owner_id = ${g.resource_id}
+      ORDER BY d.created_at, d.id`.execute(this.db)).rows;
+    return filas.filter((r) => r.classification !== 'PERSONAL_DATA' && r.decision !== 'REJECTED' && (g.include_commercial_documents === true || r.document_type !== 'COMMERCIAL_INVOICE'));
+  }
+
+  /** Lista de los documentos de exportación del embarque concedido (solo si la concesión los incluye). Revalida todo en cada acceso y se audita. */
+  async documentosEmbarque(user: AuthUser, grantId: string) {
+    const g = await this.vigente(user, grantId, 'read');
+    const docs = await this.documentosDeEmbarque(g);
+    const sh = (await sql<{ shipment_code: string; status: string }>`SELECT shipment_code, status FROM shipments WHERE id = ${g.resource_id} AND organization_id = ${g.organization_id}`.execute(this.db)).rows[0];
+    if (!sh) throw this.opaca;
+    await this.registrarUso(user, g.organization_id, g.id, 'grant.export_documents_list');
+    return {
+      shipment_code: sh.shipment_code, shipment_status: sh.status, can_download: g.can_download, commercial_included: g.include_commercial_documents,
+      documents: docs.map((d) => ({
+        version_id: d.version_id, title: d.title, document_type: d.document_type, type_label: d.type_label, version_number: d.version_number, file_name: d.file_name,
+        mime_type: d.mime_type, size_bytes: d.size_bytes, sha256: d.sha256, issuer: d.issuer, issued_at: d.issued_at, expires_at: d.expires_at, expired: d.expired,
+        review: d.decision ?? 'PENDING_REVIEW',
+        availability: d.scan === 'CLEAN' ? 'AVAILABLE' : d.scan === 'INFECTED' ? 'REJECTED' : d.scan === 'FAILED' ? 'SCAN_FAILED' : 'PENDING',
+        downloadable: g.can_download && d.scan === 'CLEAN',
+      })),
+      limits: [
+        'Documentos de exportación que la organización aportó al embarque; los tipos son orientativos y no son un conjunto exigible ni completo.',
+        'Cada documento indica si una persona de la organización lo revisó («PENDING_REVIEW» = aún no). Un documento aportado no prueba cumplimiento.',
+        'Se entrega la versión vigente: si la organización aporta una versión nueva, esa reemplaza a la anterior en lo compartido.',
+        'Los controles son técnicos (escaneo antimalware y huella). Terra Link no certifica la autenticidad de un documento y compartirlo no es presentar una DDS.',
+      ],
+    };
+  }
+
+  /** Bytes de UNA versión vigente de un documento de exportación del embarque concedido. Revalida todo, verifica escaneo y huella y se audita. */
+  async contenidoEmbarque(user: AuthUser, grantId: string, versionId: string) {
+    const g = await this.vigente(user, grantId, 'download');
+    const d = (await this.documentosDeEmbarque(g)).find((x) => x.version_id === versionId);
+    if (!d) throw this.opaca; // una versión que no es de un documento compartido de este embarque no existe para el destinatario
+    if (d.scan !== 'CLEAN') throw conflict('VERSION_NOT_AVAILABLE', d.scan === 'INFECTED' ? 'La versión fue rechazada por el análisis antimalware.' : 'La versión aún no está disponible: su análisis está pendiente o falló.');
+    let bytes: Buffer;
+    try { bytes = await this.store.get(d.object_key); } catch { throw new AppError(503, 'STORAGE_UNAVAILABLE', 'El archivo no está accesible en este momento.'); }
+    if (sha256Bytes(bytes) !== d.sha256) {
+      await this.audit.record(this.db, { organizationId: g.organization_id, actorUserId: user.id, action: 'grant.export_document_download', entityType: 'access_grant', entityId: g.id, result: 'FAILED', reason: 'INTEGRITY_FAILED', after: { version_id: versionId } });
+      throw new AppError(500, 'INTEGRITY_FAILED', 'El archivo almacenado no coincide con su huella registrada; no se entrega.');
+    }
+    await this.audit.record(this.db, { organizationId: g.organization_id, actorUserId: user.id, action: 'grant.export_document_download', entityType: 'access_grant', entityId: g.id, result: 'SUCCESS',
+      after: { version_id: versionId, document_type: d.document_type, sha256: d.sha256 } });
+    return { bytes, mime: d.mime_type, name: d.file_name, sha256: d.sha256 };
+  }
+
   /** Registra el USO, no solo la creación: el contrato exige auditar creación, cambios, revocación y uso. */
   private async registrarUso(user: AuthUser, orgId: string, grantId: string, action: string) {
     await this.audit.record(this.db, { organizationId: orgId, actorUserId: user.id, action, entityType: 'access_grant', entityId: grantId, result: 'SUCCESS', after: { via: 'concesión externa' } });
@@ -562,6 +640,26 @@ export class GrantedController {
     description: 'Solo las versiones que esa instantánea referencia, con su huella. Excluye datos personales (solo cifra). Revalida cuenta, concesión, vencimiento, revocación y clasificación.' })
   documentos(@CurrentUser() u: AuthUser, @Param('grantId', ParseUUIDPipe) id: string) {
     return this.service.documentos(u, id);
+  }
+
+  @Get(':grantId/export-documents')
+  @ApiOperation({ summary: 'Documentos de exportación del embarque concedido (solo si la concesión los incluye)',
+    description: 'Versión vigente de cada documento del embarque, con su huella y su estado de revisión. Sin datos personales; la factura comercial solo con su término propio. Revalida cuenta, concesión, vencimiento y revocación; se audita.' })
+  documentosEmbarque(@CurrentUser() u: AuthUser, @Param('grantId', ParseUUIDPipe) id: string) {
+    return this.service.documentosEmbarque(u, id);
+  }
+
+  @Get(':grantId/export-documents/:versionId/content')
+  @ApiOperation({ summary: 'Descargar un documento de exportación del embarque concedido',
+    description: 'Exige descarga concedida e incluir documentos de exportación. Verifica escaneo y huella; se audita. No es una presentación oficial.' })
+  async contenidoEmbarque(@CurrentUser() u: AuthUser, @Param('grantId', ParseUUIDPipe) id: string, @Param('versionId', ParseUUIDPipe) versionId: string, @Res() res: Response) {
+    const c = await this.service.contenidoEmbarque(u, id, versionId);
+    res.setHeader('Content-Type', c.mime);
+    res.setHeader('Content-Disposition', `attachment; filename="${c.name.replace(/[^A-Za-z0-9_.-]/g, '_')}"`);
+    res.setHeader('X-Content-SHA256', c.sha256);
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.send(c.bytes);
   }
 
   @Get(':grantId/geometries')

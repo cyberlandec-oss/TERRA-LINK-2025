@@ -29,7 +29,7 @@ import { hasImageMetadata } from '../sync/image-metadata';
 // Pendiente, fallido o infectado nunca es disponible; una versión nueva no hereda revisiones.
 
 type Db = Kysely<Database> | Transaction<Database>;
-type OwnerType = 'producer' | 'plot' | 'delivery';
+type OwnerType = 'producer' | 'plot' | 'delivery' | 'shipment';
 interface UploadedFileLike { buffer: Buffer; originalname?: string; mimetype?: string; size: number }
 const docKey = (orgId: string, versionId: string) => `organizations/${orgId}/documents/${versionId}.bin`;
 
@@ -62,11 +62,11 @@ class ReviewDto {
   @ApiProperty() @IsString() @Length(3, 500) reason!: string;
 }
 class LinkDto {
-  @ApiProperty({ enum: ['producer', 'plot', 'delivery'] }) @IsIn(['producer', 'plot', 'delivery']) entity_type!: OwnerType;
+  @ApiProperty({ enum: ['producer', 'plot', 'delivery', 'shipment'] }) @IsIn(['producer', 'plot', 'delivery', 'shipment']) entity_type!: OwnerType;
   @ApiProperty() @IsUUID() entity_id!: string;
 }
 class ListQuery {
-  @IsOptional() @IsIn(['producer', 'plot']) owner_type?: 'producer' | 'plot';
+  @IsOptional() @IsIn(['producer', 'plot', 'shipment']) owner_type?: 'producer' | 'plot' | 'shipment';
   @IsOptional() @IsUUID() owner_id?: string;
   @IsOptional() @IsString() @Length(1, 40) document_type?: string;
 }
@@ -89,10 +89,14 @@ export class DocumentsService {
 
   private has(ctx: TenantContext, p: string) { return (ctx.permissions as string[]).includes(p); }
 
-  private async ctx(user: AuthUser, orgId: string, perm: 'document:read' | 'document:upload' | 'document:review', mutation: boolean) {
+  /**
+   * `shipmentAlt`: para APORTAR, quien tiene el permiso acotado `shipment:attach_document` (exportador) puede entrar, pero solo sirve sobre un embarque:
+   * `uploadOwnerGuard` rechaza cualquier otro titular si no tiene `document:upload`.
+   */
+  private async ctx(user: AuthUser, orgId: string, perm: 'document:read' | 'document:upload' | 'document:review', mutation: boolean, shipmentAlt = false) {
     const ctx = await this.authz.tenantContext(user, orgId);
     if (!ctx) throw notFound();
-    if (!this.has(ctx, perm)) throw forbidden();
+    if (!this.has(ctx, perm) && !(shipmentAlt && this.has(ctx, 'shipment:attach_document'))) throw forbidden();
     if (mutation && ctx.organizationStatus !== 'ACTIVE') throw forbidden('ORGANIZATION_SUSPENDED', 'La organización está suspendida; no admite nuevas operaciones.');
     return ctx;
   }
@@ -101,6 +105,14 @@ export class DocumentsService {
   private async entityScope(db: Db, ctx: TenantContext, type: OwnerType, id: string, kind: 'read' | 'update') {
     // Un documento NO es titularidad de una entrega: se aporta al productor (o a la parcela de origen) y la entrega lo VINCULA como soporte (`POST /deliveries/:id/supports`).
     if (type === 'delivery') throw new AppError(422, 'ENTITY_TYPE_NOT_AVAILABLE', 'Los soportes de una entrega se aportan al productor o a su parcela de origen (tipo «Soporte de entrega») y se vinculan desde la entrega; una entrega no es titular de documentos.', [{ field: 'entity_type', reason: 'NOT_AVAILABLE' }]);
+    // Documentos de exportación: titular = embarque PROPIO de la organización. Leer exige `shipment:read`; aportar, gestionar el embarque o el permiso acotado de exportación.
+    if (type === 'shipment') {
+      const permitido = kind === 'read' ? this.has(ctx, 'shipment:read') : (this.has(ctx, 'shipment:manage') || this.has(ctx, 'shipment:attach_document'));
+      if (!permitido) throw forbidden();
+      const s = await db.selectFrom('shipments').select('id').where('organization_id', '=', ctx.organizationId).where('id', '=', id).executeTakeFirst();
+      if (!s) throw notFound();
+      return;
+    }
     if (type === 'producer') {
       try { await this.producers.load(db, ctx, id, kind); } catch (e) {
         // Aportar un documento a SU PROPIO productor no modifica el registro del productor: el productor vinculado (producer:read_own) no tiene producer:update_own, pero sí document:upload (docs/07: documentos propios). Solo con el vínculo propio y nunca por un permiso amplio.
@@ -109,6 +121,11 @@ export class DocumentsService {
       }
     }
     else await this.plots.load(db, ctx, id, kind);
+  }
+
+  /** Sin `document:upload` solo se aporta a un embarque (permiso acotado de exportación); nunca a un productor ni a una parcela. */
+  private uploadOwnerGuard(ctx: TenantContext, ownerType: OwnerType) {
+    if (ownerType !== 'shipment' && !this.has(ctx, 'document:upload')) throw forbidden();
   }
 
   private async loadDoc(db: Db, ctx: TenantContext, id: string, kind: 'read' | 'update', lock = false) {
@@ -230,7 +247,7 @@ export class DocumentsService {
 
   /** Alta de documento (versión 1) o de una versión nueva. Staging del objeto + compensación. */
   async upload(user: AuthUser, orgId: string, body: Record<string, string>, file: UploadedFileLike | undefined, documentId: string | null, requestId?: string) {
-    const ctx = await this.ctx(user, orgId, 'document:upload', true);
+    const ctx = await this.ctx(user, orgId, 'document:upload', true, true);
     const operationId = body.operation_id;
     if (!operationId || !/^[0-9a-f-]{36}$/i.test(operationId)) throw new AppError(400, 'VALIDATION_FAILED', 'operation_id es obligatorio (UUID).', [{ field: 'operation_id', reason: 'REQUIRED_UUID' }]);
     const meta = this.parseMeta(body);
@@ -239,11 +256,13 @@ export class DocumentsService {
     if (documentId) {
       const d = await this.loadDoc(this.db, ctx, documentId, 'update');
       ownerType = d.owner_type as OwnerType; ownerId = d.owner_id;
+      this.uploadOwnerGuard(ctx, ownerType);
     } else {
       type = await this.db.selectFrom('document_types').select(['code', 'allowed_owner_types']).where('code', '=', body.document_type ?? '').executeTakeFirst();
       if (!type) throw new AppError(422, 'DOCUMENT_TYPE_UNKNOWN', 'Tipo de documento no admitido.', [{ field: 'document_type', reason: 'UNKNOWN' }]);
       ownerType = body.owner_type as OwnerType; ownerId = body.owner_id;
-      if (!['producer', 'plot', 'delivery'].includes(ownerType) || !/^[0-9a-f-]{36}$/i.test(ownerId ?? '')) throw new AppError(400, 'VALIDATION_FAILED', 'Indica el titular del documento.', [{ field: 'owner_id', reason: 'REQUIRED' }]);
+      if (!['producer', 'plot', 'delivery', 'shipment'].includes(ownerType) || !/^[0-9a-f-]{36}$/i.test(ownerId ?? '')) throw new AppError(400, 'VALIDATION_FAILED', 'Indica el titular del documento.', [{ field: 'owner_id', reason: 'REQUIRED' }]);
+      this.uploadOwnerGuard(ctx, ownerType);
       if (!type.allowed_owner_types.includes(ownerType)) throw new AppError(422, 'OWNER_TYPE_NOT_ALLOWED', 'Este tipo de documento no admite ese titular.', [{ field: 'owner_type', reason: 'NOT_ALLOWED' }]);
       title = (body.title ?? '').trim();
       if (title.length < 1 || title.length > 160) throw new AppError(400, 'VALIDATION_FAILED', 'Indica un título (1–160).', [{ field: 'title', reason: 'REQUIRED' }]);
@@ -294,7 +313,8 @@ export class DocumentsService {
       docId = await this.db.transaction().execute(async (trx) => {
         // Revalidación dentro de la transacción: membresía, organización y alcance pueden haber cambiado.
         const fresh = await this.authz.tenantContext(user, orgId);
-        if (!fresh || !this.has(fresh, 'document:upload')) throw forbidden();
+        if (!fresh || !(this.has(fresh, 'document:upload') || this.has(fresh, 'shipment:attach_document'))) throw forbidden();
+        this.uploadOwnerGuard(fresh, ownerType);
         if (fresh.organizationStatus !== 'ACTIVE') throw forbidden('ORGANIZATION_SUSPENDED', 'La organización está suspendida; no admite nuevas operaciones.');
         await this.entityScope(trx, fresh, ownerType, ownerId, 'update');
         // Cuota por organización, serializada por organización.
@@ -381,8 +401,9 @@ export class DocumentsService {
   }
 
   async retryScan(user: AuthUser, orgId: string, documentId: string, versionId: string, requestId?: string) {
-    const ctx = await this.ctx(user, orgId, 'document:upload', true);
-    await this.loadDoc(this.db, ctx, documentId, 'update');
+    const ctx = await this.ctx(user, orgId, 'document:upload', true, true);
+    const doc = await this.loadDoc(this.db, ctx, documentId, 'update');
+    this.uploadOwnerGuard(ctx, doc.owner_type as OwnerType);
     const v = await this.db.selectFrom('document_versions').select(['object_key', 'sha256']).where('organization_id', '=', orgId).where('document_id', '=', documentId).where('id', '=', versionId).executeTakeFirst();
     if (!v) throw notFound();
     const last = await this.db.selectFrom('document_version_scans').select('result').where('version_id', '=', versionId).orderBy('id', 'desc').limit(1).executeTakeFirst();
@@ -397,10 +418,12 @@ export class DocumentsService {
   /** Revisión humana de una versión DISPONIBLE (facultad separada). No se hereda en versiones nuevas. */
   async review(user: AuthUser, orgId: string, documentId: string, versionId: string, dto: ReviewDto, requestId?: string) {
     const ctx = await this.ctx(user, orgId, 'document:review', true);
-    await this.loadDoc(this.db, ctx, documentId, 'read');
+    const doc = await this.loadDoc(this.db, ctx, documentId, 'read');
     return this.db.transaction().execute(async (trx) => {
-      const v = await trx.selectFrom('document_versions').select('id').where('organization_id', '=', orgId).where('document_id', '=', documentId).where('id', '=', versionId).forUpdate().executeTakeFirst();
+      const v = await trx.selectFrom('document_versions').select(['id', 'uploaded_by']).where('organization_id', '=', orgId).where('document_id', '=', documentId).where('id', '=', versionId).forUpdate().executeTakeFirst();
       if (!v) throw notFound();
+      // Documentos de exportación: quien aportó la versión no la acepta ni la rechaza (segunda persona). El resto de titulares conserva su regla vigente.
+      if (doc.owner_type === 'shipment' && v.uploaded_by === user.id) throw forbidden('SELF_REVIEW_NOT_ALLOWED', 'Quien aportó esta versión no puede revisarla: la revisa otra persona autorizada.');
       const last = await trx.selectFrom('document_version_scans').select('result').where('version_id', '=', versionId).orderBy('id', 'desc').limit(1).executeTakeFirst();
       if (last?.result !== 'CLEAN') throw conflict('VERSION_NOT_AVAILABLE', 'Solo se revisa una versión disponible (análisis antimalware limpio).');
       await trx.insertInto('document_version_reviews').values({ organization_id: orgId, version_id: versionId, decision: dto.decision, reason: dto.reason.trim(), reviewer_id: user.id } as never).execute();
@@ -464,7 +487,7 @@ export class DocumentsController {
 
   @Post('documents')
   @ApiConsumes('multipart/form-data')
-  @multipartBody({ document_type: { type: 'string' }, owner_type: { type: 'string', enum: ['producer', 'plot'] }, owner_id: { type: 'string', format: 'uuid' }, title: { type: 'string' } })
+  @multipartBody({ document_type: { type: 'string' }, owner_type: { type: 'string', enum: ['producer', 'plot', 'shipment'] }, owner_id: { type: 'string', format: 'uuid' }, title: { type: 'string' } })
   @upload()
   async create(@CurrentUser() user: AuthUser, @Param('orgId', ParseUUIDPipe) orgId: string, @UploadedFile() file: UploadedFileLike | undefined, @Body() body: Record<string, string>, @Req() req: AuthedRequest, @Res({ passthrough: true }) res: Response) {
     const r = await this.service.upload(user, orgId, body ?? {}, file, null, req.requestId);

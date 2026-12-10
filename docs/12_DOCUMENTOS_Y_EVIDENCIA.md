@@ -80,6 +80,15 @@ Objetos privados; URLs temporales, autorización antes de emitirlas y auditoría
 - Eventos `EvidenceCreated/SourceLinked/SourceWithdrawn/Submitted/Verified/Rejected/Revoked/Reopened` y auditoría en la misma transacción, sin títulos, nombres de archivo ni datos personales.
 - Pendiente: afirmaciones de lote, análisis ambiental y mitigación (sus entidades no existen); uso de evidencias en riesgo y expedientes (P0-020/P0-022).
 
+## Documentos de exportación del embarque (2026-12-10, implementado localmente)
+
+Decisión del propietario D-1 a D-5 (`docs/contexto/PROPUESTA_DOCUMENTOS_DE_EXPORTACION_2026-12-10.md`):
+- **Titular `shipment`**: el embarque es un titular más (mismo tenant garantizado por trigger). Nueve tipos orientativos (factura comercial, lista de empaque, documento de transporte, declaración aduanera de exportación, certificado fitosanitario, certificado de origen, certificado de calidad del embarque, certificación voluntaria y otro soporte de exportación); **no son un conjunto exigible ni completo** ni prueban READY o DDS.
+- **Aporte**: `EXPORT_MANAGER` y `ORG_ADMIN` con el permiso acotado `shipment:attach_document` (solo titular embarque y tipos de exportación; no sube a productores ni parcelas). El control de acceso al contenido por alcance de entidad se conserva.
+- **Revisión por segunda persona**: quien aportó una versión no la acepta ni la rechaza (`SELF_REVIEW_NOT_ALLOWED`); `ORG_ADMIN`/`EUDR_MANAGER` revisan. Una versión nueva no hereda la revisión.
+- **Informativo**: `GET …/shipments/:id/preflight` añade `export_documents` (conteos) fuera de `checks[]`; **no bloquea el despacho**.
+- **Compartir con el operador externo**: la concesión de un embarque admite `include_export_documents` (apagado por omisión) y, solo con él, `include_commercial_documents` para la factura (precios). Ambos son términos **no editables** (trigger) y exigen lectura. Rutas `GET /api/v1/granted/:grantId/export-documents` y `…/:versionId/content`: versión vigente, sin rechazados ni datos personales, revalidando concesión, vencimiento y revocación, con escaneo y huella verificados y uso auditado (`grant.export_documents_list`, `grant.export_document_download`).
+
 ## Aceptación
 
 Archivo válido y malicioso; escaneo caído; tipo MIME engañoso; subida truncada; checksum distinto; versión nueva; documento vencido; enlace a entidad ajena; intento de aprobar soporte propio si política lo impide; revocación de acceso; paquete histórico intacto tras modificación. Ver QA-09–12.

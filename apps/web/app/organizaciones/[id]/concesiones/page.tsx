@@ -17,7 +17,7 @@ import { Alert, Breadcrumb, EmptyState, ErrorPanel, Loading, PageHeader, StatusB
 //   · Vigencia obligatoria y futura; revocar exige motivo y corta el acceso al instante.
 
 interface Concesion {
-  id: string; grantee_email: string; resource_type: Tipo; resource_id: string; resource_label: string | null; can_read: boolean; can_download: boolean; include_documents: boolean; include_geometries: boolean;
+  id: string; grantee_email: string; resource_type: Tipo; resource_id: string; resource_label: string | null; can_read: boolean; can_download: boolean; include_documents: boolean; include_geometries: boolean; include_export_documents?: boolean; include_commercial_documents?: boolean;
   expires_at: string; revoked_at: string | null; reason: string; created_at: string; granted_by_name: string | null; revoked_by_name: string | null; revoke_reason: string | null; estado: Estado;
 }
 interface Compartible { type: Tipo; available: boolean; items: Array<{ id: string; label: string; detail: string }>; note: string | null }
@@ -89,7 +89,7 @@ export default function ConcesionesPage() {
                       <tr key={r.id}>
                         <td>{t(TIPOS[r.resource_type])}<br /><strong>{r.resource_label ?? t('(recurso no disponible)')}</strong></td>
                         <td>{r.grantee_email}</td>
-                        <td>{r.can_download ? t('Lectura y descarga de la vista compartida') : t('Solo lectura')}{r.include_documents && <><br />{t('Incluye los soportes de la instantánea (sin datos personales)')}</>}{r.include_geometries && <><br />{t('Incluye los polígonos de las parcelas de la instantánea')}</>}</td>
+                        <td>{r.can_download ? t('Lectura y descarga de la vista compartida') : t('Solo lectura')}{r.include_documents && <><br />{t('Incluye los soportes de la instantánea (sin datos personales)')}</>}{r.include_geometries && <><br />{t('Incluye los polígonos de las parcelas de la instantánea')}</>}{r.include_export_documents && <><br />{t('Incluye los documentos de exportación del embarque')}{r.include_commercial_documents ? ` ${t('y la factura comercial')}` : ''}</>}</td>
                         <td>{t('Hasta')} {dt(r.expires_at)}</td>
                         <td><StatusBadge tone={ESTADOS[r.estado].tone}>{t(ESTADOS[r.estado].label)}</StatusBadge></td>
                         <td className="muted">
@@ -148,6 +148,8 @@ function NuevaConcesion({ base, onDone }: { base: string; onDone: (mensaje: stri
   const [descarga, setDescarga] = useState(false);
   const [soportes, setSoportes] = useState(false);
   const [geometrias, setGeometrias] = useState(false);
+  const [docsExport, setDocsExport] = useState(false);
+  const [comerciales, setComerciales] = useState(false);
   const [vence, setVence] = useState(aFecha(diasDesdeHoy(7)));
   const [motivo, setMotivo] = useState('');
   const [revision, setRevision] = useState(false);
@@ -158,7 +160,7 @@ function NuevaConcesion({ base, onDone }: { base: string; onDone: (mensaje: stri
 
   useEffect(() => {
     let vivo = true;
-    setLista(null); setRecurso(''); setRevision(false); setErrorLista(null); setSoportes(false); setGeometrias(false);
+    setLista(null); setRecurso(''); setRevision(false); setErrorLista(null); setSoportes(false); setGeometrias(false); setDocsExport(false); setComerciales(false);
     api<Compartible>(`${base}/access-grants/shareable?type=${tipo}`).then((r) => { if (vivo) setLista(r); }).catch((e) => { if (vivo) setErrorLista(e as ApiError); });
     return () => { vivo = false; };
   }, [base, tipo]);
@@ -173,10 +175,10 @@ function NuevaConcesion({ base, onDone }: { base: string; onDone: (mensaje: stri
     setBusy(true); setError(null);
     try {
       await api(`${base}/access-grants`, { method: 'POST', body: {
-        operation_id: op.current, grantee_email: correo.trim(), resource_type: tipo, resource_id: recurso, can_read: true, can_download: descarga, ...(tipo === 'DD_SNAPSHOT' && soportes ? { include_documents: true } : {}), ...(tipo === 'DD_SNAPSHOT' && geometrias ? { include_geometries: true } : {}),
+        operation_id: op.current, grantee_email: correo.trim(), resource_type: tipo, resource_id: recurso, can_read: true, can_download: descarga, ...(tipo === 'DD_SNAPSHOT' && soportes ? { include_documents: true } : {}), ...(tipo === 'DD_SNAPSHOT' && geometrias ? { include_geometries: true } : {}), ...(tipo === 'SHIPMENT' && docsExport ? { include_export_documents: true } : {}), ...(tipo === 'SHIPMENT' && docsExport && comerciales ? { include_commercial_documents: true } : {}),
         expires_at: new Date(`${vence}T23:59:00`).toISOString(), reason: motivo.trim(),
       } });
-      op.current = null; setRevision(false); setRecurso(''); setCorreo(''); setMotivo(''); setDescarga(false); setSoportes(false); setGeometrias(false);
+      op.current = null; setRevision(false); setRecurso(''); setCorreo(''); setMotivo(''); setDescarga(false); setSoportes(false); setGeometrias(false); setDocsExport(false); setComerciales(false);
       await onDone(t('Concesión otorgada. El destinatario la ve en «Recursos compartidos contigo».'));
     } catch (e) {
       const err = e as ApiError;
@@ -219,6 +221,13 @@ function NuevaConcesion({ base, onDone }: { base: string; onDone: (mensaje: stri
           <legend>{t('Alcance')}</legend>
           <label><input type="checkbox" checked disabled /> {t('Lectura de la vista autorizada (siempre)')}</label>
           <label><input type="checkbox" checked={descarga} onChange={(e) => { setDescarga(e.target.checked); cambia(); }} /> {t('Permitir también descargar esa misma vista (archivo interno, no es un paquete de diligencia)')}</label>
+          {tipo === 'SHIPMENT' && (
+            <>
+              <label><input type="checkbox" checked={docsExport} onChange={(e) => { setDocsExport(e.target.checked); if (!e.target.checked) setComerciales(false); cambia(); }} /> {t('Compartir los documentos de exportación del embarque (lista de empaque, fitosanitario, etc.)')}</label>
+              {docsExport && <label><input type="checkbox" checked={comerciales} onChange={(e) => { setComerciales(e.target.checked); cambia(); }} /> {t('Incluir también la factura comercial (contiene precios)')}</label>}
+              <p className="field-help">{t('Decisión aparte, apagada por omisión y no editable después. Se entrega la versión vigente de cada documento, sin los rechazados ni datos personales; para descargar hay que permitir la descarga. Los documentos son orientativos: no prueban cumplimiento ni equivalen a presentar una DDS.')}</p>
+            </>
+          )}
           {tipo === 'DD_SNAPSHOT' && (
             <>
               <label><input type="checkbox" checked={soportes} onChange={(e) => { setSoportes(e.target.checked); cambia(); }} /> {t('Compartir soportes: los documentos que esa instantánea referencia')}</label>

@@ -4403,6 +4403,64 @@
         ]
       }
     },
+    "/api/v1/granted/{grantId}/export-documents": {
+      "get": {
+        "description": "Versión vigente de cada documento del embarque, con su huella y su estado de revisión. Sin datos personales; la factura comercial solo con su término propio. Revalida cuenta, concesión, vencimiento y revocación; se audita.",
+        "operationId": "GrantedController_documentosEmbarque",
+        "parameters": [
+          {
+            "name": "grantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Documentos de exportación del embarque concedido (solo si la concesión los incluye)",
+        "tags": [
+          "Autorización"
+        ]
+      }
+    },
+    "/api/v1/granted/{grantId}/export-documents/{versionId}/content": {
+      "get": {
+        "description": "Exige descarga concedida e incluir documentos de exportación. Verifica escaneo y huella; se audita. No es una presentación oficial.",
+        "operationId": "GrantedController_contenidoEmbarque",
+        "parameters": [
+          {
+            "name": "grantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Descargar un documento de exportación del embarque concedido",
+        "tags": [
+          "Autorización"
+        ]
+      }
+    },
     "/api/v1/granted/{grantId}/geometries": {
       "get": {
         "description": "GeoJSON con la versión y la huella de cada geometría fijada en la instantánea. Sin identidad del productor. Revalida cuenta, concesión, vencimiento y revocación; se audita.",
@@ -4954,7 +5012,8 @@
                     "type": "string",
                     "enum": [
                       "producer",
-                      "plot"
+                      "plot",
+                      "shipment"
                     ]
                   },
                   "owner_id": {
@@ -15204,6 +15263,16 @@
             "default": false,
             "description": "Solo para DD_SNAPSHOT: incluye los POLÍGONOS de las parcelas de origen que esa instantánea fijó (por versión y huella), sin identidad del productor. Explícito, independiente de los soportes y no editable. Por omisión no se comparte ninguna geometría."
           },
+          "include_export_documents": {
+            "type": "boolean",
+            "default": false,
+            "description": "Solo para SHIPMENT: incluye los DOCUMENTOS DE EXPORTACIÓN del embarque (lista y descarga), sin la factura comercial. Explícito, no editable. Por omisión no se comparte ningún archivo."
+          },
+          "include_commercial_documents": {
+            "type": "boolean",
+            "default": false,
+            "description": "Solo con include_export_documents: añade la FACTURA COMERCIAL (contiene precios). Término propio, apagado por omisión y no editable."
+          },
           "expires_at": {
             "type": "string",
             "description": "Vencimiento obligatorio, en el futuro. No existe la concesión indefinida."
@@ -15347,7 +15416,8 @@
             "enum": [
               "producer",
               "plot",
-              "delivery"
+              "delivery",
+              "shipment"
             ]
           },
           "entity_id": {
