@@ -68,6 +68,8 @@ export const EN_CONCESIONES: Record<string, string> = {
   "Incluye los polígonos de las parcelas de la instantánea": "Includes the snapshot's plot polygons",
   "Incluye los documentos de exportación del embarque": "Includes the shipment's export documents",
   "y la factura comercial": "and the commercial invoice",
+  "Además verá los documentos de exportación de este embarque (la versión vigente de cada uno, sin los rechazados) y, si permites la descarga, podrá bajarlos. Los documentos son orientativos: no prueban cumplimiento.": "They will also see this shipment's export documents (the current version of each, excluding rejected ones) and, if you allow download, will be able to download them. The documents are indicative: they do not prove compliance.",
+  "Incluye la factura comercial, que contiene precios.": "Includes the commercial invoice, which contains prices.",
   "Compartir los documentos de exportación del embarque (lista de empaque, fitosanitario, etc.)": "Share the shipment's export documents (packing list, phytosanitary certificate, etc.)",
   "Incluir también la factura comercial (contiene precios)": "Also include the commercial invoice (contains prices)",
   "Decisión aparte, apagada por omisión y no editable después. Se entrega la versión vigente de cada documento, sin los rechazados ni datos personales; para descargar hay que permitir la descarga. Los documentos son orientativos: no prueban cumplimiento ni equivalen a presentar una DDS.": "A separate decision, off by default and not editable afterwards. The current version of each document is delivered, without rejected ones or personal data; downloading requires download to be allowed. The documents are indicative: they do not prove compliance nor amount to filing a DDS.",

@@ -156,7 +156,7 @@ export default function CompartidoPage() {
         <p>
           Ves una <strong>proyección autorizada</strong>: códigos, estados y agregados.
           <strong> No incluye identidad de productores, ni geometrías, ni documentos personales</strong>, porque
-          una concesión no levanta la clasificación de los datos. Solo una concesión de instantánea que lo indique expresamente añade los <strong>soportes</strong> que esa instantánea referencia. Lo que descargues es una
+          una concesión no levanta la clasificación de los datos. Solo una concesión que lo indique expresamente añade los <strong>soportes</strong> de una instantánea o los <strong>documentos de exportación</strong> de un embarque. Lo que descargues es una
           <strong> vista compartida interna</strong>: <strong>no es un paquete DD ni una declaración oficial</strong>.
         </p>
       </Alert>

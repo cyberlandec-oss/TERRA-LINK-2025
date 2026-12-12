@@ -255,12 +255,13 @@ function NuevaConcesion({ base, onDone }: { base: string; onDone: (mensaje: stri
           <dl className="props">
             <dt>{t('Recurso')}</dt><dd>{t(TIPOS[tipo])} · <strong>{elegido.label}</strong> — {elegido.detail}</dd>
             <dt>{t('Destinatario')}</dt><dd>{correo.trim()}</dd>
-            <dt>{t('Alcance')}</dt><dd>{descarga ? t('Lectura y descarga de la vista compartida') : t('Solo lectura')}{tipo === 'DD_SNAPSHOT' && soportes && <><br />{t('Incluye los soportes de la instantánea (sin datos personales)')}</>}{tipo === 'DD_SNAPSHOT' && geometrias && <><br />{t('Incluye los polígonos de las parcelas de la instantánea')}</>}</dd>
+            <dt>{t('Alcance')}</dt><dd>{descarga ? t('Lectura y descarga de la vista compartida') : t('Solo lectura')}{tipo === 'DD_SNAPSHOT' && soportes && <><br />{t('Incluye los soportes de la instantánea (sin datos personales)')}</>}{tipo === 'DD_SNAPSHOT' && geometrias && <><br />{t('Incluye los polígonos de las parcelas de la instantánea')}</>}{tipo === 'SHIPMENT' && docsExport && <><br />{t('Incluye los documentos de exportación del embarque')}{comerciales ? ` ${t('y la factura comercial')}` : ''}</>}</dd>
             <dt>{t('Vigencia')}</dt><dd>{t('Hasta')} {dt(new Date(`${vence}T23:59:00`).toISOString())}</dd>
             <dt>{t('Motivo')}</dt><dd>{motivo.trim()}</dd>
           </dl>
           <Alert tone="review" title={t('Qué verá y qué no')}>
             <p>{t('Verá códigos, estados y agregados de ESTE recurso. No verá identidad de productores, geometrías, documentos personales ni datos económicos, no podrá modificar nada y no es miembro de tu organización. Puedes revocar cuando quieras.')}</p>
+            {tipo === 'SHIPMENT' && docsExport && <p>{t('Además verá los documentos de exportación de este embarque (la versión vigente de cada uno, sin los rechazados) y, si permites la descarga, podrá bajarlos. Los documentos son orientativos: no prueban cumplimiento.')}{comerciales ? ` ${t('Incluye la factura comercial, que contiene precios.')}` : ''}</p>}
             {tipo === 'DD_SNAPSHOT' && geometrias && <p>{t('Además verá los polígonos de las parcelas de origen que esta instantánea fijó, con la versión y la huella de cada uno, y podrá guardarlos como GeoJSON. No verá al productor.')}</p>}
             {tipo === 'DD_SNAPSHOT' && soportes && <p>{t('Además verá la lista de los soportes que esta instantánea referencia y, si permites la descarga, podrá bajar la versión exacta de cada uno. Los documentos de datos personales no se comparten por esta vía; esto es una vista limitada, no el expediente completo.')}</p>}
           </Alert>
