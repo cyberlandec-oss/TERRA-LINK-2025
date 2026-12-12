@@ -68,6 +68,10 @@ a:hover { color: var(--tl-forest); }
 .tl-app { display: grid; grid-template-columns: var(--tl-sidebar-w) 1fr; min-height: 100vh; transition: grid-template-columns 180ms ease; }
 .tl-app[data-sidebar="compact"] { --tl-sidebar-w: 72px; }
 .tl-sidebar { position: relative; z-index: 60; background: var(--tl-forest); color: #fff; padding: var(--tl-space-5) var(--tl-space-4); display: flex; flex-direction: column; gap: var(--tl-space-4); transition: width 180ms ease, padding 180ms ease; }
+/* Escritorio: el menú queda fijo a la altura de la ventana y solo se mueve el contenido; si el menú es más largo que la ventana, hace scroll por su cuenta. En móvil es un panel fijo (regla más abajo). */
+@media (min-width: 768px) {
+  .tl-sidebar { position: sticky; top: 0; align-self: start; height: 100vh; height: 100dvh; overflow-y: auto; overscroll-behavior: contain; }
+}
 .tl-sidebar-topline { display: flex; align-items: flex-start; gap: var(--tl-space-2); }
 .tl-brand { display: flex; align-items: center; gap: var(--tl-space-2); min-width: 0; font-size: 20px; font-weight: 700; letter-spacing: 0.04em; color: #fff; text-decoration: none; }
 .tl-brand-mark { display: grid; flex: 0 0 36px; width: 36px; height: 36px; place-items: center; border: 1px solid var(--tl-leaf); border-radius: 9px; color: var(--tl-leaf); font-size: 13px; letter-spacing: 0; }

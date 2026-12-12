@@ -1,5 +1,10 @@
 # Estado compartido de desarrollo
 
+## Menú lateral fijo en escritorio — 2026-12-12 — ajuste de interfaz (solo CSS)
+
+- **Problema:** el menú lateral era una celda de la cuadrícula del layout y se desplazaba junto con el contenido. **Corrección:** en ≥768 px `.tl-sidebar` es `sticky`, a la altura de la ventana (`100dvh`), con scroll propio si el menú es más largo; en móvil sigue el panel fijo existente. Cambio en `apps/web/app/globals.css` (fuente única de estilos).
+- **Comprobado** en la web reconstruida (cuenta DEMO, sin cambios de datos): tras bajar 1544 px la página, el menú queda en `top: 0` con 720 px de alto; la cabecera sigue fija; el menú largo hace scroll interno; el modo plegado conserva la posición; en móvil el panel es `fixed` y se abre en `left: 0`. **No se ejecutó `npm run validate`** (cambio solo de CSS; lint de la web en verde).
+
 ## Documentos de exportación del embarque — 2026-12-10 — DONE_LOCAL (decisiones D-1 a D-5 aprobadas por el propietario)
 
 - **Qué cambió:** migración aditiva `0081` (titular `shipment`, 9 tipos orientativos, términos de concesión `include_export_documents` e `include_commercial_documents` no editables), permiso acotado `shipment:attach_document` (EXPORT_MANAGER y ORG_ADMIN), revisión por segunda persona (`SELF_REVIEW_NOT_ALLOWED`), resumen **informativo** en el preflight (no bloquea), rutas del destinatario `…/granted/:id/export-documents`, pantallas (embarque, concesiones, compartido, EN) y OpenAPI (321 rutas). Diseño: `docs/contexto/PROPUESTA_DOCUMENTOS_DE_EXPORTACION_2026-12-10.md`; contrato: `docs/12`.
