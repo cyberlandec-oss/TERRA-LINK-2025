@@ -4936,6 +4936,34 @@
         ]
       }
     },
+    "/api/v1/organizations/{orgId}/export-documents-checklist": {
+      "get": {
+        "operationId": "DocumentsController_exportChecklist",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "documents"
+        ]
+      }
+    },
     "/api/v1/organizations/{orgId}/documents": {
       "get": {
         "operationId": "DocumentsController_list",
@@ -5013,7 +5041,8 @@
                     "enum": [
                       "producer",
                       "plot",
-                      "shipment"
+                      "shipment",
+                      "organization"
                     ]
                   },
                   "owner_id": {
@@ -15417,7 +15446,8 @@
               "producer",
               "plot",
               "delivery",
-              "shipment"
+              "shipment",
+              "organization"
             ]
           },
           "entity_id": {

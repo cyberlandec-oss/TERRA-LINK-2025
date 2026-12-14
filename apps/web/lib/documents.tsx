@@ -27,7 +27,7 @@ export const AVAILABILITY: Record<DocVersion['availability'], { label: string; t
   REJECTED: { label: 'Rechazado por el análisis', tone: 'blocked' },
 };
 export const VALIDITY: Record<DocVersion['validity'], string> = { VALID: 'Vigente', EXPIRED: 'Vencido', NO_EXPIRY: 'Sin vencimiento' };
-export const OWNER_LABEL: Record<string, string> = { producer: 'Productor', plot: 'Parcela', delivery: 'Entrega', shipment: 'Embarque' };
+export const OWNER_LABEL: Record<string, string> = { producer: 'Productor', plot: 'Parcela', delivery: 'Entrega', shipment: 'Embarque', organization: 'Organización' };
 export const kb = (n: number) => `${(n / 1024).toLocaleString('es-EC', { maximumFractionDigits: 1 })} KB`;
 
 /** Estado de REVISIÓN de una versión, derivado del contrato existente (no es un catálogo nuevo): sin revisión → pendiente; rechazada → con observaciones. */

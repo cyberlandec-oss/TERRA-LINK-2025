@@ -32,12 +32,13 @@ export function UploadDocument({ orgId, types, limits, onDone, fixedOwner }: {
 
   useEffect(() => {
     if (fixedOwner) { setOwners([{ id: fixedOwner.id, label: fixedOwner.label }]); return; }
+    if (f.owner_type === 'organization') { setOwners([{ id: orgId, label: t('La propia organización') }]); setF((x) => (x.owner_id === orgId ? x : { ...x, owner_id: orgId })); return; }
     if (f.owner_type !== 'producer' && f.owner_type !== 'plot') { setOwners([]); return; }
     const path = f.owner_type === 'producer' ? 'producers' : 'plots';
     api<{ items: Array<{ id: string; producer_code?: string; plot_code?: string; legal_name?: string | null; display_name?: string; name?: string | null }> }>(`/api/v1/organizations/${orgId}/${path}?limit=100`)
       .then((r) => setOwners(r.items.map((x) => ({ id: x.id, label: x.producer_code ? `${x.producer_code} · ${x.display_name ?? x.legal_name ?? ''}` : `${x.plot_code}${x.name ? ` · ${x.name}` : ''}` }))))
       .catch(() => setOwners([]));
-  }, [f.owner_type, orgId, fixedOwner]);
+  }, [f.owner_type, orgId, fixedOwner, t]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -83,7 +84,7 @@ export function UploadDocument({ orgId, types, limits, onDone, fixedOwner }: {
                 </select>
               </div>
               <div>
-                <label htmlFor={`${uid}-owner`}>{f.owner_type === 'plot' ? t('Parcela') : t('Productor')}</label>
+                <label htmlFor={`${uid}-owner`}>{f.owner_type === 'plot' ? t('Parcela') : f.owner_type === 'organization' ? t('Organización') : t('Productor')}</label>
                 <select id={`${uid}-owner`} required value={f.owner_id} onChange={(e) => setF({ ...f, owner_id: e.target.value })} disabled={!owners.length}>
                   <option value="">{t('Selecciona…')}</option>
                   {owners.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}

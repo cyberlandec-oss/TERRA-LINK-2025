@@ -54,6 +54,8 @@ describeDb('P0-018 documentos privados, escaneo y versiones', () => {
     await join('admin-a@test.local', orgA, 'tecnico1@test.local', 'FIELD_TECHNICIAN');
     await join('admin-a@test.local', orgA, 'tecnico2@test.local', 'FIELD_TECHNICIAN');
     await join('admin-a@test.local', orgA, 'auditor@test.local', 'AUDITOR');
+    // Separación de funciones (2026-12-14): quien aporta una versión no la revisa; la revisa una segunda persona con document:review.
+    await join('admin-a@test.local', orgA, 'revisor@test.local', 'EUDR_MANAGER');
     p1 = (await http().post(`${base(orgA)}/producers`).set(as('admin-a@test.local')).send({ producer_code: 'P-1', legal_name: 'Finca uno', assigned_membership_id: await mid('tecnico1@test.local') }).expect(201)).body.id;
     p2 = (await http().post(`${base(orgA)}/producers`).set(as('admin-a@test.local')).send({ producer_code: 'P-2', legal_name: 'Finca dos' }).expect(201)).body.id;
     const pb = (await http().post(`${base(orgB)}/producers`).set(as('admin-b@test.local')).send({ producer_code: 'B-1', legal_name: 'Finca B' }).expect(201)).body.id;
@@ -141,7 +143,7 @@ describeDb('P0-018 documentos privados, escaneo y versiones', () => {
     const v = d.versions[0];
     expect(v).toMatchObject({ scan: { status: 'FAILED', error_code: 'SCANNER_UNAVAILABLE' }, availability: 'SCAN_FAILED', downloadable: false });
     expect((await download('admin-a@test.local', d.id, v.id).expect(409)).body.toString()).toContain('VERSION_NOT_AVAILABLE');
-    expect((await http().post(`${base(orgA)}/documents/${d.id}/versions/${v.id}/reviews`).set(as('admin-a@test.local')).send({ decision: 'ACCEPTED', reason: 'no debería' }).expect(409)).body.error.code).toBe('VERSION_NOT_AVAILABLE');
+    expect((await http().post(`${base(orgA)}/documents/${d.id}/versions/${v.id}/reviews`).set(as('revisor@test.local')).send({ decision: 'ACCEPTED', reason: 'no debería' }).expect(409)).body.error.code).toBe('VERSION_NOT_AVAILABLE');
     const cte = (await http().get(`${base(orgA)}/cte-catalog`).set(as('admin-a@test.local')).expect(200)).body.definitions.find((x: { code: string }) => x.code === 'DELIVERY').id;
     const kde = async () => (await http().post(`${base(orgA)}/kde/validate`).set(as('admin-a@test.local')).send({ cte_definition_id: cte, values: { DELIVERY_SUPPORT: [d.id] } }).expect(200)).body.items.find((i: { code: string }) => i.code === 'DELIVERY_SUPPORT');
     expect(await kde()).toMatchObject({ result: 'PRESENT_INVALID', error_code: 'DOCUMENT_NOT_AVAILABLE' });
@@ -162,7 +164,7 @@ describeDb('P0-018 documentos privados, escaneo y versiones', () => {
 
   it('versiones y revisiones independientes: la nueva versión no hereda la aceptación; facultad separada', async () => {
     await http().post(`${base(orgA)}/documents/${docId}/versions/${v1}/reviews`).set(as('tecnico1@test.local')).send({ decision: 'ACCEPTED', reason: 'sin facultad' }).expect(403);
-    const rv = (await http().post(`${base(orgA)}/documents/${docId}/versions/${v1}/reviews`).set(as('admin-a@test.local')).send({ decision: 'ACCEPTED', reason: 'Coincide con el original físico' }).expect(201)).body;
+    const rv = (await http().post(`${base(orgA)}/documents/${docId}/versions/${v1}/reviews`).set(as('revisor@test.local')).send({ decision: 'ACCEPTED', reason: 'Coincide con el original físico' }).expect(201)).body;
     expect(rv.versions[0].review).toMatchObject({ decision: 'ACCEPTED', reviewer_is_uploader: false });
     expect(rv.versions[0].review.reviewer).toEqual(expect.any(String)); // atribución: quién revisó (persona identificada) y cuándo
     expect(rv.versions[0].review.reviewer).not.toBe('');
