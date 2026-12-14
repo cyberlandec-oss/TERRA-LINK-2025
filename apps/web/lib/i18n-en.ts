@@ -1,6 +1,7 @@
 import { EN_CAMPO } from './i18n-en-campo';
 import { EN_GIS } from './i18n-en-gis';
 import { EN_CONCESIONES } from './i18n-en-concesiones';
+import { EN_DOCUMENTOS_EXPORTACION } from './i18n-en-documentos-exportacion';
 import { EN_ACCESO, EN_OBSERVABILIDAD, EN_USUARIOS } from './i18n-en-acceso';
 import { EN_TRASPASOS } from './i18n-en-traspasos';
 import { EN_SAT_AUTORIZACION } from './i18n-en-satelite-autorizacion';
@@ -293,6 +294,7 @@ export const EN: Record<string, string> = {
 
 Object.assign(EN, EN_CAMPO); // A-01: recorrido de captura de campo
 Object.assign(EN, EN_GIS); // A-01: paneles de evaluación GIS y perfil de destino
+Object.assign(EN, EN_DOCUMENTOS_EXPORTACION); // 2026-12-14: documentos de la organización y lista de verificación
 Object.assign(EN, EN_CONCESIONES); // A-02: administración de concesiones
 Object.assign(EN, EN_ACCESO); // D-04: acceso de plataforma
 Object.assign(EN, EN_USUARIOS);
