@@ -136,7 +136,9 @@ a:hover { color: var(--tl-forest); }
 .gate + .gate { margin-top: var(--tl-space-4); }
 dl.props { display: grid; grid-template-columns: max-content 1fr; gap: var(--tl-space-2) var(--tl-space-4); margin: 0; }
 dl.props dt { color: var(--tl-text-secondary); font-size: 14px; }
-dl.props dd { margin: 0; }
+dl.props dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+/* Un par dt/dd envuelto en <div> (HTML válido) no debe ocupar una sola celda de la cuadrícula ni ensanchar la página. */
+dl.props > div { display: contents; }
 
 /* ---------- Formularios ---------- */
 label { display: block; font-size: 14px; font-weight: 500; margin: var(--tl-space-3) 0 var(--tl-space-1); }
