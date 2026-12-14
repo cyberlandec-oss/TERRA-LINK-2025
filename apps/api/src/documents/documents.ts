@@ -445,7 +445,7 @@ export class DocumentsService {
   /** Revisión humana de una versión DISPONIBLE (facultad separada). No se hereda en versiones nuevas. */
   async review(user: AuthUser, orgId: string, documentId: string, versionId: string, dto: ReviewDto, requestId?: string) {
     const ctx = await this.ctx(user, orgId, 'document:review', true);
-    const doc = await this.loadDoc(this.db, ctx, documentId, 'read');
+    await this.loadDoc(this.db, ctx, documentId, 'read');
     return this.db.transaction().execute(async (trx) => {
       const v = await trx.selectFrom('document_versions').select(['id', 'uploaded_by']).where('organization_id', '=', orgId).where('document_id', '=', documentId).where('id', '=', versionId).forUpdate().executeTakeFirst();
       if (!v) throw notFound();
