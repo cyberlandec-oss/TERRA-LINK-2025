@@ -227,6 +227,7 @@ export const EN: Record<string, string> = {
   'Saltar al contenido': 'Skip to content',
   'Navegación principal': 'Main navigation',
   'Cerrar menú': 'Close menu',
+  'Terra Link, ir al inicio': 'Terra Link, go to home',
   'Expandir menú': 'Expand menu',
   'Plegar menú': 'Collapse menu',
   'Trazabilidad de cacao': 'Cocoa traceability',

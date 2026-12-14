@@ -5,6 +5,7 @@ import { useParams, usePathname, useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ApiError, ROLE_LABELS, api, session, type Me, type Organization } from './api';
 import { Loading, ErrorPanel, StatusBadge } from './ui';
+import { Logo } from './brand';
 import { useI18n } from './i18n';
 
 // Workspace (docs/UX_UI.md §6): persona + organización activa + permisos efectivos + estado de la
@@ -235,7 +236,6 @@ function Shell({ orgId, children }: { orgId: string | null; children: ReactNode 
   const router = useRouter();
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [menuCompact, setMenuCompact] = useState(false);
   const menuToggleRef = useRef<HTMLButtonElement>(null);
   const menuPanelRef = useRef<HTMLElement>(null);
   const menuWasOpenRef = useRef(false);
@@ -243,18 +243,6 @@ function Shell({ orgId, children }: { orgId: string | null; children: ReactNode 
   const switchable = ws.isPlatformAdmin ? ws.allOrgs ?? [] : ws.myOrgs;
 
   useEffect(() => setMenuOpen(false), [pathname]);
-
-  useEffect(() => {
-    try { setMenuCompact(window.localStorage.getItem('tl-sidebar-compact') === 'true'); } catch { /* almacenamiento no disponible */ }
-  }, []);
-
-  function toggleCompact() {
-    setMenuCompact((current) => {
-      const next = !current;
-      try { window.localStorage.setItem('tl-sidebar-compact', String(next)); } catch { /* almacenamiento no disponible */ }
-      return next;
-    });
-  }
 
   // Cierra ESTA sesión en el servidor (las demás de la cuenta siguen) y, si se entró por el proveedor federado,
   // cierra también la sesión allí. Si el servidor no responde, la sesión local se descarta igualmente.
@@ -299,14 +287,13 @@ function Shell({ orgId, children }: { orgId: string | null; children: ReactNode 
   }, [menuOpen]);
 
   return (
-    <div className="tl-app" data-menu={menuOpen ? 'open' : 'closed'} data-sidebar={menuCompact ? 'compact' : 'expanded'}>
+    <div className="tl-app" data-menu={menuOpen ? 'open' : 'closed'}>
       <a className="skip-link" href="#contenido">{t('Saltar al contenido')}</a>
       <aside id="tl-navigation" ref={menuPanelRef} className="tl-sidebar" aria-label={t('Navegación principal')}>
         {/* Identificación textual: no hay activos oficiales del logotipo en el proyecto (UX-D01). */}
-        <div className="tl-sidebar-topline">
-          <Link href="/organizaciones" className="tl-brand"><span className="tl-brand-mark" aria-hidden="true">TL</span><span className="tl-brand-copy">TERRA LINK<small>{t('Trazabilidad de cacao')}</small></span></Link>
-          <button type="button" className="tl-sidebar-toggle" aria-label={menuCompact ? t('Expandir menú') : t('Plegar menú')} title={menuCompact ? t('Expandir menú') : t('Plegar menú')} onClick={toggleCompact}>{menuCompact ? '›' : '‹'}</button>
-        </div>
+        <Link href="/organizaciones" className="tl-brand" aria-label={t('Terra Link, ir al inicio')}>
+          <Logo variant="cabecera" tone="oscuro" className="tl-brand-logo" alt="" />
+        </Link>
         <nav className="tl-nav">
           {groups.map((g) => (
             <div key={g.title}>
@@ -330,6 +317,7 @@ function Shell({ orgId, children }: { orgId: string | null; children: ReactNode 
       <button type="button" className="tl-menu-overlay" aria-label={t('Cerrar menú')} onClick={() => setMenuOpen(false)} />
       <div className="tl-main">
         <header className="tl-header">
+          <Link href="/organizaciones" className="tl-header-logo" aria-label={t('Terra Link, ir al inicio')}><Logo variant="isotipo" tone="claro" alt="" /></Link>
           <button ref={menuToggleRef} type="button" className="secondary inline tl-menu-toggle" aria-controls="tl-navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
             {t('Menú')}
           </button>
