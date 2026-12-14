@@ -37,6 +37,6 @@ Separación de funciones: **quien sube una versión no la revisa**, en todos los
 ## Cómo quedó (migración 0082)
 - Titular `organization` (`owner_id` = la propia organización, verificado por trigger). Ver: Administrador, Responsable EUDR, Auditor (`dd:read`) y Responsable de exportación (`shipment:manage`); no recepción, trazabilidad ni productor. Aportar: `organization:update` (Administrador).
 - Separación de funciones en todos los titulares (antes solo embarque). Consecuencia: una organización con una sola persona con `document:review` no puede revisar lo que ella misma aporta.
-- Operador de recepción: `document:read` + `document:upload_delivery_support`, solo tipo `DELIVERY_SUPPORT` sobre productor/parcela existentes de su organización.
+- Operador de recepción: `document:upload_delivery_support` (sin `document:read`: no lista ni vincula; vincular a la entrega lo hace quien tenga `document:read` y alcance sobre el productor), solo tipo `DELIVERY_SUPPORT` sobre productor/parcela existentes de su organización.
 - `GET /api/v1/organizations/:orgId/export-documents-checklist` (informativo; `dd:read` o `shipment:manage`); se muestra en Documentos y en Debida diligencia.
 - Pendiente: compartir documentos de la organización con el comprador mediante concesión (hoy no se comparten).
