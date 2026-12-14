@@ -5,7 +5,7 @@ import { useParams, usePathname, useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ApiError, ROLE_LABELS, api, session, type Me, type Organization } from './api';
 import { Loading, ErrorPanel, StatusBadge } from './ui';
-import { LanguageSwitcher, useI18n } from './i18n';
+import { useI18n } from './i18n';
 
 // Workspace (docs/UX_UI.md §6): persona + organización activa + permisos efectivos + estado de la
 // organización. Los roles de distintas organizaciones nunca se mezclan. Los permisos se vuelven a leer
@@ -303,7 +303,6 @@ function Shell({ orgId, children }: { orgId: string | null; children: ReactNode 
       <a className="skip-link" href="#contenido">{t('Saltar al contenido')}</a>
       <aside id="tl-navigation" ref={menuPanelRef} className="tl-sidebar" aria-label={t('Navegación principal')}>
         {/* Identificación textual: no hay activos oficiales del logotipo en el proyecto (UX-D01). */}
-        <button type="button" className="secondary inline tl-menu-close" onClick={() => setMenuOpen(false)}>{t('Cerrar menú')}</button>
         <div className="tl-sidebar-topline">
           <Link href="/organizaciones" className="tl-brand"><span className="tl-brand-mark" aria-hidden="true">TL</span><span className="tl-brand-copy">TERRA LINK<small>{t('Trazabilidad de cacao')}</small></span></Link>
           <button type="button" className="tl-sidebar-toggle" aria-label={menuCompact ? t('Expandir menú') : t('Plegar menú')} title={menuCompact ? t('Expandir menú') : t('Plegar menú')} onClick={toggleCompact}>{menuCompact ? '›' : '‹'}</button>
@@ -320,12 +319,19 @@ function Shell({ orgId, children }: { orgId: string | null; children: ReactNode 
             </div>
           ))}
         </nav>
+        <div className="tl-sidebar-user">
+          <span className="tl-sidebar-email" title={ws.me.email}>{ws.me.email}</span>
+          <button type="button" className="tl-logout" title={t('Cerrar sesión')} aria-label={t('Cerrar sesión')} onClick={() => { void cerrarSesion(); }}>
+            <svg className="tl-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="M16 17l5-5-5-5" /><path d="M21 12H9" /></svg>
+            <span className="tl-nav-label">{t('Cerrar sesión')}</span>
+          </button>
+        </div>
       </aside>
       <button type="button" className="tl-menu-overlay" aria-label={t('Cerrar menú')} onClick={() => setMenuOpen(false)} />
       <div className="tl-main">
         <header className="tl-header">
           <button ref={menuToggleRef} type="button" className="secondary inline tl-menu-toggle" aria-controls="tl-navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
-            {menuOpen ? t('Cerrar menú') : t('Menú')}
+            {t('Menú')}
           </button>
           <div className="tl-header-org">
             {switchable.length > 0 && (
@@ -353,10 +359,6 @@ function Shell({ orgId, children }: { orgId: string | null; children: ReactNode 
               {ws.isPlatformAdmin && ` · ${t('Administración de plataforma')}`}
               {ws.activePerms && ` · ${ws.activePerms.roles.map((r) => t(ROLE_LABELS[r] ?? r)).join(', ')}`}
             </span>
-            <LanguageSwitcher />
-            <button type="button" className="secondary inline" onClick={() => { void cerrarSesion(); }}>
-              {t('Cerrar sesión')}
-            </button>
           </div>
         </header>
         <main id="contenido" className="tl-content" tabIndex={-1}>
