@@ -15302,6 +15302,11 @@
             "default": false,
             "description": "Solo con include_export_documents: añade la FACTURA COMERCIAL (contiene precios). Término propio, apagado por omisión y no editable."
           },
+          "include_organization_documents": {
+            "type": "boolean",
+            "default": false,
+            "description": "Solo con include_export_documents: añade los DOCUMENTOS DE LA ORGANIZACIÓN exportadora (RUC, SURO, Agrocalidad, IESS, cumplimiento tributario) que otra persona ya ACEPTÓ. Término propio, apagado por omisión y no editable."
+          },
           "expires_at": {
             "type": "string",
             "description": "Vencimiento obligatorio, en el futuro. No existe la concesión indefinida."

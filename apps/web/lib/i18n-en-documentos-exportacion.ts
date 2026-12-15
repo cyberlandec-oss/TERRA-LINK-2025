@@ -29,3 +29,8 @@ export const EN_DOCUMENTOS_EXPORTACION: Record<string, string> = {
   'Responsable EUDR, Responsable de exportación, Auditor': 'EUDR manager, Export manager, Auditor',
   'Responsable de exportación o Administrador': 'Export manager or Administrator', 'Comprador con concesión, Auditor': 'Buyer with a grant, Auditor',
 };
+
+Object.assign(EN_DOCUMENTOS_EXPORTACION, {
+  'Incluir también los documentos de la organización ya aceptados (RUC, SURO, Agrocalidad, IESS, cumplimiento tributario)': 'Also include the organization’s documents already accepted (tax ID, SURO, Agrocalidad, IESS, tax compliance)',
+  'y los documentos de la organización aceptados': 'and the organization’s accepted documents',
+});

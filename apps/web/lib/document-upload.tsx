@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { ApiError, api, apiUpload } from './api';
 import { AVAILABILITY, OWNER_LABEL, kb, type Doc, type DocType } from './documents';
 import { useI18n } from './i18n';
+import { useWorkspace } from './workspace';
 import { ErrorPanel } from './ui';
 
 // UX_UI §17: carga de documentos. Etapas observables: transferencia → análisis antimalware → registro.
@@ -21,6 +22,7 @@ export function UploadDocument({ orgId, types, limits, onDone, fixedOwner }: {
 }) {
   const { t } = useI18n();
   const uid = useId();
+  const ws = useWorkspace();
   const [f, setF] = useState({ document_type: '', owner_type: fixedOwner?.type ?? '', owner_id: fixedOwner?.id ?? '', title: '', issuer: '', issued_at: '', expires_at: '' });
   const [file, setFile] = useState<File | null>(null);
   const [owners, setOwners] = useState<Array<{ id: string; label: string }>>([]);
@@ -113,7 +115,7 @@ export function UploadDocument({ orgId, types, limits, onDone, fixedOwner }: {
           <li>{t('Registro')}: {v ? t('versión {n} registrada', { n: v.version_number }) : t('pendiente')}</li>
         </ol>
         {error && <ErrorPanel error={error} />}
-        {result && v && <p className="alert valid" role="status">{t('Documento registrado:')} <Link href={`/organizaciones/${orgId}/documentos/${result.id}`}>{result.title}</Link> · {t(AVAILABILITY[v.availability].label)}. {t('Queda aportado, pendiente de revisión: subirlo no lo aprueba.')}</p>}
+        {result && v && <p className="alert valid" role="status">{t('Documento registrado:')} {ws.can('document:read') ? <Link href={`/organizaciones/${orgId}/documentos/${result.id}`}>{result.title}</Link> : <strong>{result.title}</strong>} · {t(AVAILABILITY[v.availability].label)}. {t('Queda aportado, pendiente de revisión: subirlo no lo aprueba.')}</p>}
         <div className="actions"><button type="submit" disabled={stage === 'transfer' || !file} aria-busy={stage === 'transfer'}>{stage === 'transfer' ? t('Subiendo y analizando…') : t('Subir documento')}</button></div>
       </form>
     </section>

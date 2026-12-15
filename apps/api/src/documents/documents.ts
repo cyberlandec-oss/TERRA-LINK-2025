@@ -247,8 +247,12 @@ export class DocumentsService {
   }
 
   async types(user: AuthUser, orgId: string) {
-    await this.ctx(user, orgId, 'document:read', false);
-    return { types: await this.db.selectFrom('document_types').selectAll().orderBy('code').execute(), limits: { max_bytes: this.config.documents.maxBytes, formats: ALLOWED_MIME } };
+    const ctx = await this.ctx(user, orgId, 'document:read', false, true);
+    // Quien solo aporta soportes de entrega (sin lectura de documentos) recibe únicamente ese tipo y los límites de carga.
+    const soloSoporte = !this.has(ctx, 'document:read');
+    let q = this.db.selectFrom('document_types').selectAll().orderBy('code');
+    if (soloSoporte) q = q.where('code', 'in', DELIVERY_SUPPORT_TYPES);
+    return { types: await q.execute(), limits: { max_bytes: this.config.documents.maxBytes, formats: ALLOWED_MIME } };
   }
 
   async list(user: AuthUser, orgId: string, q: ListQuery) {

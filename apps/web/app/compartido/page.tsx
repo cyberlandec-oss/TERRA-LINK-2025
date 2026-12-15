@@ -49,8 +49,8 @@ interface Proyeccion {
   export_documents?: { shared: boolean; count?: number; commercial_included?: boolean };
   production?: Produccion;
 }
-interface DocEnvio { version_id: string; title: string; document_type: string; type_label: string; version_number: number; file_name: string; mime_type: string; size_bytes: number; sha256: string; issuer: string | null; expires_at: string | null; expired: boolean; review: 'ACCEPTED' | 'PENDING_REVIEW'; availability: Soporte['availability']; downloadable: boolean }
-interface DocsEnvio { shipment_code: string; shipment_status: string; can_download: boolean; commercial_included: boolean; documents: DocEnvio[]; limits: string[] }
+interface DocEnvio { owner?: 'ORGANIZATION' | 'SHIPMENT'; version_id: string; title: string; document_type: string; type_label: string; version_number: number; file_name: string; mime_type: string; size_bytes: number; sha256: string; issuer: string | null; expires_at: string | null; expired: boolean; review: 'ACCEPTED' | 'PENDING_REVIEW'; availability: Soporte['availability']; downloadable: boolean }
+interface DocsEnvio { shipment_code: string; shipment_status: string; can_download: boolean; commercial_included: boolean; organization_documents_included?: boolean; documents: DocEnvio[]; limits: string[] }
 
 const TIPO: Record<string, string> = { LOT: 'Lote', SHIPMENT: 'Embarque', DD_SNAPSHOT: 'Instantánea de diligencia' };
 
@@ -295,6 +295,7 @@ export default function CompartidoPage() {
                   Se entrega la <strong>versión vigente</strong> de cada documento; si la organización aporta una nueva, esa reemplaza a la anterior. Los tipos son orientativos:
                   no son un conjunto exigible ni completo. «Pendiente de revisión» significa que una persona de la organización aún no lo revisó; un documento aportado no prueba cumplimiento.
                   {docsEnvio.commercial_included ? ' Esta concesión incluye la factura comercial.' : ' Esta concesión no incluye la factura comercial.'}
+                  {docsEnvio.organization_documents_included ? ' Incluye documentos de la organización exportadora ya aceptados por una persona de ella.' : ''}
                 </p>
               </Alert>
               {docsEnvio.documents.length === 0 ? <p className="muted">Todavía no hay documentos de exportación compartidos.</p> : (
@@ -302,7 +303,7 @@ export default function CompartidoPage() {
                   <thead><tr><th scope="col">Documento</th><th scope="col">Versión</th><th scope="col">Revisión</th><th scope="col">Estado del archivo</th><th scope="col">Acción</th></tr></thead>
                   <tbody>{docsEnvio.documents.map((d) => (
                     <tr key={d.version_id}>
-                      <td>{d.title}<div className="muted">{d.type_label} · {d.file_name} · {d.issuer ?? 'emisor no indicado'}{d.expired ? ' · vencido' : ''}</div><code className="hash">{d.sha256}</code></td>
+                      <td>{d.title}{d.owner === 'ORGANIZATION' && <span className="muted"> · de la organización exportadora</span>}<div className="muted">{d.type_label} · {d.file_name} · {d.issuer ?? 'emisor no indicado'}{d.expired ? ' · vencido' : ''}</div><code className="hash">{d.sha256}</code></td>
                       <td>v{d.version_number}</td>
                       <td>{d.review === 'ACCEPTED' ? 'Aceptado por una persona de la organización' : 'Pendiente de revisión'}</td>
                       <td><StatusBadge tone={DISPONIBILIDAD[d.availability].tono}>{DISPONIBILIDAD[d.availability].texto}</StatusBadge></td>

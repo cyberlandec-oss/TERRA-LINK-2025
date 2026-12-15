@@ -84,6 +84,7 @@ import * as m0079 from './migrations/0079_satelite_alcance_ensayo';
 import * as m0080 from './migrations/0080_plot_file_imports';
 import * as m0081 from './migrations/0081_documentos_de_exportacion';
 import * as m0082 from './migrations/0082_documentos_de_la_organizacion';
+import * as m0083 from './migrations/0083_concesion_documentos_de_la_organizacion';
 
 // Las migraciones se registran explícitamente (orden por nombre). Nunca editar una ya publicada.
 const MIGRATIONS: Record<string, Migration> = {
@@ -169,6 +170,7 @@ const MIGRATIONS: Record<string, Migration> = {
   '0080_plot_file_imports': m0080,
   '0081_documentos_de_exportacion': m0081,
   '0082_documentos_de_la_organizacion': m0082,
+  '0083_concesion_documentos_de_la_organizacion': m0083,
 };
 
 class StaticMigrationProvider implements MigrationProvider {

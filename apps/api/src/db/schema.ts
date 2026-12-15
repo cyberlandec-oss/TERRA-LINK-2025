@@ -910,6 +910,7 @@ export interface AccessGrantsTable {
   include_geometries: ColumnType<boolean, boolean | undefined, boolean>;
   include_export_documents: ColumnType<boolean, boolean | undefined, boolean>;
   include_commercial_documents: ColumnType<boolean, boolean | undefined, boolean>;
+  include_organization_documents: ColumnType<boolean, boolean | undefined, boolean>;
   granted_by: string; operation_id: string; created_at: Generated<Timestamp>;
   revoked_at: Timestamp | null; revoked_by: string | null; revoke_reason: string | null;
 }

@@ -96,6 +96,11 @@ describeDb('documentos de la organización, separación de funciones y lista de 
     // No revisa ni abre la lista de verificación.
     await revisar(REC, { id: ok.body.document.id, versionId: ok.body.document.versions[0].id }).expect(403);
     await lista(REC).expect(403);
+    // Para poder subir desde la pantalla de la entrega, recibe el catálogo ACOTADO a ese tipo y los límites; con control de la administración.
+    const cat = (await http().get(`${base(orgA)}/document-types`).set(as(REC)).expect(200)).body;
+    expect(cat.types.map((x: { code: string }) => x.code)).toEqual(['DELIVERY_SUPPORT']);
+    expect(cat.limits.max_bytes).toBeGreaterThan(0);
+    expect((await http().get(`${base(orgA)}/document-types`).set(as(ADMIN)).expect(200)).body.types.length).toBeGreaterThan(5); // control: la administración ve el catálogo completo
   });
 
   it('la lista de verificación es informativa: estados por documento, cobertura y roles; vencidos y rechazados no cuentan como aceptados', async () => {

@@ -188,4 +188,36 @@ describeDb('documentos de exportación del embarque: aportar, revisar y comparti
     const n = await sql<{ action: string }>`SELECT action FROM audit_logs WHERE organization_id = ${orgA} AND action IN ('grant.export_documents_list','grant.export_document_download') GROUP BY action`.execute(h.db);
     expect(n.rows.map((r) => r.action).sort()).toEqual(['grant.export_document_download', 'grant.export_documents_list']);
   });
+
+  it('documentos de la organización en la concesión: término propio, solo ACEPTADOS por otra persona, nunca sin el de exportación ni editables', async () => {
+    // La concesión vencida del caso anterior sigue sin revocar en la base: se revoca para poder conceder otra (una vigente por destinatario y recurso).
+    await sql`UPDATE access_grants SET revoked_at = now(), revoked_by = granted_by, revoke_reason = 'Vencida: limpieza de la prueba' WHERE organization_id = ${orgA} AND revoked_at IS NULL`.execute(h.db);
+    const ruc = await (async () => { const b = pdf('ruc'); const d = (await subir(ADMIN, 'ORG_RUC', 'RUC sintético', b, orgA, 'organization').expect(201)).body.document; return { id: d.id as string, versionId: d.versions[0].id as string, sha: sha(b) }; })();
+    const suro = await (async () => { const b = pdf('suro'); const d = (await subir(ADMIN, 'ORG_SURO_REGISTRY', 'SURO sintético', b, orgA, 'organization').expect(201)).body.document; return { id: d.id as string, versionId: d.versions[0].id as string, sha: sha(b) }; })();
+    expect((await revisar(EUDR, ruc).expect(201)).body.versions[0].review.decision).toBe('ACCEPTED'); // el SURO queda sin revisar
+    // El término de la organización exige el de exportación.
+    expect((await conceder({ include_organization_documents: true }).expect(422)).body.error.code).toBe('GRANT_ORGANIZATION_DOCUMENTS_REQUIRE_EXPORT_DOCUMENTS');
+    // Sin el término propio, el destinatario no ve documentos de la organización (control: con el término sí).
+    const sin = (await conceder({ can_download: true, include_export_documents: true }).expect(201)).body.grant;
+    expect((await listar(sin.id).expect(200)).body.documents.map((d: { document_type: string }) => d.document_type)).not.toContain('ORG_RUC');
+    await bajar(sin.id, ruc.versionId).expect(404);
+    await revocar(sin.id).expect(201);
+    const g = (await conceder({ can_download: true, include_export_documents: true, include_organization_documents: true }).expect(201)).body.grant;
+    expect(g.include_organization_documents).toBe(true);
+    const l = (await listar(g.id).expect(200)).body;
+    expect(l.organization_documents_included).toBe(true);
+    const tipos = l.documents.map((d: { document_type: string }) => d.document_type);
+    expect(tipos).toContain('ORG_RUC');
+    expect(tipos).not.toContain('ORG_SURO_REGISTRY'); // aún sin aceptar por una persona
+    expect(l.documents.find((d: { document_type: string }) => d.document_type === 'ORG_RUC')).toMatchObject({ owner: 'ORGANIZATION', review: 'ACCEPTED', downloadable: true });
+    expect(sha((await bajar(g.id, ruc.versionId).expect(200)).body as Buffer)).toBe(ruc.sha);
+    await bajar(g.id, suro.versionId).expect(404);
+    // Una vez aceptado por otra persona, entra; el documento de otra organización nunca.
+    await revisar(EUDR, suro).expect(201);
+    expect((await listar(g.id).expect(200)).body.documents.map((d: { document_type: string }) => d.document_type)).toContain('ORG_SURO_REGISTRY');
+    await expect(sql`UPDATE access_grants SET include_organization_documents = false WHERE id = ${g.id}`.execute(h.db)).rejects.toThrow(/no se editan/);
+    await bajar(g.id, ruc.versionId, OTRO).expect(404);
+    await revocar(g.id).expect(201);
+    await bajar(g.id, ruc.versionId).expect(404);
+  });
 });

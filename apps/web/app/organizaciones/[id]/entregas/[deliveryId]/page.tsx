@@ -4,6 +4,8 @@ import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { ApiError, api } from '../../../../../lib/api';
 import { useWorkspace } from '../../../../../lib/workspace';
+import { UploadDocument } from '../../../../../lib/document-upload';
+import type { DocType } from '../../../../../lib/documents';
 import { Alert, Breadcrumb, ErrorPanel, Loading, PageHeader, StatusBadge } from '../../../../../lib/ui';
 import {
   AVAILABILITY, CLOSURE_TONE, ErrorDetails, GatePanel, MOMENT, PARAM, QUALITY_TONE, RECEPTION_TONE, REVIEW, STATUS_LABEL, SUPPORT_KIND, nowLocal, periodLabel, qty, todayLocal, withZone,
@@ -146,6 +148,13 @@ function DraftForm({ d, base, onDone }: { d: Delivery; base: string; onDone: Rel
 
 function Supports({ d, base, orgId, onDone }: { d: Delivery; base: string; orgId: string; onDone: Reload }) {
   const s = useSubmit(onDone);
+  const ws = useWorkspace();
+  const [tiposSoporte, setTiposSoporte] = useState<{ types: DocType[]; limits: { max_bytes: number; formats: string[] } } | null>(null);
+  const puedeAportar = ws.can('document:upload_delivery_support') || ws.can('document:upload');
+  useEffect(() => {
+    if (!puedeAportar) return;
+    api<{ types: DocType[]; limits: { max_bytes: number; formats: string[] } }>(`/api/v1/organizations/${orgId}/document-types`).then((r) => setTiposSoporte({ ...r, types: r.types.filter((x) => x.code === 'DELIVERY_SUPPORT') })).catch(() => setTiposSoporte(null));
+  }, [orgId, puedeAportar]);
   const [candidates, setCandidates] = useState<Array<{ document_id: string; title: string; version_id: string; version_number: number; availability: string }>>([]);
   const [f, setF] = useState({ version: '', kind: 'DELIVERY_NOTE' });
   useEffect(() => {
@@ -184,6 +193,12 @@ function Supports({ d, base, orgId, onDone }: { d: Delivery; base: string; orgId
           {s.feedback}
           <div className="actions"><button type="submit" disabled={s.busy}>Vincular soporte</button></div>
         </form>
+      )}
+      {puedeAportar && tiposSoporte && (
+        <>
+          <p className="muted">¿Falta el documento? Aporta aquí el soporte (nota, guía de remisión o liquidación de compra) al productor de esta entrega; después otra persona con acceso a documentos lo vincula y lo revisa.</p>
+          <UploadDocument orgId={orgId} types={tiposSoporte.types} limits={tiposSoporte.limits} fixedOwner={{ type: 'producer', id: d.producer.id, label: d.producer.code }} onDone={() => onDone()} />
+        </>
       )}
     </section>
   );

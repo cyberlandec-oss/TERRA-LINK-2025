@@ -261,7 +261,7 @@ try {
     await page.getByRole('button', { name: 'Iniciar sesión' }).click();
     await page.getByRole('link', { name: a.organizacion, exact: true }).click();
     await page.getByRole('heading', { level: 1 }).waitFor();
-    const toggle = page.getByRole('button', { name: 'Menú', exact: true }); // «Plegar menú» y «Cerrar menú» también contienen «Menú»
+    const toggle = page.getByRole('button', { name: 'Menú', exact: true }); // el botón del encabezado
     // El panel móvil se oculta fuera de pantalla con transform (UX_UI §23.1), no con display: isVisible() no lo distingue; el estado real está en data-menu.
     const menuAbierto = async () => (await page.locator('.tl-app').getAttribute('data-menu')) === 'open';
     const sidebarHidden = !(await menuAbierto());
@@ -274,7 +274,7 @@ try {
       return !!st && st.color !== getComputedStyle(document.querySelector('.tl-sidebar')).backgroundColor;
     });
     await page.screenshot({ path: join(shots, `movil--${slug(a.email.split('@')[0])}.png`) });
-    await page.locator('.tl-sidebar').getByRole('button', { name: 'Cerrar menú' }).click();
+    await page.keyboard.press('Escape'); // el panel ya no tiene botón «Cerrar menú» (2026-12-12): se cierra con Escape o tocando fuera
     const closesFromPanel = !(await menuAbierto());
     await toggle.click();
     await page.keyboard.press('Escape');

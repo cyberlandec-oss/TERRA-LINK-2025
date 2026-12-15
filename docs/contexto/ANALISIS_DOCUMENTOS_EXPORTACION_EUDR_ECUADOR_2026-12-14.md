@@ -40,3 +40,17 @@ Separación de funciones: **quien sube una versión no la revisa**, en todos los
 - Operador de recepción: `document:upload_delivery_support` (sin `document:read`: no lista ni vincula; vincular a la entrega lo hace quien tenga `document:read` y alcance sobre el productor), solo tipo `DELIVERY_SUPPORT` sobre productor/parcela existentes de su organización.
 - `GET /api/v1/organizations/:orgId/export-documents-checklist` (informativo; `dd:read` o `shipment:manage`); se muestra en Documentos y en Debida diligencia.
 - Pendiente: compartir documentos de la organización con el comprador mediante concesión (hoy no se comparten).
+
+## Contraste de nombres con fuentes públicas (2026-12-14)
+
+Búsqueda pública, no consulta a la autoridad; **no sustituye** confirmar con MAG, Agrocalidad, IESS y SRI antes de usar los nombres en texto oficial.
+
+| Documento | Lo que se encontró | Estado |
+| --- | --- | --- |
+| SURO | «Sistema Único de Registro de Operadores» del MAG, presentado en 2025 para exportar cacao bajo el EUDR; la prensa lo vincula a la georreferenciación y al sistema GUIA, con respaldo de Agrocalidad. No se halló página oficial ni lista de requisitos. | Nombre coherente con el catálogo; requisitos sin confirmar. |
+| Agrocalidad | La Agencia de Regulación y Control Fito y Zoosanitario tiene el trámite «Solicitud de registro de operadores de exportación de plantas, productos vegetales y artículos reglamentados» (gob.ec); exige además registro en GUIA y en ECUAPASS/VUE (SENAE). | Nombre coherente («Registro de operador en Agrocalidad»); documentos exigidos y vigencia sin confirmar. |
+| IESS | Nombre oficial del trámite: «Certificado de cumplimiento de obligaciones patronales» (código IESS-028-04-01 en gob.ec); se obtiene en el portal, sección Empleadores. | Coincide con el catálogo. |
+| SRI | No se contrastó en esta búsqueda («cumplimiento tributario» queda orientativo). | Pendiente. |
+| Guía de remisión / liquidación de compra | No se contrastaron; se tratan como soportes de entrega (`DELIVERY_SUPPORT`). | Pendiente. |
+
+Fuentes: [El Diario (SURO)](https://www.eldiario.ec/manabi/ministerio-de-agricultura-presento-el-sistema-de-registro-para-exportacion-bajo-normativa-europea-11042025/) · [gob.ec Agrocalidad](https://www.gob.ec/arcfz/tramites/solicitud-registro-operadores-exportacion-plantas-productos-vegetales-articulos-reglamentados) · [gob.ec IESS](https://www.gob.ec/iess/tramites/emision-certificado-cumplimiento-obligaciones-patronales).
