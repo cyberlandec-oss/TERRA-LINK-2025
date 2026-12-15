@@ -1,5 +1,11 @@
 # Estado compartido de desarrollo
 
+## Debida diligencia: documentos de la organización en el expediente — 2026-12-15 — DONE_LOCAL
+
+- **Qué cambió**: el contenido de cada instantánea incluye `organization_documents` (versión vigente, SHA-256, estado de revisión, vigencia) solo si la organización tiene documentos propios; el manifiesto los lista como `organization_document_version`, el borrador/paquete interno los referencia con un aviso y la pantalla del expediente los muestra como «informativos». **No son requisitos, no cambian los requisitos ni `READY`** (probado: requisitos y estado idénticos con y sin ellos). Sin documentos de la organización el contenido y su hash quedan como antes. Un cambio en ellos deja la instantánea desactualizada, como cualquier otra sección. Sin migración.
+- **SHA validado**: `c21cacd`, `npm run validate` APROBADA (`validation-results/2026-12-15T03-16-32-857Z`), a la primera. Prueba nueva en `dd.int-spec` + 19 suites de expediente/concesiones/riesgo (235 pruebas) en verde.
+- **Despliegue local**: api, worker y web reconstruidos, sanos; la lista de verificación sigue visible en `/diligencia`. La sección nueva del expediente aparece al capturar una instantánea de una organización con documentos propios; la organización DEMO no tiene ninguno y no se crearon datos para comprobarlo en pantalla (solo por pruebas con PostgreSQL real).
+- **Pendiente**: los mismos pendientes externos de P0-022 (perfil jurídico, catálogo de riesgo, proveedor satelital); confirmar nombres SURO/Agrocalidad/SRI con la autoridad.
 ## Pendientes de documentos de la organización — 2026-12-15 — DONE_LOCAL
 
 - **Qué cambió**: migración aditiva `0083` (término de concesión `include_organization_documents`: en una concesión de EMBARQUE con documentos de exportación, comparte además los documentos de la organización ya ACEPTADOS por otra persona; explícito, apagado por omisión, no editable); casilla en Concesiones y marca «de la organización exportadora» en la vista del destinatario; tarjeta «aportar soporte» en el detalle de la entrega para el Operador de recepción (el catálogo de tipos le devuelve solo `DELIVERY_SUPPORT`); `e2e/review/revision-por-rol.mjs` cierra el menú con Escape; contraste de nombres con fuentes públicas en `docs/contexto/ANALISIS_…2026-12-14.md`.
