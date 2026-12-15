@@ -1,5 +1,10 @@
 # Estado compartido de desarrollo
 
+## Pruebas de navegador de la concesión con documentos de la organización — 2026-12-15 — DONE_LOCAL (solo pruebas)
+
+- **Qué cambió**: `e2e/tests/concesion-documentos-organizacion.spec.ts` (3 pruebas): la casilla «documentos de la organización» solo aparece con la de documentos de exportación y la revisión previa y la fila de la concesión la nombran; el destinatario externo ve el RUC aceptado marcado «de la organización exportadora» junto a la lista de empaque, y no el SURO sin aceptar (control: el RUC sí aparece); 390 px sin desborde. Sin cambios de producto.
+- **Resultado**: suite de navegador completa sobre `9672d75`: 239 pasadas (8.9 min). No se repitió `npm run validate` completa (no cambió código de producto; la última completa, sobre `c21cacd`, fue APROBADA).
+- **No cubierto en navegador**: la sección del expediente con documentos de la organización (solo API con PostgreSQL real).
 ## Pruebas de navegador de los documentos de la organización — 2026-12-15 — DONE_LOCAL (solo pruebas)
 
 - **Qué cambió**: `e2e/tests/documentos-organizacion.spec.ts` (4 pruebas): la administración aporta el RUC con titular «la propia organización» y no puede aceptarlo ella misma; el Responsable EUDR lo acepta y la lista de verificación pasa de «Pendiente de revisión» a «Aceptado y vigente» (también en `/diligencia`, 390 px sin desborde); el Operador de recepción aporta un soporte desde la entrega con el catálogo acotado a «Soporte de entrega» y no accede a `/documentos`. Sin cambios de producto.
