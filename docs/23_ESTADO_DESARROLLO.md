@@ -1,5 +1,10 @@
 # Estado compartido de desarrollo
 
+## Pruebas de navegador de los documentos de la organización — 2026-12-15 — DONE_LOCAL (solo pruebas)
+
+- **Qué cambió**: `e2e/tests/documentos-organizacion.spec.ts` (4 pruebas): la administración aporta el RUC con titular «la propia organización» y no puede aceptarlo ella misma; el Responsable EUDR lo acepta y la lista de verificación pasa de «Pendiente de revisión» a «Aceptado y vigente» (también en `/diligencia`, 390 px sin desborde); el Operador de recepción aporta un soporte desde la entrega con el catálogo acotado a «Soporte de entrega» y no accede a `/documentos`. Sin cambios de producto.
+- **Resultado**: suite de navegador completa sobre `cef6e66`: 236 pasadas (8.8 min). No se repitió `npm run validate` completa porque no cambió código de producto (la última completa, sobre `c21cacd`, fue APROBADA).
+- **No cubierto en navegador**: casilla de la concesión (documentos de la organización) y sección del expediente con documentos de la organización; solo por pruebas de API con PostgreSQL real.
 ## Debida diligencia: documentos de la organización en el expediente — 2026-12-15 — DONE_LOCAL
 
 - **Qué cambió**: el contenido de cada instantánea incluye `organization_documents` (versión vigente, SHA-256, estado de revisión, vigencia) solo si la organización tiene documentos propios; el manifiesto los lista como `organization_document_version`, el borrador/paquete interno los referencia con un aviso y la pantalla del expediente los muestra como «informativos». **No son requisitos, no cambian los requisitos ni `READY`** (probado: requisitos y estado idénticos con y sin ellos). Sin documentos de la organización el contenido y su hash quedan como antes. Un cambio en ellos deja la instantánea desactualizada, como cualquier otra sección. Sin migración.
