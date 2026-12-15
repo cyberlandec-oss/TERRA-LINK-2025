@@ -1,5 +1,12 @@
 # Estado compartido de desarrollo
 
+## Documentos de la organización exportadora y lista de verificación de exportación — 2026-12-14 — DONE_LOCAL
+
+- **Qué cambió**: migración aditiva `0082` (titular `organization`; 7 tipos nuevos: RUC, SURO, Agrocalidad, IESS, cumplimiento tributario, BPA/orgánico, permiso ambiental); permiso `document:upload_delivery_support` (Operador de recepción, solo soportes de entrega; sin `document:read`); separación de funciones en **todos** los documentos (quien aporta no revisa); `GET export-documents-checklist` y lista de verificación informativa en Documentos y Debida diligencia (no bloquea ni acredita cumplimiento). Análisis: `docs/contexto/ANALISIS_DOCUMENTOS_EXPORTACION_EUDR_ECUADOR_2026-12-14.md`.
+- **SHA validado**: `2d13d7f`, `npm run validate` APROBADA (`validation-results/2026-12-14T22-57-17-548Z`): 1284 pruebas API + web + 217 E2E. Cuatro candidatos previos fallaron (variable sin uso en lint; regresión del rol de recepción; traducciones EN; E2E que se autorrevisaba) y se corrigieron como candidatos nuevos.
+- **Despliegue local**: api, worker, web reconstruidos; migración 0082 aplicada sin tocar datos; sin respaldos ni seeds. Comprobado en pantalla (sesión del propietario): lista de verificación con responsables por rol en `/documentos` y `/diligencia`; formulario con los tipos nuevos.
+- **Pendiente**: pantalla web para que el Operador de recepción suba soportes (hoy solo API); compartir documentos de la organización con el comprador por concesión; fuente del análisis es secundaria (confirmar SURO/Guía/IESS con autoridad); `e2e/review` y `e2e/movil` buscan «Cerrar sesión»/«Cerrar menú» y no se ajustaron. No acredita producción ni conformidad EUDR.
+
 ## Menú lateral fijo en escritorio — 2026-12-12 — ajuste de interfaz (solo CSS)
 
 - **Problema:** el menú lateral era una celda de la cuadrícula del layout y se desplazaba junto con el contenido. **Corrección:** en ≥768 px `.tl-sidebar` es `sticky`, a la altura de la ventana (`100dvh`), con scroll propio si el menú es más largo; en móvil sigue el panel fijo existente. Cambio en `apps/web/app/globals.css` (fuente única de estilos).
