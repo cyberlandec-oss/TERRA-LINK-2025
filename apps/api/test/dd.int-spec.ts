@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import { sql } from 'kysely';
 import { PASSWORD, describeDb, setupHarness } from './helpers';
 import { AuditService } from '../src/audit/audit.service';
@@ -231,5 +231,33 @@ describeDb('P0-022 expediente: guards, instantánea consistente, revisión, expo
     expect(after.risk.result ?? null).toEqual(before.risk.result ?? null);
     const cur = await h.db.selectFrom('plots').select('current_version_id').where('id', '=', plot).executeTakeFirstOrThrow();
     expect(await h.db.selectFrom('gis_evaluations').select('id').where('plot_version_id', '=', cur.current_version_id!).execute()).toHaveLength(0);
+  });
+
+  it('documentos de la organización: entran al expediente solo como INFORMACIÓN con su revisión, por versión y huella; no cambian los requisitos ni READY', async () => {
+    const lot = await lotWithOrigin(orgA, '40');
+    const c = (await createCase(lot).expect(201)).body.case;
+    const antes = (await capture(c.id).expect(201)).body.snapshot;
+    const antesRow = await h.db.selectFrom('dd_snapshots').select('content').where('id', '=', antes.id).executeTakeFirstOrThrow();
+    expect(Object.keys(antesRow.content as object)).not.toContain('organization_documents'); // sin documentos de la organización el contenido queda como antes
+    const bytes = Buffer.from(`%PDF-1.4\n% RUC sintético ${randomUUID()}\n%%EOF\n`);
+    const doc = (await http().post(`${base(orgA)}/documents`).set(as(ADMIN)).field('operation_id', randomUUID()).field('document_type', 'ORG_RUC').field('owner_type', 'organization').field('owner_id', orgA)
+      .field('title', 'RUC sintético').attach('file', bytes, { filename: 'ruc.pdf', contentType: 'application/pdf' }).expect(201)).body.document;
+    const pendiente = (await capture(c.id).expect(201)).body.snapshot;
+    const enRow = async (id: string) => (await h.db.selectFrom('dd_snapshots').select('content').where('id', '=', id).executeTakeFirstOrThrow()).content as { organization_documents?: Array<{ document_type: string; review: string; sha256: string }> };
+    expect((await enRow(pendiente.id)).organization_documents).toMatchObject([{ document_type: 'ORG_RUC', review: 'PENDING_REVIEW', sha256: createHash('sha256').update(bytes).digest('hex') }]);
+    await http().post(`${base(orgA)}/documents/${doc.id}/versions/${doc.versions[0].id}/reviews`).set(as(E1)).send({ decision: 'ACCEPTED', reason: 'Coincide con el RUC sintético' }).expect(201);
+    const aceptado = (await capture(c.id).expect(201)).body.snapshot;
+    expect((await enRow(aceptado.id)).organization_documents?.[0].review).toBe('ACCEPTED');
+    // Informativo: los requisitos y la preparación son los mismos con o sin documentos de la organización.
+    expect(aceptado.requirements.map((r: { code: string; status: string }) => `${r.code}:${r.status}`)).toEqual(antes.requirements.map((r: { code: string; status: string }) => `${r.code}:${r.status}`));
+    expect(aceptado.readiness.effective).toBe(antes.readiness.effective);
+    expect((aceptado.manifest as { items: Array<{ kind: string }> }).items.map((i) => i.kind)).toContain('organization_document_version');
+    // El borrador lo referencia por versión y huella, con su aviso; no incrusta el archivo.
+    const e = (await exp(aceptado.id, 'INTERNAL_REVIEW').expect(201)).body.export;
+    const pkg = JSON.parse((await http().get(`${base(orgA)}/dd-exports/${e.id}/download`).set(as(E1)).expect(200)).text);
+    expect(pkg.content.organization_documents).toHaveLength(1);
+    expect(pkg.attachments.items.map((i: { sha256: string }) => i.sha256)).toContain(createHash('sha256').update(bytes).digest('hex'));
+    expect(pkg.organization_documents_note).toMatch(/no cuentan para READY/);
+    expect(pkg.attachments.included).toBe(false);
   });
 });

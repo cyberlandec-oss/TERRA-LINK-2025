@@ -150,6 +150,16 @@ export class DdService {
       WHERE v.organization_id = ${orgId} AND v.id = ANY(${versionIds}::uuid[])`.execute(db)).rows : [];
     const documents = refs.map((r) => ({ ...versions.find((v) => v.version_id === r.version_id)!, used_by: r.used_by, reference: r.reference }))
       .sort((a, b) => `${a.used_by}${a.reference}${a.version_id}`.localeCompare(`${b.used_by}${b.reference}${b.version_id}`));
+    // Documentos de la propia organización (RUC, SURO, Agrocalidad, IESS, tributario): versión vigente y su revisión. Informativos; solo entran si existen.
+    const organizationDocuments = (await sql<{ document_id: string; version_id: string; title: string; document_type: string; version_number: number; sha256: string; file_name: string; expires_at: string | null; expired: boolean; scan: string | null; decision: string | null }>`
+      SELECT d.id AS document_id, v.id AS version_id, d.title, d.document_type, v.version_number, v.sha256, v.file_name, v.expires_at::text,
+             (v.expires_at IS NOT NULL AND v.expires_at < current_date) AS expired,
+             (SELECT sc.result FROM document_version_scans sc WHERE sc.version_id = v.id ORDER BY sc.scanned_at DESC, sc.id DESC LIMIT 1) AS scan,
+             (SELECT r.decision FROM document_version_reviews r WHERE r.version_id = v.id ORDER BY r.id DESC LIMIT 1) AS decision
+      FROM documents d JOIN document_types t ON t.code = d.document_type
+      JOIN document_versions v ON v.id = d.current_version_id AND v.organization_id = d.organization_id
+      WHERE d.organization_id = ${orgId} AND d.owner_type = 'organization' AND d.owner_id = ${orgId} AND t.classification <> 'PERSONAL_DATA'
+      ORDER BY d.document_type, d.id`.execute(db)).rows.map(({ decision, ...x }) => ({ ...x, review: (decision === 'ACCEPTED' || decision === 'REJECTED' ? decision : 'PENDING_REVIEW') as 'ACCEPTED' | 'REJECTED' | 'PENDING_REVIEW' }));
     const producerIds = deliveries.length ? (await sql<{ producer_id: string }>`SELECT DISTINCT producer_id FROM deliveries WHERE organization_id = ${orgId} AND id = ANY(${deliveries.map((d) => d.id)}::uuid[])`.execute(db)).rows.map((r) => r.producer_id) : [];
     const entityIds = [...plotIds, ...producerIds];
     const evidence = entityIds.length ? (await sql<{ id: string; claim_type: string; entity_type: string; entity_id: string; status: string; row_version: string }>`
@@ -207,7 +217,7 @@ export class DdService {
       subject: { type: 'LOT', id: lot.id, code: lot.lot_code, product: lot.product, unit: lot.unit, origin_status: lot.origin_status },
       quantities: { ...q, unit: lot.unit, source: 'ledger (stock_entries)' },
       origin: { lots: origin.lots.map((l) => ({ id: l.id, lot_code: l.lot_code, origin_status: l.origin_status })), ledger_differences: origin.ledger_differences },
-      deliveries, plots, quality, documents, evidence, risk, mitigations,
+      deliveries, plots, quality, documents, ...(organizationDocuments.length ? { organization_documents: organizationDocuments } : {}), evidence, risk, mitigations,
       shipment_links: shipmentLinks,
       // P1-005: el perfil adoptado **y la cobertura del sujeto**. Las dos cosas, porque el catálogo por sí
       // solo no dice si ESTE lote tiene resueltas sus obligaciones. Hoy el perfil es parcial y sin revisión

@@ -21,6 +21,7 @@ interface Snapshot {
     plots: Array<{ production_country?: { declaration_number: number; country: string | null; declared_at: string }; plot_id: string; plot_code: string; version_number: number | null; geometry_type: string | null; geometry_hash: string | null; gis_status: string | null; geometry: unknown }>;
     quality: Array<{ reception_id: string; delivery_code: string; decision: string }>;
     documents: Array<{ version_id: string; title: string; version_number: number; sha256: string; used_by: string; reference: string }>;
+    organization_documents?: Array<{ version_id: string; title: string; document_type: string; version_number: number; sha256: string; expired: boolean; review: 'ACCEPTED' | 'REJECTED' | 'PENDING_REVIEW' }>;
     evidence: Array<{ id: string; claim_type: string; status: string }>;
     risk: null | { evaluation_number: number; rule_set_version: string; rule_set_approval: string; technical_result: string; conclusion: string; review_process: string; is_current: boolean };
     mitigations: Array<{ id: string; factor_code: string; status: string }>;
@@ -156,6 +157,13 @@ export default function DdCasePage() {
           <h2 id="dd-docs">Documentos y evidencias (versiones exactas)</h2>
           {s.content.documents.length === 0 ? <p className="muted">Sin documentos en el expediente.</p> : (
             <ul className="plain" aria-label="Documentos del expediente">{s.content.documents.map((x) => <li key={`${x.used_by}${x.version_id}${x.reference}`}>{x.title} · versión {x.version_number} · {x.used_by === 'DELIVERY_SUPPORT' ? `soporte de ${x.reference}` : `soporte de mitigación ${x.reference}`} · <code className="hash">{x.sha256.slice(0, 16)}</code></li>)}</ul>
+          )}
+          {s.content.organization_documents && (
+            <>
+              <h3>Documentos de la organización (informativos)</h3>
+              <ul className="plain" aria-label="Documentos de la organización en el expediente">{s.content.organization_documents.map((x) => <li key={x.version_id}>{x.title} · versión {x.version_number} · {x.review === 'ACCEPTED' ? 'aceptado por una persona' : x.review === 'REJECTED' ? 'rechazado' : 'pendiente de revisión'}{x.expired ? ' · vencido' : ''} · <code className="hash">{x.sha256.slice(0, 16)}</code></li>)}</ul>
+              <p className="field-help">No son requisitos del expediente ni cuentan para «preparado»: se referencian por versión exacta. Un documento aportado no prueba cumplimiento.</p>
+            </>
           )}
           <p className="field-help">{s.content.evidence.length} evidencia(s) registrada(s) en el grafo; sin perfil jurídico no hay lista de evidencias exigibles.</p>
         </section>
