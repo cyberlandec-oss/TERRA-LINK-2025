@@ -1,5 +1,11 @@
 # Estado compartido de desarrollo
 
+## Pendientes de documentos de la organización — 2026-12-15 — DONE_LOCAL
+
+- **Qué cambió**: migración aditiva `0083` (término de concesión `include_organization_documents`: en una concesión de EMBARQUE con documentos de exportación, comparte además los documentos de la organización ya ACEPTADOS por otra persona; explícito, apagado por omisión, no editable); casilla en Concesiones y marca «de la organización exportadora» en la vista del destinatario; tarjeta «aportar soporte» en el detalle de la entrega para el Operador de recepción (el catálogo de tipos le devuelve solo `DELIVERY_SUPPORT`); `e2e/review/revision-por-rol.mjs` cierra el menú con Escape; contraste de nombres con fuentes públicas en `docs/contexto/ANALISIS_…2026-12-14.md`.
+- **SHA validado**: `c8d239c`, `npm run validate` APROBADA (`validation-results/2026-12-15T00-57-06-824Z`), a la primera. Pruebas dirigidas nuevas: concesión con documentos de la organización (aceptado/no aceptado, sin el término, sin exportación, no editable, otra cuenta, revocada) y catálogo acotado de recepción.
+- **Despliegue local**: api, worker, web reconstruidos; migración 0083 aplicada sin tocar datos. Comprobado: la API y las pruebas de navegador; la casilla nueva de Concesiones no se recorrió a mano para no crear una concesión real.
+- **Pendiente**: SURO/Agrocalidad (requisitos), SRI y guía de remisión sin confirmar con la autoridad; `e2e/review/revision-por-rol.mjs` ajustado pero sin ejecutar; el soporte subido por recepción lo vincula otra persona con `document:read`.
 ## Documentos de la organización exportadora y lista de verificación de exportación — 2026-12-14 — DONE_LOCAL
 
 - **Qué cambió**: migración aditiva `0082` (titular `organization`; 7 tipos nuevos: RUC, SURO, Agrocalidad, IESS, cumplimiento tributario, BPA/orgánico, permiso ambiental); permiso `document:upload_delivery_support` (Operador de recepción, solo soportes de entrega; sin `document:read`); separación de funciones en **todos** los documentos (quien aporta no revisa); `GET export-documents-checklist` y lista de verificación informativa en Documentos y Debida diligencia (no bloquea ni acredita cumplimiento). Análisis: `docs/contexto/ANALISIS_DOCUMENTOS_EXPORTACION_EUDR_ECUADOR_2026-12-14.md`.
