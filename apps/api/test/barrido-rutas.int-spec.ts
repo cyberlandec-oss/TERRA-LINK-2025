@@ -21,6 +21,7 @@ const PUBLICAS: Record<string, string> = {
   'post /api/v1/auth/login': 'inicio de sesión',
   'post /api/v1/invitations/preview': 'vista previa por token de invitación',
   'post /api/v1/invitations/accept': 'aceptación por token de invitación',
+  'post /api/v1/auth/email-verification/confirm': 'confirmación del correo por enlace de un solo uso (el token es la credencial)',
   'get /api/v1/public-references/{reference}': 'referencia pública (RF-47) sin datos privados',
   'get /api/v1/public-references/{reference}/qr.svg': 'QR de la referencia pública',
   'get /api/v1/auth/sso/config': 'configuración pública del acceso federado',

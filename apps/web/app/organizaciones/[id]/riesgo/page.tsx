@@ -6,6 +6,7 @@ import { ApiError, api } from '../../../../lib/api';
 import { useWorkspace } from '../../../../lib/workspace';
 import { Breadcrumb, EmptyState, ErrorPanel, Loading, PageHeader, StatusBadge } from '../../../../lib/ui';
 import { RESULT_TONE } from '../../../../lib/risk';
+import { RiskAdoption } from '../../../../lib/risk-adoption';
 
 interface Row { lot_id: string; lot_code: string; product: string; evaluation_id: string | null; technical_result: string | null; technical_label: string; evaluated_at: string | null; freshness: string | null }
 
@@ -26,6 +27,7 @@ export default function RiskPage() {
     <>
       <Breadcrumb items={[{ label: ws.activeOrg.name, href: `/organizaciones/${orgId}` }, { label: 'Riesgo' }]} />
       <PageHeader title="Riesgo" meta="Evaluación técnica por lote con reglas de docs/13 sin aprobar: sin puntuación, pesos ni umbrales. No es conclusión regulatoria ni cumplimiento EUDR." />
+      <RiskAdoption orgId={orgId} />
       {error && <ErrorPanel error={error} onRetry={load} />}
       {!rows && !error && <Loading label="Cargando evaluaciones…" />}
       {rows && rows.length === 0 && <EmptyState title="Aún no hay lotes que evaluar." />}
