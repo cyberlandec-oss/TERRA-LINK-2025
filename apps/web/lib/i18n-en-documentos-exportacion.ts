@@ -34,3 +34,14 @@ Object.assign(EN_DOCUMENTOS_EXPORTACION, {
   'Incluir también los documentos de la organización ya aceptados (RUC, SURO, Agrocalidad, IESS, cumplimiento tributario)': 'Also include the organization’s documents already accepted (tax ID, SURO, Agrocalidad, IESS, tax compliance)',
   'y los documentos de la organización aceptados': 'and the organization’s accepted documents',
 });
+
+Object.assign(EN_DOCUMENTOS_EXPORTACION, {
+  'Verificación del correo': 'Email verification', 'Correo verificado': 'Email verified', 'Correo sin verificar': 'Email not verified',
+  'Verificación en modo local: no prueba que controles el buzón.': 'Local-mode verification: it does not prove you control the mailbox.',
+  'El envío de correo no está configurado en este entorno: todavía no se puede verificar el correo.': 'Email sending is not configured in this environment: the email cannot be verified yet.',
+  'Obtener enlace de verificación': 'Get verification link', 'Enlace de verificación (se muestra una sola vez)': 'Verification link (shown only once)',
+  'Verificar tu correo': 'Verify your email',
+  'Verificar el correo no cambia tus permisos ni bloquea el acceso.': 'Verifying your email does not change your permissions or block access.',
+  'El modo local no prueba que controles el buzón: solo un enlace recibido por correo lo prueba.': 'Local mode does not prove you control the mailbox: only a link received by email does.',
+  'Modo local: el enlace se muestra aquí y NO se envió por correo, así que verificarlo no prueba que controles el buzón. Se muestra una sola vez.': 'Local mode: the link is shown here and was NOT sent by email, so verifying it does not prove you control the mailbox. It is shown only once.',
+});

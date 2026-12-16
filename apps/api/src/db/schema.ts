@@ -18,6 +18,7 @@ export interface UsersTable {
   last_login_at: Timestamp | null;
   token_version: Generated<number>;
   email_verified_at: Timestamp | null;
+  email_verified_method: 'LOCAL_LINK' | 'MAIL_LINK' | null;
   created_at: Timestamp;
   updated_at: Timestamp;
 }
@@ -545,6 +546,7 @@ export interface SsoFlowsTable {
   state_hash: string; mode: 'LOGIN' | 'LINK'; user_id: string | null; nonce: string; code_verifier: string;
   redirect_uri: string; expires_at: Timestamp; created_at: Generated<Timestamp>;
 }
+export interface EmailVerificationsTable { id: Generated<string>; user_id: string; token_hash: string; delivery: 'LOCAL_DISPLAY' | 'MAIL'; requested_at: Generated<Timestamp>; expires_at: Timestamp; consumed_at: Timestamp | null; }
 export interface RevokedSessionsTable { jti: string; user_id: string; revoked_at: Generated<Timestamp>; }
 export interface DocumentExtractionsTable {
   id: string; organization_id: string; version_id: string; run_number: number;
@@ -1073,6 +1075,7 @@ export interface Database {
   identity_links: IdentityLinksTable;
   sso_flows: SsoFlowsTable;
   revoked_sessions: RevokedSessionsTable;
+  email_verifications: EmailVerificationsTable;
   document_extractions: DocumentExtractionsTable;
   document_extraction_fields: DocumentExtractionFieldsTable;
   document_extraction_decisions: DocumentExtractionDecisionsTable;
