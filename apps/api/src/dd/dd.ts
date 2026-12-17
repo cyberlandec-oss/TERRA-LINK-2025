@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Inject, Injectable, Param, ParseUUIDPipe, Post, Req, Res } from '@nestjs/common';
-import { coveredByOperationalProvider, satelliteInputs } from '../satellite/inputs';
+import { coveredByOperationalProvider, satelliteInputs, withSufficiency } from '../satellite/inputs';
 import { coberturaDeSujetos, perfilDeOrganizacion } from '../legal/legal-profile';
 import { geoConfigContent } from '../geo/geo-config';
 import { conclusionEfectiva } from '../risk/risk-conclusion';
@@ -177,7 +177,7 @@ export class DdService {
     }
     // P0-028: la procedencia del requisito DEFORESTATION_ANALYSIS sale del REGISTRO de proveedores, no de una
     // constante. Es MET solo si hay proveedor seleccionado (D-09) y cada versión de parcela de origen tiene un
-    // resultado aplicable, con cobertura y NO sintético. Hoy no hay proveedor: queda null → NOT_EVALUABLE.
+    // resultado aplicable, NO sintético, con cobertura COVERED declarada o con una evaluación de suficiencia SUFFICIENT vigente (SAT-07; manda sobre la cobertura declarada). Hoy no hay proveedor: queda null → NOT_EVALUABLE.
     const satelliteProfile = await (async (): Promise<string | null> => {
       const selected = await db.selectFrom('satellite_providers').select(['code']).where('selection_status', '=', 'SELECTED').executeTakeFirst();
       if (!selected) return null;
@@ -185,14 +185,14 @@ export class DdService {
       if (!versionIds.length || versionIds.length !== plots.length) return null;
       // El resultado aplicable es el MÁS RECIENTE del proveedor seleccionado, real (no sintético), por versión de parcela: el mismo que muestra la instantánea.
       // Un resultado anterior COVERED no sostiene el requisito si el vigente declara otra cobertura. Debe declarar COVERED.
-      const covered = coveredByOperationalProvider(await satelliteInputs(db as never, orgId, versionIds), selected.code);
+      const covered = coveredByOperationalProvider(await withSufficiency(db as never, orgId, await satelliteInputs(db as never, orgId, versionIds)), selected.code);
       if (!versionIds.every((v) => covered.includes(v))) return null;
       return `Proveedor ${selected.code}: resultado con cobertura para todas las versiones de parcela de origen. Insumo con sus límites; no es conclusión regulatoria.`;
     })();
     // AJ-08 (H8): qué se RECIBIÓ del proveedor para cada versión de parcela de origen, separado de si basta para el criterio. La clave solo existe si hay proveedor
     // seleccionado o algún resultado: sin ellos el contenido y su hash quedan como antes.
     const selectedProvider = (await db.selectFrom('satellite_providers').select(['code']).where('selection_status', '=', 'SELECTED').executeTakeFirst())?.code ?? null;
-    const satInputs = await satelliteInputs(db as never, orgId, plots.map((p) => p.version_id).filter((v): v is string => !!v));
+    const satInputs = await withSufficiency(db as never, orgId, await satelliteInputs(db as never, orgId, plots.map((p) => p.version_id).filter((v): v is string => !!v)));
     const satelliteAnalysis = selectedProvider || satInputs.length
       ? { selected_provider: selectedProvider, analyses: satInputs.map((x) => ({ ...x, plot_code: plots.find((p) => p.version_id === x.plot_version_id)?.plot_code ?? null })) }
       : null;

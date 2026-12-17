@@ -72,7 +72,7 @@ export interface DdContent {
      */
     satellite_analysis?: {
       selected_provider: string | null;
-      analyses: Array<{ plot_code: string | null; plot_version_id: string; provider_code: string; is_synthetic: boolean; scope?: 'LOCAL_TRIAL'; operation?: string; coverage_status: 'COVERED' | 'PARTIAL' | 'NOT_COVERED' | 'UNKNOWN'; coverage_note?: string | null; limitations?: string | null; analysis_date: string | null; method: string | null; raw_sha256: string | null; result_id: string }>;
+      analyses: Array<{ plot_code: string | null; plot_version_id: string; provider_code: string; is_synthetic: boolean; scope?: 'LOCAL_TRIAL'; operation?: string; coverage_status: 'COVERED' | 'PARTIAL' | 'NOT_COVERED' | 'UNKNOWN'; coverage_note?: string | null; limitations?: string | null; analysis_date: string | null; method: string | null; raw_sha256: string | null; result_id: string; sufficiency?: { assessment_id: string; sufficiency: 'SUFFICIENT' | 'INSUFFICIENT'; declared_coverage: string; computed_coverage: string; reason: string; assessed_at: string; rules_version: string } }>;
     };
   };
 }
@@ -432,8 +432,11 @@ export function deforestationRequirement(c: DdContent): Requirement {
   const ajenos = sa.selected_provider ? reales.filter((a) => a.provider_code !== sa.selected_provider) : reales;
   if (ajenos.length) motivos.push(`${ajenos.length} análisis de otro proveedor (${[...new Set(ajenos.map((a) => a.provider_code))].join(', ')}) no corresponden al proveedor seleccionado`);
   for (const a of delProveedor) {
-    if (a.coverage_status !== 'COVERED') {
-      motivos.push(`análisis recibido de ${a.provider_code} para ${a.plot_code ?? 'una parcela'} con cobertura ${a.coverage_status}: recibirlo no acredita cobertura suficiente (el proveedor no la declara completa)`);
+    if (a.sufficiency?.sufficiency === 'INSUFFICIENT') {
+      motivos.push(`la evidencia de ${a.plot_code ?? 'una parcela'} fue evaluada como INSUFICIENTE (${a.sufficiency.reason}); una evaluación nueva puede corregirla`);
+      if (a.plot_code) pendientes.add(a.plot_code);
+    } else if (!a.sufficiency && a.coverage_status !== 'COVERED') {
+      motivos.push(`análisis recibido de ${a.provider_code} para ${a.plot_code ?? 'una parcela'} con cobertura ${a.coverage_status}: recibirlo no acredita cobertura suficiente; falta que una persona con permiso de evaluación (distinta de quien encargó el análisis) declare la suficiencia de la evidencia (SAT-07)`);
       if (a.plot_code) pendientes.add(a.plot_code);
     }
   }

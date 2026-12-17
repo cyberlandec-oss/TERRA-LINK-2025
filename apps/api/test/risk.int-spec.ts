@@ -58,9 +58,9 @@ describeDb('P0-020 evaluación técnica de riesgo: reglas, instantánea, version
     const e = (await evaluate(l).expect(201)).body.evaluation;
     expect(e.technical_result.status).toBe('INCOMPLETE');
     expect(e.risk_result).toMatchObject({ severity: 'NOT_ASSESSED', conclusion: 'UNDETERMINED' });
-    // Catálogo 1.0.0 (migración 0043): publicado globalmente y APROBADO, pero esta organización no lo ha adoptado,
+    // Último catálogo publicado (1.0.1, migración 0086; copia de 1.0.0 con la regla satelital evaluable): publicado y APROBADO, pero esta organización no lo ha adoptado,
     // y ninguna versión está aprobada bajo perfil jurídico. Por eso no hay severidad ni conclusión.
-    expect(e.rules).toMatchObject({ version: '1.0.0', approval_status: 'APPROVED', global_publication: 'APPROVED', adopted_by_organization: false, regulatory_profile: null });
+    expect(e.rules).toMatchObject({ version: '1.0.1', approval_status: 'APPROVED', global_publication: 'APPROVED', adopted_by_organization: false, regulatory_profile: null });
     expect(e.review.process_status).toBe('OPEN');
     expect(factor(e, 'DATA_MISSING_ORIGIN').result).toBe('NOT_HIT');
     expect(factor(e, 'MASS_BALANCE_INCONSISTENT').result).toBe('NOT_HIT');
