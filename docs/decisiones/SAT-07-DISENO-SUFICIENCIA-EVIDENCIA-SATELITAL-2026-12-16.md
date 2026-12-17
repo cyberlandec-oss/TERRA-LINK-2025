@@ -1,6 +1,6 @@
 # SAT-07 — Evaluación de suficiencia de evidencia satelital (diseño, 2026-12-16)
 
-> **Actualización 2026-12-16 (F1-F3 implementadas, ver docs/23):** el catálogo publicado es **1.0.1** (no 1.1.0, nombre que usa la vinculación de perfiles) y la regla  da **** (no ) cuando falta cobertura conocida y suficiente, para no cambiar el resultado técnico de quien no adoptó. Donde este texto diga 1.1.0 o HIT, rige esta nota.
+> **Actualización 2026-12-16 (F1-F3 implementadas, ver docs/23):** el catálogo publicado es **1.0.1** (no 1.1.0, nombre que usa la vinculación de perfiles) y la regla `SATELLITE_COVERAGE_UNKNOWN` da **`NOT_EVALUABLE`** (no `HIT`) cuando falta cobertura conocida y suficiente, para no cambiar el resultado técnico de quien no adoptó. Donde este texto diga 1.1.0 o HIT, rige esta nota.
 
 **DISEÑO PROPUESTO. NO IMPLEMENTADO. NO ADOPTADO.** Parte de la auditoría SAT-06 (fase 1, solo lectura). No cambia datos ni código; no acredita
 cumplimiento EUDR. Valida cada punto con el propietario antes de implementar.
