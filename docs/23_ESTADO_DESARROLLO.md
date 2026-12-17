@@ -1,6 +1,14 @@
 # Estado compartido de desarrollo
 
 
+## Catálogo de riesgo 1.0.3 y 1.0.4 — GEOLOCATION_PROFILE evaluable — DONE_LOCAL (validado sobre 21a5473, 2026-12-17)
+- **Cambio:** migración 0089 publica el catálogo 1.0.3 (copia de 1.0.1); la regla `GEOLOCATION_PROFILE` pasa a `geolocation_requirement` y se evalúa con la configuración de geolocalización adoptada (mismo criterio que el requisito del expediente). `NOT_HIT` solo con configuración revisada, aplicable y parcelas conformes; en otro caso `NOT_EVALUABLE`; nunca hallazgo ni conclusión regulatoria. Sin severidad. 1.0.1/1.0.2 no se tocan.
+- **Validación:** primer intento sobre `613a87b` FALLIDA (2 pruebas que usaban `GEOLOCATION_PROFILE` como causa no mitigable: `mitigations`, `recorrido-integral`); corregidas en el candidato nuevo `21a5473` (sin cambios de producto). `npm run validate` APROBADA sobre `21a5473` (`validation-results/2026-12-17T22-06-50-692Z`).
+- **Despliegue local:** api/web/worker/migrate reconstruidos; 1.0.3 `APPROVED` técnico, regla evaluable; web y Swagger 200.
+- **Registros de ENSAYO LOCAL (datos ficticios):** plataforma vincula 1.0.3 al perfil 0.1.1 → catálogo 1.0.4; cooperativa retira 1.0.2 y adopta 1.0.4; evaluación de suficiencia de ensayo del análisis Whisp (Responsable EUDR, distinta de quien lo encargó; cobertura declarada sigue `UNKNOWN`).
+- **Comprobado:** Evaluación 4 de LOT-2026-00005 con reglas 1.0.4: 7 de 8 reglas evaluadas; sin evaluar solo `DOCUMENT_EXPIRED`; hallazgo `MITIGATION_UNVERIFIED`.
+- **Pendiente para despachar EMB-2026-00001 (sin rebajar requisitos):** verificación de la mitigación por otra persona, soporte de ENT-2026-00004, revisión y conclusión humana del riesgo (Responsable EUDR), `RISK_CATALOG_APPROVED` (1.0.4 sin aprobación técnica global), nueva instantánea aprobada y dato D-34 de la compuerta `SHIPMENT_DISPATCH`.
+
 ## 2026-12-17 · Registros de ENSAYO LOCAL para recorrer DD-2026-00002 (NO son datos ni revisiones reales)
 Ordenados por el propietario en el chat, solo en la base local `terra_link_importacion_20261130`, con datos ficticios. **Nada de esto es migración, ni debe existir fuera de esta base.**
 - **Parcela CAD-1027213440:** superficie declarada FICTICIA de 1,5 ha (versión nueva; geometría de punto conservada); perfil `EUDR_GEO_V1` pasó a «Cumple».
