@@ -13276,6 +13276,88 @@
         ]
       }
     },
+    "/api/v1/organizations/{orgId}/plots/{plotId}/satellite/evidence-assessments": {
+      "get": {
+        "operationId": "EvidenceAssessmentController_forPlot",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "plotId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "satellite"
+        ]
+      }
+    },
+    "/api/v1/organizations/{orgId}/satellite/results/{resultId}/evidence-assessments": {
+      "post": {
+        "operationId": "EvidenceAssessmentController_assess",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "resultId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssessEvidenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "satellite"
+        ]
+      }
+    },
     "/api/v1/organizations/{orgId}/eudr-is/credentials": {
       "get": {
         "operationId": "EudrIsController_status",
@@ -17532,6 +17614,35 @@
         },
         "required": [
           "operation_id",
+          "reason"
+        ]
+      },
+      "AssessEvidenceDto": {
+        "type": "object",
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "description": "Identificador de la operación (idempotencia)."
+          },
+          "sufficiency": {
+            "type": "string",
+            "enum": [
+              "SUFFICIENT",
+              "INSUFFICIENT"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Motivo de la decisión (3–500 caracteres)."
+          },
+          "supersedes_id": {
+            "type": "string",
+            "description": "Evaluación vigente que esta corrige. Obligatoria si el resultado ya tiene una."
+          }
+        },
+        "required": [
+          "operation_id",
+          "sufficiency",
           "reason"
         ]
       },

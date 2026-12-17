@@ -892,6 +892,13 @@ export interface SatelliteResultsTable {
   confidence: string | null; limitations: string; indicators: unknown; raw_object_key: string | null; raw_sha256: string | null;
   conclusion: Generated<'NOT_EVALUATED'>; recorded_at: Generated<Timestamp>;
 }
+export interface SatelliteEvidenceAssessmentsTable {
+  id: string; organization_id: string; result_id: string; plot_id: string; plot_version_id: string; geometry_hash: string;
+  declared_coverage: 'COVERED' | 'PARTIAL' | 'NOT_COVERED' | 'UNKNOWN';
+  computed_coverage: Generated<'FULL' | 'PARTIAL' | 'NONE' | 'NOT_COMPUTABLE'>; computed_basis: string | null;
+  sufficiency: 'SUFFICIENT' | 'INSUFFICIENT'; reason: string; rules_version: string;
+  assessed_by: string; assessed_at: Generated<Timestamp>; supersedes_id: string | null; operation_id: string;
+}
 export interface SatelliteCredentialsTable {
   organization_id: string; provider_code: string; secret_ciphertext: string; created_by: string;
   created_at: Generated<Timestamp>; rotated_at: Timestamp | null;
@@ -1129,4 +1136,5 @@ export interface Database {
   eudr_is_submission_events: EudrIsSubmissionEventsTable;
   satellite_results: SatelliteResultsTable;
   satellite_credentials: SatelliteCredentialsTable;
+  satellite_evidence_assessments: SatelliteEvidenceAssessmentsTable;
 }
