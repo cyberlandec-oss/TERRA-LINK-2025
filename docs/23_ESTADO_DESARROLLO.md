@@ -1,6 +1,13 @@
 # Estado compartido de desarrollo
 
 
+## 2026-12-16 · SAT-07 F4 y F5 — DONE_LOCAL (validado sobre `90eff16`)
+- **F4 (`4b6377e`)**: cobertura calculada con criterio versionado y extensiones de datasets verificadas por la plataforma (migración 0087, solo inserción, **sin filas sembradas**), API de plataforma (`SUPER_ADMIN`), cálculo puro FULL/PARTIAL/NONE/NOT_COMPUTABLE, guardado en cada evaluación y tarjeta de la parcela. Sin extensión o criterio → `NOT_COMPUTABLE`.
+- **F5 (`90eff16`)**: adaptador GFW de desarrollo (`gfw.ts`), llamadas reales apagadas, GFW sigue `PROPOSED`; migración 0088 solo precisa la ficha (`HISTORICAL_ANALYSIS`). Cobertura siempre UNKNOWN, filas sin interpretar, atribución CC BY 4.0. Contrato y lo NO verificado (campos del SQL, forma de filas, límites, 401/403/429, términos): `docs/decisiones/SAT-07-F5-CONTRATO-GFW-DATA-API.md`.
+- **Validación**: `npm run validate` APROBADA sobre `90eff16` (`validation-results/2026-12-17T03-54-51-452Z`): typecheck, lint, build, OpenAPI, unitarias+integración (1391 s) y e2e (561 s).
+- **Despliegue local**: api/web/worker/migrate reconstruidos; migraciones 0087 y 0088 aplicadas aditivamente; extensiones 0, criterios 0; GFW `PROPOSED`.
+- **Pendiente humano**: poblar extensiones y criterio con fuentes oficiales (GIS/plataforma); leer términos y decidir selección de GFW (D-09, D-14); confirmar campos del SQL; evaluación de suficiencia por otra persona con permiso. `SATELLITE_LIVE_CALLS` sigue deshabilitado.
+
 ## SAT-07 F1-F3: suficiencia de la evidencia satelital (2026-12-16, DONE_LOCAL de F1-F3; F4 y F5 pendientes)
 Diseño: `docs/decisiones/SAT-07-DISENO-SUFICIENCIA-EVIDENCIA-SATELITAL-2026-12-16.md`. Auditoría previa SAT-06 (dictamen B: Whisp da evidencia útil, no cobertura calculable; `COVERED` era inalcanzable para Whisp).
 - **F1 `4b0eccf`** (validate APROBADA): migración `0085` `satellite_evidence_assessments` (append-only, cadena lineal por `supersedes_id`, idempotente), permiso `satellite:assess_evidence` (ORG_ADMIN, EUDR_MANAGER), `POST /satellite/results/{id}/evidence-assessments` y `GET /plots/{id}/satellite/evidence-assessments`. Separación de funciones (quien encargó no evalúa), sintético/ensayo no se evalúa, geometría nueva deja la evaluación vencida sin reescribirla. La cobertura declarada no se toca; la calculada es `NOT_COMPUTABLE` hasta F4.
