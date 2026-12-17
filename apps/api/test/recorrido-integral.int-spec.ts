@@ -245,14 +245,14 @@ describeDb('Recorrido integral de la cadena (preparación P0-031, datos sintéti
     expect(noEvaluables).toEqual(expect.arrayContaining(['GEOLOCATION_PROFILE', 'SATELLITE_COVERAGE_UNKNOWN']));
     anota('lote → riesgo', `resultado técnico ${e.technical_result.status} con el catálogo ${e.rules.version} publicado pero NO adoptado y sin perfil jurídico; severidad NOT_ASSESSED y conclusión UNDETERMINED por diseño`);
     corta('riesgo → severidad y conclusión', 'RULE_SET_NOT_ADOPTED_NOR_UNDER_LEGAL_PROFILE', 'D-07.1 (adoptar el catálogo en la organización) + D-07.5/D-07.6 (perfil jurídico y quién concluye)');
-    corta('riesgo → factor satelital', 'SATELLITE_COVERAGE_UNKNOWN', 'D-09 parte B (uso real del proveedor)');
+    corta('riesgo → factor satelital', 'SATELLITE_COVERAGE_UNKNOWN', 'análisis operativo del proveedor y evaluación de suficiencia de su evidencia (SAT-07)');
   });
 
   it('riesgo → mitigación: una causa que depende de una decisión ajena no se mitiga', async () => {
     const mid = (await h.db.selectFrom('memberships as m').innerJoin('users as u', 'u.id', 'm.user_id')
       .select('m.id').where('u.email', '=', EUDR2).where('m.organization_id', '=', orgA).executeTakeFirstOrThrow()).id;
     const rechazo = await http().post(`${A()}/mitigations`).set(as(EUDR)).send({
-      operation_id: op(), evaluation_id: ctx.evaluacion, factor_code: 'SATELLITE_COVERAGE_UNKNOWN',
+      operation_id: op(), evaluation_id: ctx.evaluacion, factor_code: 'GEOLOCATION_PROFILE',   // depende de D-05.B; SATELLITE_COVERAGE_UNKNOWN ya es accionable desde SAT-07 (se resuelve con un análisis operativo y su suficiencia)
       title: 'Intento sobre una causa no accionable', acceptance_criteria: 'No procede',
       assignee_membership_id: mid, due_date: '2026-12-31',
     });
