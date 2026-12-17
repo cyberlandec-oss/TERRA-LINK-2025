@@ -69,7 +69,7 @@ describeDb('P0-021 mitigaciones: causa, soportes por versión, separación de fu
 
   it('acción ligada a evaluación, factor y recurso; responsable elegible de la organización; causas no mitigables y referencias cruzadas rechazadas; permisos', async () => {
     const { lot, evaluation } = await blockedLot();
-    expect((await create(evaluation.id, { factor_code: 'GEOLOCATION_PROFILE' }).expect(422)).body.error.code).toBe('CAUSE_NOT_ACTIONABLE'); // D-05: no se simula
+    expect((await create(evaluation.id, { factor_code: 'MITIGATION_UNVERIFIED' }).expect(422)).body.error.code).toBe('CAUSE_NOT_ACTIONABLE'); // sin hallazgo ni dato faltante no hay nada que mitigar (GEOLOCATION_PROFILE es accionable desde el catálogo 1.0.3)
     expect((await create(evaluation.id, { factor_code: 'NO_EXISTE' }).expect(422)).body.error.code).toBe('FACTOR_NOT_IN_EVALUATION');
     expect((await create(evaluation.id, { assignee_membership_id: mids['tecnico@test.local'] }).expect(422)).body.error.code).toBe('ASSIGNEE_NOT_ELIGIBLE');
     const bAdmin = (await h.db.selectFrom('memberships as m').innerJoin('users as u', 'u.id', 'm.user_id').select('m.id').where('u.email', '=', 'admin-b@test.local').executeTakeFirstOrThrow()).id;

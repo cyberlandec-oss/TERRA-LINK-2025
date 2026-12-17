@@ -252,7 +252,7 @@ describeDb('Recorrido integral de la cadena (preparación P0-031, datos sintéti
     const mid = (await h.db.selectFrom('memberships as m').innerJoin('users as u', 'u.id', 'm.user_id')
       .select('m.id').where('u.email', '=', EUDR2).where('m.organization_id', '=', orgA).executeTakeFirstOrThrow()).id;
     const rechazo = await http().post(`${A()}/mitigations`).set(as(EUDR)).send({
-      operation_id: op(), evaluation_id: ctx.evaluacion, factor_code: 'GEOLOCATION_PROFILE',   // depende de D-05.B; SATELLITE_COVERAGE_UNKNOWN ya es accionable desde SAT-07 (se resuelve con un análisis operativo y su suficiencia)
+      operation_id: op(), evaluation_id: ctx.evaluacion, factor_code: 'MITIGATION_UNVERIFIED',   // sin hallazgo ni dato faltante (GEOLOCATION_PROFILE es accionable desde 1.0.3); SATELLITE_COVERAGE_UNKNOWN ya es accionable desde SAT-07 (se resuelve con un análisis operativo y su suficiencia)
       title: 'Intento sobre una causa no accionable', acceptance_criteria: 'No procede',
       assignee_membership_id: mid, due_date: '2026-12-31',
     });
