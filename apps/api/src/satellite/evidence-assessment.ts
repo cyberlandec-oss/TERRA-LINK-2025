@@ -11,6 +11,7 @@ import { AuthorizationService } from '../authz/authorization.service';
 import { CurrentUser, type AuthUser, type AuthedRequest } from '../auth/auth';
 import { PlotsService } from '../plots/plots';
 import { SATELLITE_READ } from './satellite';
+import { computeForResult } from './coverage';
 
 // SAT-07 F1: suficiencia de la evidencia satelital. Diseño: docs/decisiones/SAT-07-DISENO-SUFICIENCIA-EVIDENCIA-SATELITAL-2026-12-16.md.
 // Cuatro conceptos separados: cobertura DECLARADA (la del proveedor, intacta), CALCULADA (NOT_COMPUTABLE hasta F4), SUFICIENCIA (decisión humana
@@ -91,16 +92,18 @@ export class EvidenceAssessmentService {
     if (latest && dto.supersedes_id !== latest.id) throw conflict('ASSESSMENT_SUPERSEDES_REQUIRED', 'Este resultado ya tiene una evaluación vigente; indica cuál corriges con supersedes_id.');
     if (!latest && dto.supersedes_id) throw new AppError(422, 'ASSESSMENT_SUPERSEDES_INVALID', 'No hay evaluación previa que corregir.');
 
+    // F4: la cobertura CALCULADA se fija al evaluar, con las extensiones verificadas vigentes en ese momento (NOT_COMPUTABLE si no hay base). Informa; no decide.
+    const calc = await computeForResult(this.db, orgId, resultId);
     const id = randomUUID();
     await this.db.transaction().execute(async (trx) => {
       await trx.insertInto('satellite_evidence_assessments').values({
         id, organization_id: orgId, result_id: resultId, plot_id: res.plot_id, plot_version_id: res.plot_version_id, geometry_hash: res.geometry_hash,
-        declared_coverage: res.coverage_status, computed_basis: null, sufficiency: dto.sufficiency, reason: dto.reason.trim(), rules_version: EVIDENCE_RULES_VERSION,
+        declared_coverage: res.coverage_status, computed_coverage: calc.computed_coverage, computed_basis: calc.basis, sufficiency: dto.sufficiency, reason: dto.reason.trim(), rules_version: EVIDENCE_RULES_VERSION,
         assessed_by: user.id, supersedes_id: dto.supersedes_id ?? null, operation_id: dto.operation_id,
       }).execute();
       await this.audit.record(trx, {
         organizationId: orgId, actorUserId: user.id, action: 'satellite.evidence_assessed', entityType: 'satellite_evidence_assessment', entityId: id, requestId, result: 'SUCCESS',
-        reason: dto.reason.trim(), after: { result_id: resultId, sufficiency: dto.sufficiency, declared_coverage: res.coverage_status, supersedes_id: dto.supersedes_id ?? null },
+        reason: dto.reason.trim(), after: { result_id: resultId, sufficiency: dto.sufficiency, declared_coverage: res.coverage_status, computed_coverage: calc.computed_coverage, supersedes_id: dto.supersedes_id ?? null },
       });
     });
     const row = await this.db.selectFrom('satellite_evidence_assessments').selectAll().where('id', '=', id).executeTakeFirstOrThrow();
@@ -127,7 +130,7 @@ export class EvidenceAssessmentService {
       assessments: rows.map((r) => this.view(r, currentHash, supers.has(r.id))),
       can_assess: ctx.permissions.includes(SATELLITE_ASSESS_EVIDENCE as never),
       limits: ['La suficiencia es una decisión humana sobre la evidencia; no es cobertura del proveedor ni conclusión regulatoria.',
-        'La cobertura calculada no está disponible hasta contar con extensiones de datasets verificadas (SAT-07 F4): figura como NOT_COMPUTABLE.',
+        'La cobertura calculada solo existe con un criterio vigente y extensiones de datasets verificadas por la plataforma; sin ellas figura como NOT_COMPUTABLE.',
         'Sin alertas no equivale a sin deforestación.'],
     };
   }

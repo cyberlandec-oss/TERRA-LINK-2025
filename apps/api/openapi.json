@@ -13358,6 +13358,143 @@
         ]
       }
     },
+    "/api/v1/platform/satellite/dataset-extents": {
+      "post": {
+        "operationId": "CoverageController_registerExtent",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterExtentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "satellite"
+        ]
+      },
+      "get": {
+        "operationId": "CoverageController_listExtents",
+        "parameters": [
+          {
+            "name": "provider_code",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "satellite"
+        ]
+      }
+    },
+    "/api/v1/platform/satellite/coverage-criteria": {
+      "post": {
+        "operationId": "CoverageController_defineCriterion",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefineCriterionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "satellite"
+        ]
+      },
+      "get": {
+        "operationId": "CoverageController_listCriteria",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "satellite"
+        ]
+      }
+    },
+    "/api/v1/organizations/{orgId}/satellite/results/{resultId}/computed-coverage": {
+      "get": {
+        "operationId": "CoverageController_forResult",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "resultId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "satellite"
+        ]
+      }
+    },
     "/api/v1/organizations/{orgId}/eudr-is/credentials": {
       "get": {
         "operationId": "EudrIsController_status",
@@ -17643,6 +17780,111 @@
         "required": [
           "operation_id",
           "sufficiency",
+          "reason"
+        ]
+      },
+      "RegisterExtentDto": {
+        "type": "object",
+        "properties": {
+          "operation_id": {
+            "type": "string"
+          },
+          "provider_code": {
+            "type": "string",
+            "description": "Código del proveedor del registro (p. ej. WHISP)."
+          },
+          "dataset_key": {
+            "type": "string",
+            "description": "Prefijo con el que el proveedor nombra las propiedades de este dataset."
+          },
+          "dataset_name": {
+            "type": "string"
+          },
+          "dataset_version": {
+            "type": "string"
+          },
+          "extent_geojson": {
+            "type": "object",
+            "description": "GeoJSON Polygon o MultiPolygon (WGS84) de la extensión publicada del dataset."
+          },
+          "period_start": {
+            "type": "string",
+            "description": "Inicio del periodo cubierto (AAAA-MM-DD)."
+          },
+          "period_end": {
+            "type": "string",
+            "description": "Fin del periodo cubierto (AAAA-MM-DD)."
+          },
+          "resolution_m": {
+            "type": "number"
+          },
+          "source_url": {
+            "type": "string",
+            "description": "Fuente oficial (https) donde se publica la extensión y el periodo."
+          },
+          "source_note": {
+            "type": "string",
+            "description": "Qué se verificó en esa fuente (10–1000 caracteres)."
+          },
+          "retired": {
+            "type": "boolean",
+            "description": "true retira el dataset: deja de contar sin borrarlo."
+          },
+          "supersedes_id": {
+            "type": "string",
+            "description": "Extensión vigente que corrige. Obligatoria si ya existe una para ese dataset."
+          }
+        },
+        "required": [
+          "operation_id",
+          "provider_code",
+          "dataset_key",
+          "dataset_name",
+          "extent_geojson",
+          "period_start",
+          "period_end",
+          "source_url",
+          "source_note"
+        ]
+      },
+      "DefineCriterionDto": {
+        "type": "object",
+        "properties": {
+          "operation_id": {
+            "type": "string"
+          },
+          "provider_code": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string",
+            "description": "Versión del criterio (x.y.z)."
+          },
+          "required_datasets": {
+            "description": "Datasets (dataset_key) cuya cobertura exige el criterio.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "period_from": {
+            "type": "string",
+            "description": "Fecha desde la que debe haber cobertura (AAAA-MM-DD), p. ej. el corte del Reglamento."
+          },
+          "reason": {
+            "type": "string"
+          },
+          "supersedes_id": {
+            "type": "string",
+            "description": "Criterio vigente que sustituye."
+          }
+        },
+        "required": [
+          "operation_id",
+          "provider_code",
+          "version",
+          "required_datasets",
+          "period_from",
           "reason"
         ]
       },

@@ -191,6 +191,8 @@ export type Permission =
 
 // Permisos de plataforma: solo SUPER_ADMIN (users.platform_role), nunca por membresía.
 export type PlatformPermission =
+  // SAT-07 F4: verificar extensiones de datasets satelitales y definir el criterio de cobertura calculada (acto de plataforma, con fuente oficial).
+  | 'satellite_coverage:manage'
   | 'organization:create'
   | 'organization:suspend'
   | 'organization:list_all'
@@ -251,7 +253,7 @@ export const PLATFORM_PERMISSIONS: Record<'SUPER_ADMIN', PlatformPermission[]> =
   // organization:onboard_admin: solo invitar (y ver/revocar invitaciones de) ORG_ADMIN en una organización
   // donde no es miembro. NO da acceso a miembros, datos personales ni operación: eso requiere la
   // política de elevación auditada (D-04, pendiente). No hay bypass global de SUPER_ADMIN.
-  SUPER_ADMIN: ['organization:create', 'organization:suspend', 'organization:list_all', 'organization:onboard_admin', 'user:deactivate', 'observability:read', 'exchange:verify', 'risk_catalog:link_profile', 'legal_profile:record_review', 'geo_config:manage'],
+  SUPER_ADMIN: ['satellite_coverage:manage', 'organization:create', 'organization:suspend', 'organization:list_all', 'organization:onboard_admin', 'user:deactivate', 'observability:read', 'exchange:verify', 'risk_catalog:link_profile', 'legal_profile:record_review', 'geo_config:manage'],
 };
 
 export function permissionsForRoles(roles: string[]): Permission[] {

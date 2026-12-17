@@ -52,12 +52,13 @@ test('preparación: organización, administrador y una parcela', async () => {
   plotId = (await api(`/api/v1/organizations/${orgId}/plots`, { method: 'POST', token, body: { producer_id: p, plot_code: 'SUF-1', crop: 'Cacao' } })).id;
 });
 
-async function abrir(browser: import('@playwright/test').Browser, listado: { assessments: unknown[]; can_assess: boolean }, post?: (route: import('@playwright/test').Route, body: Record<string, unknown>) => Promise<void>) {
+async function abrir(browser: import('@playwright/test').Browser, listado: { assessments: unknown[]; can_assess: boolean }, post?: (route: import('@playwright/test').Route, body: Record<string, unknown>) => Promise<void>, calculo?: unknown) {
   const ctx = await browser.newContext();
   await ctx.addInitScript(([t]) => { sessionStorage.setItem('tl_token', t); localStorage.setItem('tl_lang', 'es'); }, [token] as const);
   const page = await ctx.newPage();
   await page.route(/\/plots\/[^/]+\/satellite$/, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ficha()) }));
   await page.route(/\/plots\/[^/]+\/satellite\/evidence-assessments$/, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ plot_id: plotId, limits: [], ...listado }) }));
+  await page.route(/\/satellite\/results\/[^/]+\/computed-coverage$/, (route) => route.fulfill(calculo ? { status: 200, contentType: 'application/json', body: JSON.stringify(calculo) } : { status: 404, contentType: 'application/json', body: JSON.stringify({ error: { code: 'NOT_FOUND', message: 'No encontrado', request_id: null } }) }));
   if (post) await page.route(/\/satellite\/results\/[^/]+\/evidence-assessments$/, async (route) => { await post(route, route.request().postDataJSON() as Record<string, unknown>); });
   await page.goto(`/organizaciones/${orgId}/parcelas/${plotId}`);
   await expect(page.getByRole('heading', { name: 'Análisis satelital' })).toBeVisible();
@@ -135,4 +136,22 @@ test('separación de funciones y rol sin permiso: el servidor deniega y la panta
   await expect(c2.getByRole('button', { name: /Registrar/ })).toHaveCount(0);
   await expect(c2).toContainText('Tu rol no evalúa la suficiencia de la evidencia.');
   await lector.ctx.close();
+});
+
+test('cobertura calculada: se muestra con su criterio y el detalle por dataset; si no se puede consultar, dice «No calculable» sin inventar', async ({ browser }) => {
+  const completa = await abrir(browser, { assessments: [], can_assess: false }, undefined, {
+    computed_coverage: 'PARTIAL', reason: 'Cobertura parcial', criterion_version: '1.0.0', result_id: RESULT_ID,
+    datasets: [{ dataset_key: 'GFC', check: 'OK' }, { dataset_key: 'TMF', check: 'OUTSIDE_EXTENT' }],
+  });
+  const card = completa.page.getByRole('region', { name: 'Suficiencia de la evidencia' });
+  await expect(card).toContainText('Parcial');
+  await expect(card).toContainText('criterio 1.0.0');
+  await card.getByText('Detalle por dataset').click();
+  await expect(card).toContainText('TMF: la parcela queda fuera de la extensión');
+  await expect(card).toContainText('Cobertura desconocida');   // la declarada sigue intacta
+  await completa.ctx.close();
+
+  const sin = await abrir(browser, { assessments: [], can_assess: false });
+  await expect(sin.page.getByRole('region', { name: 'Suficiencia de la evidencia' })).toContainText('No calculable');
+  await sin.ctx.close();
 });

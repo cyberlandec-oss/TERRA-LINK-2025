@@ -25,5 +25,8 @@ export const EN_SAT_SUFICIENCIA: Record<string, string> = {
   'Quien encargó el análisis no puede evaluar su propia evidencia: lo hace otra persona con permiso.': 'Whoever ordered the analysis cannot assess its own evidence: another person with permission does it.',
   'Registrar una evaluación nueva': 'Record a new assessment',
   'Registrar evaluación': 'Record assessment',
+  'Completa': 'Complete', 'Parcial': 'Partial', 'Ausente': 'Absent', 'No calculable': 'Not computable', 'criterio': 'criterion', 'Detalle por dataset': 'Detail by dataset',
+  'cubre': 'covers', 'sin extensión verificada': 'no verified extent', 'la parcela queda fuera de la extensión': 'the plot is outside the extent', 'el periodo no alcanza': 'the period is not covered',
+  'el proveedor no informó valores': 'the provider reported no values', 'sin fecha de análisis': 'no analysis date',
   'Tu rol no evalúa la suficiencia de la evidencia.': 'Your role does not assess the sufficiency of the evidence.',
 };

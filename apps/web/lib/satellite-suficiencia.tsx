@@ -13,6 +13,9 @@ interface Assessment {
   id: string; result_id: string; declared_coverage: 'COVERED' | 'PARTIAL' | 'NOT_COVERED' | 'UNKNOWN'; computed_coverage: string;
   sufficiency: 'SUFFICIENT' | 'INSUFFICIENT'; reason: string; assessed_at: string; supersedes_id: string | null; superseded: boolean; stale: boolean; current: boolean;
 }
+interface Computed { computed_coverage: 'FULL' | 'PARTIAL' | 'NONE' | 'NOT_COMPUTABLE'; reason: string; criterion_version: string | null; datasets: Array<{ dataset_key: string; check: string }> }
+const CALCULADA: Record<Computed['computed_coverage'], string> = { FULL: 'Completa', PARTIAL: 'Parcial', NONE: 'Ausente', NOT_COMPUTABLE: 'No calculable' };
+const CHECK: Record<string, string> = { OK: 'cubre', NO_EXTENT: 'sin extensión verificada', OUTSIDE_EXTENT: 'la parcela queda fuera de la extensión', PERIOD_NOT_COVERED: 'el periodo no alcanza', NOT_REPORTED: 'el proveedor no informó valores', NO_ANALYSIS_DATE: 'sin fecha de análisis' };
 interface Listing { assessments: Assessment[]; can_assess: boolean; limits: string[] }
 
 const COBERTURA: Record<Assessment['declared_coverage'], string> = { COVERED: 'Cubierta', PARTIAL: 'Cobertura parcial', NOT_COVERED: 'Sin cobertura', UNKNOWN: 'Cobertura desconocida' };
@@ -20,6 +23,7 @@ const COBERTURA: Record<Assessment['declared_coverage'], string> = { COVERED: 'C
 export function SuficienciaEvidencia({ orgId, plotId, resultId, declared }: { orgId: string; plotId: string; resultId: string; declared: Assessment['declared_coverage'] }) {
   const { t, dt } = useI18n();
   const [data, setData] = useState<Listing | null>(null);
+  const [calc, setCalc] = useState<Computed | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [denied, setDenied] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -32,6 +36,10 @@ export function SuficienciaEvidencia({ orgId, plotId, resultId, declared }: { or
     catch (err) { if ((err as ApiError).status === 403) { setDenied(true); return; } setError(err as ApiError); }
   }, [orgId, plotId]);
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    // El cálculo es informativo: si no se puede consultar, se dice «no calculable» y no se inventa nada.
+    api<Computed>(`/api/v1/organizations/${orgId}/satellite/results/${resultId}/computed-coverage`).then(setCalc).catch(() => setCalc(null));
+  }, [orgId, resultId]);
 
   if (denied) return null;
   const mine = (data?.assessments ?? []).filter((a) => a.result_id === resultId);
@@ -60,7 +68,17 @@ export function SuficienciaEvidencia({ orgId, plotId, resultId, declared }: { or
       {error && <ErrorPanel error={error} onRetry={load} />}
       <dl>
         <dt>{t('Cobertura declarada por el proveedor')}</dt><dd>{t(COBERTURA[declared])} <span className="muted">({t('no se modifica')})</span></dd>
-        <dt>{t('Cobertura calculada por Terra Link')}</dt><dd>{t('No calculable: faltan las extensiones verificadas de los datasets.')}</dd>
+        <dt>{t('Cobertura calculada por Terra Link')}</dt><dd>
+          {calc && calc.computed_coverage !== 'NOT_COMPUTABLE'
+            ? <><strong>{t(CALCULADA[calc.computed_coverage])}</strong> <span className="muted">({t('criterio')} {calc.criterion_version})</span></>
+            : t('No calculable: faltan las extensiones verificadas de los datasets.')}
+          {calc && calc.datasets.length > 0 && (
+            <details>
+              <summary>{t('Detalle por dataset')}</summary>
+              <ul className="plain">{calc.datasets.map((d) => <li key={d.dataset_key}><code>{d.dataset_key}</code>: {t(CHECK[d.check] ?? d.check)}</li>)}</ul>
+            </details>
+          )}
+        </dd>
         <dt>{t('Suficiencia evaluada por una persona')}</dt><dd>{estado}</dd>
       </dl>
       {last && (
