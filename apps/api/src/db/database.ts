@@ -89,6 +89,7 @@ import * as m0084 from './migrations/0084_verificacion_de_correo';
 import * as m0085 from './migrations/0085_suficiencia_evidencia_satelital';
 import * as m0086 from './migrations/0086_catalogo_riesgo_1_0_1';
 import * as m0087 from './migrations/0087_extensiones_verificadas_satelite';
+import * as m0088 from './migrations/0088_gfw_adaptador_desarrollo';
 
 // Las migraciones se registran explícitamente (orden por nombre). Nunca editar una ya publicada.
 const MIGRATIONS: Record<string, Migration> = {
@@ -179,6 +180,7 @@ const MIGRATIONS: Record<string, Migration> = {
   '0085_suficiencia_evidencia_satelital': m0085,
   '0086_catalogo_riesgo_1_0_1': m0086,
   '0087_extensiones_verificadas_satelite': m0087,
+  '0088_gfw_adaptador_desarrollo': m0088,
 };
 
 class StaticMigrationProvider implements MigrationProvider {

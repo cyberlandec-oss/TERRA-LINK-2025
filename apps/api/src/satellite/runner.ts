@@ -6,6 +6,7 @@ import { EventStore } from '../events/events';
 import { sha256, type ObjectStore } from '../storage/object-store';
 import { FixtureSatelliteProvider, type AnalysisHooks, type AnalysisRequest, type ProviderOutcome, type SatelliteProviderPort } from './provider';
 import { WhispSatelliteProvider } from './whisp';
+import { GfwSatelliteProvider } from './gfw';
 
 // P0-028 · corredor de trabajos satelitales. S1 §54: «No bloquear una petición HTTP durante un análisis satelital».
 // Vive en el proceso worker, igual que el outbox, y con la misma semántica de arrendamiento:
@@ -284,7 +285,7 @@ export class SatelliteRunner {
  * - La **fixture sintética** solo con `SATELLITE_FIXTURE_ENABLED=true`.
  */
 export function registeredProviders(env: NodeJS.ProcessEnv = process.env): SatelliteProviderPort[] {
-  const list: SatelliteProviderPort[] = [new WhispSatelliteProvider({ liveCalls: liveCallsEnabled(env) })];
+  const list: SatelliteProviderPort[] = [new WhispSatelliteProvider({ liveCalls: liveCallsEnabled(env) }), new GfwSatelliteProvider({ liveCalls: liveCallsEnabled(env) })];
   if (env.SATELLITE_FIXTURE_ENABLED === 'true') list.push(new FixtureSatelliteProvider());
   return list;
 }
