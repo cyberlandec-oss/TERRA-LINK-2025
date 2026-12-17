@@ -1,6 +1,15 @@
 # Estado compartido de desarrollo
 
 
+## 2026-12-17 · Registros de ENSAYO LOCAL para recorrer DD-2026-00002 (NO son datos ni revisiones reales)
+Ordenados por el propietario en el chat, solo en la base local `terra_link_importacion_20261130`, con datos ficticios. **Nada de esto es migración, ni debe existir fuera de esta base.**
+- **Parcela CAD-1027213440:** superficie declarada FICTICIA de 1,5 ha (versión nueva; geometría de punto conservada); perfil `EUDR_GEO_V1` pasó a «Cumple».
+- **Perfil jurídico `0.1.1`:** FICTICIO, declarado de alcance completo, insertado a mano en `legal_profile_versions`/`legal_profile_sources` (sin migración; fuente inexistente). Primero se insertó como `0.0.1` y se borró (con disparadores desactivados y reactivados en una transacción) porque la pantalla ofrece la versión más alta. Revisión de ensayo registrada por plataforma: «ENSAYO LOCAL (sin revisor real)». Adoptado por Cooperativa Río Verde (retirado el `0.1.0`).
+- **Revisión de ensayo del perfil `0.1.0`** (parcial) y de la **configuración de geolocalización `0.1.1`** (solo regla técnica activa, aplicable solo a Cooperativa Río Verde, adoptada).
+- **Catálogo de riesgo `1.0.2`:** vinculado al perfil `0.1.1` por plataforma; adoptado por Cooperativa Río Verde (retirado el `1.0.0`). Sigue «sin aprobar» globalmente.
+- **Whisp:** con autorización expresa del propietario se activó `SATELLITE_LIVE_CALLS=enabled`, se encargó UN análisis `FOREST_COVER` de la parcela ficticia (job `c744a760`, `COMPLETED/RESULT_AVAILABLE`, cobertura `UNKNOWN`) y se **restauró `disabled`** en API y worker (verificado con `printenv`).
+- **Estado del expediente:** instantánea 5 con 8 de 16 requisitos cumplidos (`LEGAL_PROFILE` y `GEOLOCATION_PROFILE` cumplidos solo bajo estos perfiles de ensayo). Siguen: análisis satelital (cobertura desconocida; requiere evaluación humana de suficiencia por una persona distinta de quien lo encargó, NO registrada), mitigación sin verificar, soporte de entrega, conclusión humana (Responsable EUDR) y dato de la compuerta `SHIPMENT_DISPATCH`. El despacho de `EMB-2026-00001` sigue bloqueado.
+
 ## 2026-12-16 · SAT-07 F4 y F5 — DONE_LOCAL (validado sobre `90eff16`)
 - **F4 (`4b6377e`)**: cobertura calculada con criterio versionado y extensiones de datasets verificadas por la plataforma (migración 0087, solo inserción, **sin filas sembradas**), API de plataforma (`SUPER_ADMIN`), cálculo puro FULL/PARTIAL/NONE/NOT_COMPUTABLE, guardado en cada evaluación y tarjeta de la parcela. Sin extensión o criterio → `NOT_COMPUTABLE`.
 - **F5 (`90eff16`)**: adaptador GFW de desarrollo (`gfw.ts`), llamadas reales apagadas, GFW sigue `PROPOSED`; migración 0088 solo precisa la ficha (`HISTORICAL_ANALYSIS`). Cobertura siempre UNKNOWN, filas sin interpretar, atribución CC BY 4.0. Contrato y lo NO verificado (campos del SQL, forma de filas, límites, 401/403/429, términos): `docs/decisiones/SAT-07-F5-CONTRATO-GFW-DATA-API.md`.
