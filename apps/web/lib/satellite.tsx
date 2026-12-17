@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ApiError, api, apiDownload } from './api';
 import { useI18n } from './i18n';
 import { Alert, EmptyState, ErrorPanel, StatusBadge, type Tone } from './ui';
+import { SuficienciaEvidencia } from './satellite-suficiencia';
 
 // P0-028 Análisis satelital (UX_UI §13.4): «solicitado, en cola, en proceso, fallido o disponible según contrato de
 // job. Resultado muestra fecha de análisis y del dataset, fuente y límites. Una alerta de cobertura requiere
@@ -15,6 +16,7 @@ import { Alert, EmptyState, ErrorPanel, StatusBadge, type Tone } from './ui';
 // Esta tarjeta NO interpreta: muestra el estado, la procedencia y los límites que devuelve el servidor.
 
 export interface Result {
+  id?: string;
   is_synthetic: boolean;
   synthetic_warning: string | null;
   provenance: { provider_code: string; dataset: string | null; dataset_version: string | null; analysis_date: string | null; resolution_m: string | null; method: string | null };
@@ -278,6 +280,7 @@ export function SatelliteAnalysis({ orgId, plotId }: { orgId: string; plotId: st
         </div>
       )}
       {j.result && <ResultadoDelAnalisis j={j as Job & { result: Result }} busy={busy} onDownload={(id) => void descargar(id)} onDownloadCsv={(id) => void descargarCsv(id)} />}
+      {j.result?.id && !j.result.is_synthetic && !j.is_ensayo && <SuficienciaEvidencia orgId={orgId} plotId={plotId} resultId={j.result.id} declared={j.result.coverage.status} />}
       {j.status === 'FAILED' && (
         <div className="error" role="alert">
           <p className="alert-title">{t('El análisis no produjo resultado.')}</p>

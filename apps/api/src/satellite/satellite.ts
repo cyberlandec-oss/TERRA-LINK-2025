@@ -738,6 +738,7 @@ export class SatelliteService {
       finished_at: j.finished_at,
       result: result
         ? {
+            id: result.id,
             is_synthetic: result.is_synthetic,
             synthetic_warning: result.is_synthetic ? 'FIXTURE SINTÉTICA: no es análisis satelital real y no acredita nada.' : null,
             provenance: {

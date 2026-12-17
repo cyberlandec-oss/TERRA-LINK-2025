@@ -73,6 +73,12 @@ describeDb('SAT-07 F1 suficiencia de evidencia satelital', () => {
     expect(l.can_assess).toBe(true);
   });
 
+  it('la ficha satelital de la parcela expone el identificador del resultado que se evalúa', async () => {
+    const res = await resultado();
+    const ficha = (await http().get(`${base(orgA)}/plots/${plot}/satellite`).set(as(ADMIN)).expect(200)).body;
+    expect(ficha.jobs.some((j: { result: { id?: string } | null }) => j.result?.id === res)).toBe(true);
+  });
+
   it('exige permiso, motivo y una persona distinta de quien encargó el análisis (con control autorizado)', async () => {
     const res = await resultado();
     await assess(res, AUD).expect(403);
