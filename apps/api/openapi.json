@@ -13587,6 +13587,90 @@
         ]
       }
     },
+    "/api/v1/platform/satellite/raster-products": {
+      "post": {
+        "operationId": "RasterRegistryController_registerProduct",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRasterProductDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "satellite"
+        ]
+      },
+      "get": {
+        "operationId": "RasterRegistryController_list",
+        "parameters": [
+          {
+            "name": "dataset_key",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "satellite"
+        ]
+      }
+    },
+    "/api/v1/platform/satellite/raster-tiles": {
+      "post": {
+        "operationId": "RasterRegistryController_registerTile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRasterTileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "satellite"
+        ]
+      }
+    },
     "/api/v1/organizations/{orgId}/eudr-is/credentials": {
       "get": {
         "operationId": "EudrIsController_status",
@@ -18034,6 +18118,132 @@
           "required_datasets",
           "period_from",
           "reason"
+        ]
+      },
+      "RegisterRasterProductDto": {
+        "type": "object",
+        "properties": {
+          "operation_id": {
+            "type": "string"
+          },
+          "dataset_key": {
+            "type": "string",
+            "description": "Prefijo estable del dataset (p. ej. HANSEN_GFC, JRC_GFC2020, JRC_TMF)."
+          },
+          "dataset_name": {
+            "type": "string"
+          },
+          "product_version": {
+            "type": "string",
+            "description": "Versión del producto tal como la publica la fuente (p. ej. GFC-2024-v1.12)."
+          },
+          "layer": {
+            "type": "string",
+            "description": "Capa del producto (p. ej. lossyear, treecover2000, forest2020)."
+          },
+          "value_encoding": {
+            "type": "object",
+            "description": "Cómo se interpretan los valores de la capa, tal como lo documenta la fuente (p. ej. {\"0\":\"sin pérdida\",\"1..24\":\"año 2001..2024\"}). No se infiere."
+          },
+          "period_start": {
+            "type": "string",
+            "description": "Inicio del periodo que representa el producto (AAAA-MM-DD)."
+          },
+          "period_end": {
+            "type": "string",
+            "description": "Fin del periodo que representa el producto (AAAA-MM-DD)."
+          },
+          "resolution_m": {
+            "type": "number",
+            "description": "Resolución nominal en metros, según la ficha."
+          },
+          "source_url": {
+            "type": "string",
+            "description": "Ficha oficial (https) del producto."
+          },
+          "license": {
+            "type": "string",
+            "description": "Licencia tal como figura en la ficha. No se presume."
+          },
+          "attribution": {
+            "type": "string",
+            "description": "Texto de atribución exigido por la fuente."
+          },
+          "source_note": {
+            "type": "string",
+            "description": "Qué se verificó en la ficha (10–1000 caracteres)."
+          },
+          "retired": {
+            "type": "boolean",
+            "description": "true retira el producto: deja de contar sin borrarlo."
+          },
+          "supersedes_id": {
+            "type": "string",
+            "description": "Registro vigente que corrige. Obligatorio si ya existe uno para esa llave."
+          }
+        },
+        "required": [
+          "operation_id",
+          "dataset_key",
+          "dataset_name",
+          "product_version",
+          "layer",
+          "value_encoding",
+          "period_start",
+          "period_end",
+          "resolution_m",
+          "source_url",
+          "license",
+          "attribution",
+          "source_note"
+        ]
+      },
+      "RegisterRasterTileDto": {
+        "type": "object",
+        "properties": {
+          "operation_id": {
+            "type": "string"
+          },
+          "product_id": {
+            "type": "string"
+          },
+          "tile_key": {
+            "type": "string",
+            "description": "Identificador de la tesela en la fuente (p. ej. 00N_080W)."
+          },
+          "bounds_geojson": {
+            "type": "object",
+            "description": "GeoJSON Polygon (WGS84) con la envolvente REAL de la tesela, leída del archivo o de la ficha."
+          },
+          "crs": {
+            "type": "string",
+            "description": "Sistema de coordenadas del archivo (p. ej. EPSG:4326)."
+          },
+          "nodata": {
+            "type": "number",
+            "description": "Valor «sin dato» del archivo, si lo declara."
+          },
+          "file_sha256": {
+            "type": "string",
+            "description": "SHA-256 (hex minúsculas) del archivo exacto."
+          },
+          "size_bytes": {
+            "type": "number"
+          },
+          "storage_ref": {
+            "type": "string",
+            "description": "Dónde está guardado el archivo dentro de la plataforma (referencia interna, no una URL pública)."
+          }
+        },
+        "required": [
+          "operation_id",
+          "product_id",
+          "tile_key",
+          "bounds_geojson",
+          "crs",
+          "file_sha256",
+          "size_bytes",
+          "storage_ref"
         ]
       },
       "SetEudrIsCredentialDto": {

@@ -822,7 +822,7 @@ export interface DdCasesTable { id: string; organization_id: string; case_number
 export interface DdSnapshotsTable { id: string; organization_id: string; case_id: string; snapshot_number: number; content: unknown; content_hash: string; section_hashes: unknown; manifest: unknown; requirements: unknown; readiness: 'BLOCKED' | 'IN_PROGRESS' | 'READY'; captured_by: string; captured_at: Generated<Timestamp>; operation_id: string }
 export interface DdReviewsTable { id: string; organization_id: string; snapshot_id: string; action: 'START_REVIEW' | 'RETURN' | 'APPROVE'; reason: string; reviewer_id: string; reviewed_at: Generated<Timestamp>; operation_id: string }
 // P0-028 análisis satelital
-export type SatelliteProviderKind = 'EXTERNAL_HTTP' | 'SYNTHETIC_FIXTURE';
+export type SatelliteProviderKind = 'EXTERNAL_HTTP' | 'SYNTHETIC_FIXTURE' | 'LOCAL_RASTER';
 export type SatelliteOperation = 'FOREST_COVER' | 'DEFORESTATION_ALERTS' | 'HISTORICAL_ANALYSIS';
 export type SatelliteJobStatus = 'REQUESTED' | 'RUNNING' | 'COMPLETED' | 'FAILED' | 'CANCELLED';
 export type SatelliteOutcome =

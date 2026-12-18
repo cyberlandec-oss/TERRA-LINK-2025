@@ -40,6 +40,7 @@ import { QualityTransferDispatchGate } from './custody/transfer-gate';
 import { SatelliteController, SatelliteService } from './satellite/satellite';
 import { EvidenceAssessmentController, EvidenceAssessmentService } from './satellite/evidence-assessment';
 import { CoverageController, CoverageService } from './satellite/coverage';
+import { RasterRegistryController, RasterRegistryService } from './satellite/raster';
 import { EudrIsController, EudrIsService } from './eudr-is/eudr-is';
 import { EudrIsSubmissionsController, EudrIsSubmissionsService } from './eudr-is/eudr-is-submissions';
 import { SyncController, SyncService } from './sync/sync';
@@ -217,7 +218,7 @@ export class AppModule implements NestModule {
       controllers: [PlotFileImportsController,
         HealthController, VersionController, ObservabilityController, OperationsAlertsController, OperationsOrgAlertsController,
         RiskConclusionController, GeoConfigPlatformController, GeoConfigOrgController, RiskProfileLinkController, LegalProfileReviewController, LegalProfileController, LegalAssessmentsController, AuthController, EmailVerificationController, MeController, OrganizationsController, CatalogController, RbacController,
-        MembersController, InvitationsController, UsersController, ProducersController, ProducerMatchingController, PlotsController, PlotProductionCountryController, PolygonDraftsController, GeometryImportsController, GisEvaluationController, GeoProfileController, ProductsController, CteController, KdeController, PublicReferencesController, AccessGrantsController, GrantedController, PlatformElevationController, EventHistoryController, DocumentsController, EvidenceController, AuditController, DeliveriesController, LotsController, InventoryController, RiskController, MitigationsController, DdController, SyncController, ImportsController, MyWorkController, OnboardingController, ExchangeController, SimulationController, CostController, HistoryController, EconomicsController, AnalyticsController, ExtractionController, LimitsController, PlatformCostController, SsoController, WebhookController, ShipmentsController, CustodyTransfersController, SatelliteController, EvidenceAssessmentController, CoverageController, EudrIsController, EudrIsSubmissionsController, ReportsController, EntityReportsController,
+        MembersController, InvitationsController, UsersController, ProducersController, ProducerMatchingController, PlotsController, PlotProductionCountryController, PolygonDraftsController, GeometryImportsController, GisEvaluationController, GeoProfileController, ProductsController, CteController, KdeController, PublicReferencesController, AccessGrantsController, GrantedController, PlatformElevationController, EventHistoryController, DocumentsController, EvidenceController, AuditController, DeliveriesController, LotsController, InventoryController, RiskController, MitigationsController, DdController, SyncController, ImportsController, MyWorkController, OnboardingController, ExchangeController, SimulationController, CostController, HistoryController, EconomicsController, AnalyticsController, ExtractionController, LimitsController, PlatformCostController, SsoController, WebhookController, ShipmentsController, CustodyTransfersController, SatelliteController, EvidenceAssessmentController, CoverageController, RasterRegistryController, EudrIsController, EudrIsSubmissionsController, ReportsController, EntityReportsController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -280,6 +281,7 @@ export class AppModule implements NestModule {
         SatelliteService,
         EvidenceAssessmentService,
         CoverageService,
+        RasterRegistryService,
         EudrIsService,
         EudrIsSubmissionsService,
         SyncService,

@@ -92,6 +92,7 @@ import * as m0087 from './migrations/0087_extensiones_verificadas_satelite';
 import * as m0088 from './migrations/0088_gfw_adaptador_desarrollo';
 import * as m0089 from './migrations/0089_catalogo_riesgo_1_0_3';
 import * as m0090 from './migrations/0090_d3c_reconocimiento_origen_receptora';
+import * as m0091 from './migrations/0091_sat08_raster_propio_f1';
 
 // Las migraciones se registran explícitamente (orden por nombre). Nunca editar una ya publicada.
 const MIGRATIONS: Record<string, Migration> = {
@@ -185,6 +186,7 @@ const MIGRATIONS: Record<string, Migration> = {
   '0088_gfw_adaptador_desarrollo': m0088,
   '0089_catalogo_riesgo_1_0_3': m0089,
   '0090_d3c_reconocimiento_origen_receptora': m0090,
+  '0091_sat08_raster_propio_f1': m0091,
 };
 
 class StaticMigrationProvider implements MigrationProvider {
