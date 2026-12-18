@@ -1,6 +1,13 @@
 # Estado compartido de desarrollo
 
 
+## Whisp con clave de plataforma — uso real permanente en local (validado sobre a4139cc, 2026-12-18)
+- **Decisión del propietario (2026-12-18):** una sola clave de Whisp para toda la plataforma, usada por todas las organizaciones para sus análisis; activación permanente en el despliegue local; datos ficticios del DEMO. `SATELLITE_LIVE_CALLS=enabled` en `.env` (ignorado por git).
+- **Qué cambió:** `WHISP_API_KEY` (entorno) llega a API y worker (`docker-compose.yml`); `platformCredential()` en `satellite/runner.ts` la usa cuando la organización solicitante no tiene credencial propia (la propia tiene prioridad). Solo Whisp y solo con llamadas reales activas; ningún otro proveedor la hereda; nunca se devuelve, registra ni audita. Prueba unitaria `platform-credential.spec.ts`.
+- **Validación:** `npm run validate` APROBADA sobre `a4139cc` en la repetición única (`validation-results/2026-12-18T15-36-46-526Z`; unitarias+integración 1523.2 s, e2e 531 s). La primera corrida (`…T04-48-55-690Z`) fue FALLIDA solo por `webhooks.int-spec` (timeout de hook tras ~10,7 h con el equipo suspendido; aislada pasa 18/18); se repitió una vez con autorización del propietario.
+- **Comprobado en despliegue:** API y worker con `SATELLITE_LIVE_CALLS=enabled` y clave presente. Análisis `FOREST_COVER` de CAD-1027213440 (Cooperativa Río Verde, sin credencial propia, geometría POINT) → trabajo `OPERATIONAL`, `COMPLETED`, `RESULT_AVAILABLE` contra Whisp real.
+- **Límites:** la cobertura sigue `UNKNOWN` (sin criterio de cobertura aprobado; Whisp da evidencia, no cobertura calculable); el resultado no es conclusión regulatoria; GFW sigue `PROPOSED`; geometría de la parcela ficticia (punto). Sin cambiar `UNKNOWN` ni resultados históricos.
+
 ## Pantalla de consentimiento y reconocimiento del origen (D3 c) y documentación A03 — DONE_LOCAL (validado sobre e4ebdbc, 2026-12-18)
 - **Qué cambió:** sección «Origen autorizado» en el detalle del traspaso (`traspasos/[transferId]`): estado del consentimiento y del reconocimiento, huella y la acción del lado que corresponde (emisora: consentir/revocar; receptora: reconocer/retirar, con motivo). Etiqueta de la compuerta actualizada a D4 (a); traducción al inglés. `e2e/review/a03-demostracion.mjs` y docs A03/09/22/evidencia A03 actualizados con nota fechada (el texto histórico se conserva).
 - **Validación:** `npm run validate` APROBADA sobre `e4ebdbc` (`validation-results/2026-12-18T03-46-28-412Z`; unitarias+integración 1081.7 s, e2e 656.7 s). Web reconstruida una vez (200).
