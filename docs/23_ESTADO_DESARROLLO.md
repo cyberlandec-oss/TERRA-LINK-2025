@@ -1,6 +1,12 @@
 # Estado compartido de desarrollo
 
 
+## Recorrido de despacho de EMB-2026-00001 con datos ficticios (2026-12-17, ENSAYO LOCAL)
+- **Resultado:** `EMB-2026-00001` quedó **Despachado** en local (Administrador de la cooperativa) tras cumplir TODAS las comprobaciones de `preflightChecks`, sin rebajar ninguna: reservas, calidad liberada, origen, paquete DD aprobado/vigente/exportado (DD-2026-00002, instantánea 6 READY con todos los requisitos MET), evidencias y compuerta `SHIPMENT_DISPATCH`.
+- **Pasos con separación de funciones:** soporte aportado a la mitigación y entregado por el Administrador, verificado por el Responsable EUDR; soporte ficticio subido y vinculado a ENT-2026-00004 (Administrador); evaluación 7/8 de riesgo con 8 de 8 reglas evaluadas y sin hallazgos (catálogo 1.0.4); revisión humana resuelta y conclusión humana de ensayo (4 carencias resueltas «no aplica» rotuladas) por el Responsable EUDR; expediente aprobado y paquete interno generado.
+- **Límites:** todos los registros son de ENSAYO LOCAL con datos ficticios; no acreditan conformidad EUDR, revisión real, cobertura satelital ni presentación de DDS. La cobertura declarada de Whisp sigue `UNKNOWN`. El catálogo 1.0.4 sigue sin aprobación técnica global.
+- **Observación:** quien sube el soporte de entrega necesita permiso de entregas (el Responsable EUDR no lo tiene); y la evaluación se duplicó al pulsar dos veces «Reevaluar» (evaluaciones 5/6 y 7/8), sin efecto en datos.
+
 ## Catálogo de riesgo 1.0.3 y 1.0.4 — GEOLOCATION_PROFILE evaluable — DONE_LOCAL (validado sobre 21a5473, 2026-12-17)
 - **Cambio:** migración 0089 publica el catálogo 1.0.3 (copia de 1.0.1); la regla `GEOLOCATION_PROFILE` pasa a `geolocation_requirement` y se evalúa con la configuración de geolocalización adoptada (mismo criterio que el requisito del expediente). `NOT_HIT` solo con configuración revisada, aplicable y parcelas conformes; en otro caso `NOT_EVALUABLE`; nunca hallazgo ni conclusión regulatoria. Sin severidad. 1.0.1/1.0.2 no se tocan.
 - **Validación:** primer intento sobre `613a87b` FALLIDA (2 pruebas que usaban `GEOLOCATION_PROFILE` como causa no mitigable: `mitigations`, `recorrido-integral`); corregidas en el candidato nuevo `21a5473` (sin cambios de producto). `npm run validate` APROBADA sobre `21a5473` (`validation-results/2026-12-17T22-06-50-692Z`).
