@@ -1,6 +1,12 @@
 # Estado compartido de desarrollo
 
 
+## Pantalla de consentimiento y reconocimiento del origen (D3 c) y documentación A03 — DONE_LOCAL (validado sobre e4ebdbc, 2026-12-18)
+- **Qué cambió:** sección «Origen autorizado» en el detalle del traspaso (`traspasos/[transferId]`): estado del consentimiento y del reconocimiento, huella y la acción del lado que corresponde (emisora: consentir/revocar; receptora: reconocer/retirar, con motivo). Etiqueta de la compuerta actualizada a D4 (a); traducción al inglés. `e2e/review/a03-demostracion.mjs` y docs A03/09/22/evidencia A03 actualizados con nota fechada (el texto histórico se conserva).
+- **Validación:** `npm run validate` APROBADA sobre `e4ebdbc` (`validation-results/2026-12-18T03-46-28-412Z`; unitarias+integración 1081.7 s, e2e 656.7 s). Web reconstruida una vez (200).
+- **Comprobado en despliegue (TRP-2026-00002):** la emisora ve «Consentido/Reconocido» y el botón «Revocar el consentimiento»; la receptora ve lo mismo y «Retirar el reconocimiento».
+- **Límite:** no se ejecutó de nuevo `a03-demostracion.mjs` contra el despliegue ni se probó el clic de revocar/retirar en pantalla (cubierto por la prueba de integración de la API). D2 sigue pendiente.
+
 ## Reconocimiento del origen en la receptora — D3 (c) — DONE_LOCAL (validado sobre 33d058a, 2026-12-18)
 - **Qué cambió:** migración 0090 (tablas append-only `custody_origin_consents` y `custody_origin_recognitions`; disparador que solo permite origen COMPLETO en un lote de custodia con consentimiento y reconocimiento vigentes sobre la huella del traspaso y origen COMPLETO en la emisora). API: `POST /organizations/:orgId/custody-transfers/:id/origin-consent` (emisora: GRANT/REVOKE) y `/origin-recognition` (receptora: RECOGNIZE/WITHDRAW), idempotentes, con huella obligatoria. Revocar el consentimiento retira el reconocimiento y devuelve el lote a INCOMPLETO. No hereda expediente, riesgo, conclusión ni calidad; D2 sigue pendiente de revisión competente.
 - **Decisión:** adoptada por instrucción del propietario («Continúa con D3 (c)»); el origen incompleto de la emisora nunca se vuelve completo.
