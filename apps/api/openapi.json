@@ -12368,6 +12368,98 @@
         ]
       }
     },
+    "/api/v1/organizations/{orgId}/custody-transfers/{id}/origin-consent": {
+      "post": {
+        "operationId": "CustodyTransfersController_originConsent",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustodyOriginConsentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "custody-transfers"
+        ]
+      }
+    },
+    "/api/v1/organizations/{orgId}/custody-transfers/{id}/origin-recognition": {
+      "post": {
+        "operationId": "CustodyTransfersController_originRecognition",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustodyOriginRecognitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "custody-transfers"
+        ]
+      }
+    },
     "/api/v1/organizations/{orgId}/custody-transfers/{id}/shortage": {
       "post": {
         "operationId": "CustodyTransfersController_shortage",
@@ -17577,6 +17669,62 @@
           "operation_id",
           "expected_version",
           "quantity"
+        ]
+      },
+      "CustodyOriginConsentDto": {
+        "type": "object",
+        "properties": {
+          "operation_id": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "GRANT",
+              "REVOKE"
+            ]
+          },
+          "projection_hash": {
+            "type": "string",
+            "description": "Huella de la proyección de origen de ESTE traspaso (la que se consiente o se revoca)"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "operation_id",
+          "decision",
+          "projection_hash",
+          "reason"
+        ]
+      },
+      "CustodyOriginRecognitionDto": {
+        "type": "object",
+        "properties": {
+          "operation_id": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "RECOGNIZE",
+              "WITHDRAW"
+            ]
+          },
+          "projection_hash": {
+            "type": "string",
+            "description": "Huella de la proyección de origen que se reconoce: debe ser la del traspaso y la que la emisora consintió"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "operation_id",
+          "decision",
+          "projection_hash",
+          "reason"
         ]
       },
       "CustodyQuantityReasonDto": {
