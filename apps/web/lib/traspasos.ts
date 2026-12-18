@@ -21,7 +21,7 @@ export const RESOLUCIONES: Record<string, string> = {
 export const CIERRES: Record<string, string> = { COMPLETE: 'Cerrado: lo recibido iguala lo que salió', WITH_DIFFERENCES: 'Cerrado con diferencias registradas' };
 export const LADOS: Record<string, string> = { SENDER: 'Emisora', RECEIVER: 'Receptora' };
 export const COMPROBACIONES: Record<string, string> = {
-  STATUS: 'Traspaso aceptado por la receptora', RESERVATION: 'Reserva completa en el centro de salida', GATE: 'Compuerta de salida del traspaso (diligencia debida, D-34/D4)',
+  STATUS: 'Traspaso aceptado por la receptora', RESERVATION: 'Reserva completa en el centro de salida', GATE: 'Compuerta de salida del traspaso (calidad liberada por decisión humana, D4 a)',
 };
 
 export const TRASPASO_TABLAS = {
@@ -50,6 +50,7 @@ export interface Traspaso {
   your_lot_code: string | null; your_location_code: string | null; your_product_name?: string | null;
   origin_projection?: { sender_organization: string; sender_lot_code: string; product: { code: string; name: string }; origin_status: string; captured_at: string; disclaimer: string };
   origin_projection_hash?: string;
+  origin_recognition?: { consent: { state: 'NONE' | 'GRANTED' | 'REVOKED'; at?: string; reason?: string }; recognition: { state: 'NONE' | 'RECOGNIZED' | 'WITHDRAWN'; at?: string; reason?: string }; note: string };
   quantities: { offered: string; in_transit: string; dispatched: string; received: string; overage_confirmed: string; returned_to_sender_in_transit: string; loss_confirmed: string; open_shortage: string; open_overage: string };
   steps: Array<{ id: string; step: string; by: 'YOU' | 'COUNTERPART'; organization_name: string; quantity: string | null; reason: string | null; at: string }>;
   discrepancies: Array<{ id: string; kind: 'SHORTAGE' | 'OVERAGE'; quantity: string; status: 'OPEN' | 'RESOLVED'; resolution: string | null; reason: string; recorded_by: 'YOU' | 'COUNTERPART'; created_at: string; resolution_reason: string | null; resolved_at: string | null }>;

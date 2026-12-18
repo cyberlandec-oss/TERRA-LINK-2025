@@ -88,6 +88,8 @@ export default function TraspasoDetallePage() {
         </section>
       )}
 
+      {tr.origin_recognition && !['REJECTED', 'CANCELLED'].includes(tr.status) && <OrigenAutorizado base={base} tr={tr} onDone={hecho} />}
+
       <section className="card" aria-labelledby="td-can">
         <h2 id="td-can">{t('Cantidades (se mantienen separadas)')}</h2>
         <div className="table-wrap">
@@ -306,5 +308,57 @@ function Resolver({ base, tr, d, onDone }: { base: string; tr: Traspaso; d: Tras
         <button type="button" className="secondary" onClick={() => { setOpen(false); setError(null); }} disabled={busy}>{t('Cancelar')}</button>
       </div>
     </form>
+  );
+}
+
+const ESTADO_CONSENTIMIENTO: Record<string, string> = { NONE: 'Sin registrar', GRANTED: 'Consentido', REVOKED: 'Revocado' };
+const ESTADO_RECONOCIMIENTO: Record<string, string> = { NONE: 'Sin registrar', RECOGNIZED: 'Reconocido', WITHDRAWN: 'Retirado' };
+
+/** D3 (c): la emisora consiente y la receptora reconoce el origen por huella. El servidor decide; la pantalla solo ofrece la acción del lado que corresponde. */
+function OrigenAutorizado({ base, tr, onDone }: { base: string; tr: Traspaso; onDone: (x: Traspaso) => void }) {
+  const { t, dt } = useI18n();
+  const o = tr.origin_recognition!;
+  const [open, setOpen] = useState(false);
+  const [why, setWhy] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ApiError | null>(null);
+  const op = useOperacion();
+  const sender = tr.side === 'SENDER';
+  const decision = sender ? (o.consent.state === 'GRANTED' ? 'REVOKE' : 'GRANT') : (o.recognition.state === 'RECOGNIZED' ? 'WITHDRAW' : 'RECOGNIZE');
+  const etiqueta = sender ? (decision === 'GRANT' ? t('Consentir que la receptora reconozca el origen') : t('Revocar el consentimiento'))
+    : (decision === 'RECOGNIZE' ? t('Reconocer el origen consentido') : t('Retirar el reconocimiento'));
+  const puede = sender || !!tr.your_lot_code;
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true); setError(null);
+    try {
+      const r = await api<{ transfer: Traspaso }>(`${base}/${sender ? 'origin-consent' : 'origin-recognition'}`, { method: 'POST', body: { operation_id: op.get(), decision, projection_hash: tr.origin_projection_hash, reason: why.trim() } });
+      op.reset(); setOpen(false); setWhy(''); onDone(r.transfer);
+    } catch (err) { const x = err as ApiError; if (!(x.status === 0 || x.status >= 500)) op.reset(); setError(x); } finally { setBusy(false); }
+  }
+  return (
+    <section className="card" aria-labelledby="td-oa">
+      <h2 id="td-oa">{t('Origen autorizado')}</h2>
+      <dl className="props">
+        <dt>{t('Consentimiento de la emisora')}</dt><dd>{t(ESTADO_CONSENTIMIENTO[o.consent.state])}{o.consent.at ? ` · ${dt(o.consent.at)}` : ''}</dd>
+        <dt>{t('Reconocimiento de la receptora')}</dt><dd>{t(ESTADO_RECONOCIMIENTO[o.recognition.state])}{o.recognition.at ? ` · ${dt(o.recognition.at)}` : ''}</dd>
+        <dt>{t('Huella (SHA-256)')}</dt><dd className="hash">{tr.origin_projection_hash}</dd>
+      </dl>
+      <p className="field-help">{t('La emisora consiente sobre la huella de este traspaso; la receptora la reconoce citando la misma huella. Si el origen de la emisora era incompleto, el reconocimiento se rechaza.')}</p>
+      <p className="field-help">{t(o.note)}</p>
+      {puede && !open && <button type="button" className="secondary" onClick={() => setOpen(true)}>{etiqueta}</button>}
+      {puede && open && (
+        <form onSubmit={submit} className="stack card" aria-label={etiqueta}>
+          <h3>{etiqueta}</h3>
+          <label htmlFor="oa-m">{t('Motivo')}</label>
+          <input id="oa-m" maxLength={500} value={why} onChange={(e) => setWhy(e.target.value)} />
+          {error && <ErrorPanel error={error} />}
+          <div className="actions">
+            <button type="submit" disabled={busy || why.trim().length < 3} aria-busy={busy}>{busy ? t('Enviando…') : t('Confirmar')}</button>
+            <button type="button" className="secondary" onClick={() => { setOpen(false); setError(null); }} disabled={busy}>{t('Cancelar')}</button>
+          </div>
+        </form>
+      )}
+    </section>
   );
 }
