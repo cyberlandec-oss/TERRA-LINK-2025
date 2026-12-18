@@ -1,6 +1,14 @@
 # Estado compartido de desarrollo
 
 
+## SAT-08 F3 — teselas de ráster abierto descargadas y registradas — DONE_LOCAL (validado sobre 2c2069f, 2026-12-18)
+- **Autorización:** descarga de ráster abierto autorizada por el propietario (2026-12-18). Solo de fuentes oficiales; ninguna geometría salió.
+- **Registrado (base real, append-only):** Hansen GFC-2024-v1.12 `lossyear` (30 m, CC BY 4.0; producto `321fb033-14c7-4c85-b9d6-b10e7f91a547`, 6 teselas `00N/10N × 080W/090W/100W`) y JRC GFC2020 V4 `forest2020` (10 m, libre con cita; producto `60e5bf9d-d1bf-4517-9d39-d9a00290ea8f`, 6 teselas `N0/N10 × W80/W90/W100`). Cada tesela con SHA-256, tamaño y envolvente leída del archivo. 12 archivos (1,3 GB) en el volumen `raster-data`, montado de solo lectura en el analizador. Script: `e2e/review/sat08-f3-registrar-teselas.mjs`. Se omitió la tesela de Perú (`10S_080W`).
+- **Analizador:** la línea base puede ser n veces más fina que la pérdida (JRC 10 m frente a Hansen 30 m, n=3): se promedia cada bloque n×n; una rejilla desalineada se rechaza (`BASELINE_GRID_MISMATCH`). 8/8 pruebas sintéticas.
+- **Validación:** `npm run validate` APROBADA sobre `2c2069f` (`validation-results/2026-12-18T19-36-46-374Z`; unitarias+integración 1703,9 s, e2e 675,8 s). Analizador recreado; en la base: 2 productos y 12 teselas.
+- **Comprobado con datos reales** (polígonos ficticios de 0,01°, ~123 ha, ~200 ms): sur de Manabí, pérdida desde 2021 0,39 ha (0 ha sobre bosque 2020); Amazonía, 16,07 ha (7,07 ha sobre bosque 2020). Área por píxeles frente a exacta: diferencia <0,5 %.
+- **Límites:** no es deforestación ni conclusión; `TL_RASTER` sigue PROPOSED y sin operaciones; no hay análisis de parcelas reales (CAD-1027213440 es un punto). Abiertas para F4: definición de bosque, regla de borde por defecto, geometría punto, levantar el índice «un solo SELECTED».
+
 ## SAT-08 F2 — analizador aislado de ráster abierto — DONE_LOCAL (validado sobre 22405a0, 2026-12-18)
 - **Qué cambió:** servicio `raster-analyzer` (`infra/raster-analyzer`; GDAL+NumPy; red interna, sistema de archivos de solo lectura, `cap_drop: ALL`, teselas en volumen `raster-data` de solo lectura; sin salida a red externa comprobada) con `POST /analyze` y `GET /health`; cliente `satellite/raster-client.ts`. Calcula píxeles y hectáreas por año de pérdida dentro del polígono con **reglas explícitas** (borde `center`/`all_touched`/`fraction`, año base, año desde, línea base de bosque declarada), nodata aparte, área por latitud (esfera authálica) contrastada con el área exacta en EPSG:6933, mosaico de teselas; rechaza `..`, rutas absolutas, URL, `/vsicurl/` y enlaces simbólicos. No impone definición de bosque ni concluye.
 - **Validación:** `npm run validate` APROBADA sobre `22405a0` (`validation-results/2026-12-18T18-10-00-900Z`; unitarias+integración 1090.7 s, e2e 486 s). Nuevo paso `analizador-raster` (7/7 pruebas con rásteres sintéticos en contenedor sin red) y 3 pruebas del cliente.
