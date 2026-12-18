@@ -1,6 +1,8 @@
 # SAT-07 — Propuesta de criterio de cobertura y extensiones para Whisp (2026-12-18)
 
-**PROPUESTA REVISABLE. NO ADOPTADA. NO SE REGISTRÓ NINGUNA EXTENSIÓN NI CRITERIO** (`satellite_dataset_extents` y `satellite_coverage_criteria` siguen vacías). Pedida por el propietario tras el primer análisis real con la clave de plataforma. No acredita cobertura ni cumplimiento; no cambia `UNKNOWN` ni resultados históricos.
+**Actualización 2026-12-18: el propietario eligió la OPCIÓN A.** Registrado en local (ENSAYO): criterio WHISP 1.0.0 (`EUFO_2020` + `GFC_TC_2020`, `period_from` 2020-12-31) y UNA extensión, `GFC_TC_2020` (Hansen GFC 2000-2024 v1.12, 180W-180E y 60S-80N, 30 m; fuente: <https://storage.googleapis.com/earthenginepartners-hansen/GFC-2024-v1.12/download.html>). **No se registró `EUFO_2020`** (la ficha del JRC GFC2020 v4 dice «global» pero no figura su límite sur ni la resolución) **ni `TMF`** (no figura extensión). Resultado sobre el análisis real de CAD-1027213440: cobertura calculada `NOT_COMPUTABLE` (`EUFO_2020` sin extensión; `GFC_TC_2020` con `PERIOD_NOT_COVERED`: el periodo publicado termina el 2024-12-31 y no alcanza la fecha del análisis). La propiedad `GFC_TC_2020` se asume derivada de Hansen: pendiente de confirmar en la documentación de Whisp. Texto original de la propuesta (histórico):
+
+**PROPUESTA REVISABLE.** Pedida por el propietario tras el primer análisis real con la clave de plataforma. No acredita cobertura ni cumplimiento; no cambia `UNKNOWN` ni resultados históricos.
 
 ## 1. Qué hace falta (mecanismo ya implementado, SAT-07 F4)
 - Una **extensión verificada por dataset** (`POST /platform/satellite/dataset-extents`: polígono GeoJSON, periodo, resolución, fuente oficial https y qué se verificó) y un **criterio** (`POST /platform/satellite/coverage-criteria`: datasets exigidos y fecha `period_from`).

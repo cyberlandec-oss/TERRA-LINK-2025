@@ -1,6 +1,11 @@
 # Estado compartido de desarrollo
 
 
+## Criterio de cobertura de Whisp, opción A — registrado en local (2026-12-18)
+- **Decisión del propietario:** opción A de `decisiones/SAT-07-PROPUESTA-CRITERIO-COBERTURA-2026-12-18.md`. Registrado con la cuenta de plataforma: criterio WHISP 1.0.0 (`EUFO_2020` + `GFC_TC_2020`, desde 2020-12-31) y la extensión `GFC_TC_2020` (Hansen GFC 2000-2024 v1.12, ficha oficial citada; rotulada «ENSAYO LOCAL», pendiente de verificación GIS humana). No se registró `EUFO_2020` (límite sur y resolución no figuran en la ficha del JRC) ni TMF (extensión no figura): no se inventan.
+- **Comprobado:** cobertura calculada del análisis real de CAD-1027213440 = `NOT_COMPUTABLE` (`EUFO_2020` sin extensión; `GFC_TC_2020` con `PERIOD_NOT_COVERED` porque el periodo publicado termina el 2024-12-31). La cobertura declarada sigue `UNKNOWN`; no se fabricó `COVERED`. Sin cambios de código: no se repitió `npm run validate`.
+- **Pendiente:** verificación GIS de `EUFO_2020` (JRC GFC2020 v4: extensión y resolución) y de la correspondencia `GFC_TC_2020`↔Hansen; un periodo que llegue a la fecha del análisis (nueva versión de Hansen o criterio con corte propio).
+
 ## Whisp con clave de plataforma — uso real permanente en local (validado sobre a4139cc, 2026-12-18)
 - **Decisión del propietario (2026-12-18):** una sola clave de Whisp para toda la plataforma, usada por todas las organizaciones para sus análisis; activación permanente en el despliegue local; datos ficticios del DEMO. `SATELLITE_LIVE_CALLS=enabled` en `.env` (ignorado por git).
 - **Qué cambió:** `WHISP_API_KEY` (entorno) llega a API y worker (`docker-compose.yml`); `platformCredential()` en `satellite/runner.ts` la usa cuando la organización solicitante no tiene credencial propia (la propia tiene prioridad). Solo Whisp y solo con llamadas reales activas; ningún otro proveedor la hereda; nunca se devuelve, registra ni audita. Prueba unitaria `platform-credential.spec.ts`.
