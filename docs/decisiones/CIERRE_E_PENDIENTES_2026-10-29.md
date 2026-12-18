@@ -21,7 +21,7 @@ Esta es la única lista de lo que depende de una persona fuera del desarrollo; l
 El soporte sobre productor desde la interfaz móvil **no** figura aquí: queda fuera del alcance exigido.
 
 ## Estados obsoletos corregidos en esta revisión
-- `docs/24` (T15, traspaso entre organizaciones): resuelto por A-03/RF-50 (DONE_LOCAL, `d99f40a`); la salida real sigue bloqueada (D4).
+- `docs/24` (T15, traspaso entre organizaciones): resuelto por A-03/RF-50 (DONE_LOCAL, `d99f40a`); desde 2026-12-18 la salida real opera con D4 (a) y el origen autorizado con D3 (c) (docs/23); D2 sigue pendiente de revisión competente.
 - `docs/18` P0-024: ya no lista recepciones/calidad/lotes/inventario como pendiente móvil (ninguna fuente lo exige).
 - `docs/07`: referencia de productores del pull y, ahora, catálogo de tipos documentales del pull solo para quien puede subir documentos.
 - Panel geográfico del expediente: estado actual calculado con el mecanismo vigente (`4ff7cb2`).
