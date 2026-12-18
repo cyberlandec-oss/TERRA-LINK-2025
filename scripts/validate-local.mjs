@@ -96,7 +96,9 @@ const dirty = await new Promise((r) => {
 });
 
 const steps = [
-  ['servicios', 'docker', ['compose', 'up', '-d', '--build', '--wait', 'postgres', 'redis', 'object-storage', 'scanner', 'plot-import-reader', 'plot-import-gateway']],
+  ['servicios', 'docker', ['compose', 'up', '-d', '--build', '--wait', 'postgres', 'redis', 'object-storage', 'scanner', 'plot-import-reader', 'plot-import-gateway', 'raster-analyzer']],
+  // SAT-08 F2: pruebas del analizador de ráster (rásteres sintéticos) en la imagen ya construida, sin red y con el sistema de archivos de solo lectura.
+  ['analizador-raster', 'docker', ['run', '--rm', '--network', 'none', '--read-only', '--tmpfs', '/tmp:rw,noexec,nosuid,size=128m', '--memory', '512m', '--cpus', '1', 'terra-link-raster-analyzer:local', '/usr/bin/python3', '-m', 'unittest', 'analyzer_test']],
   ['typecheck', 'npm', ['run', 'typecheck']],
   ['lint', 'npm', ['run', 'lint']],
   ['build', 'npm', ['run', 'build']],

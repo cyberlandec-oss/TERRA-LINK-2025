@@ -73,9 +73,10 @@ services:
   api:
     profiles: [app]
     image: terra-link-api:local
-    networks: [default, plot-reader-internal]
+    networks: [default, plot-reader-internal, raster-internal]
     environment:
       PLOT_IMPORT_READER_URL: http://plot-import-reader:8091
+      RASTER_ANALYZER_URL: http://raster-analyzer:8092
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET:?definir en .env}
@@ -227,6 +228,24 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
+  # SAT-08 F2: analizador local de ráster abierto (TL_RASTER). Sin red externa (red interna), sistema de archivos de solo lectura y teselas en un volumen montado de solo lectura. No analiza nada por sí solo.
+  raster-analyzer:
+    build: ./infra/raster-analyzer
+    image: terra-link-raster-analyzer:local
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=128m"]
+    mem_limit: 768m
+    cpus: 1
+    pids_limit: 64
+    networks: [raster-internal]
+    volumes: ["raster-data:/data/rasters:ro"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "/usr/bin/python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8092/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
   # Acceso del proceso de pruebas de Windows al lector aislado. Solo proxy de dos rutas fijas, no ejecuta GDAL.
   plot-import-gateway:
     image: nginx:1.27-alpine
@@ -244,7 +263,10 @@ services:
 networks:
   plot-reader-internal:
     internal: true
+  raster-internal:
+    internal: true
 volumes:
+  raster-data:
   postgres-data:
   object-data:
   scanner-db:
