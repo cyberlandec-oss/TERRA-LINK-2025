@@ -1,6 +1,10 @@
 # Estado compartido de desarrollo
 
 
+## SAT-08 F4 — especificación redactada, pendiente de aprobación (2026-12-18)
+- Documento: `docs/decisiones/SAT-08-F4-ESPECIFICACION-2026-12-18.md`. Alcance **Ecuador continental**. Propone D1 bosque FAO como parámetros declarados con fracción continua (el ráster no verifica 0,5 ha, 5 m ni la exclusión de agroforestería); D2 regla de borde `fraction` con `all_touched` como cota precautoria; D3 punto con `point_buffer` etiquetado (área declarada o tope de 4 ha = 113 m); D4 `role` PRIMARY/CROSS_CHECK con un SELECTED por rol, sin quitar el índice (cinco consultas asumen un único SELECTED); D5 `OUT_OF_SCOPE` fuera del continente; D6 criterio de cobertura propio de `TL_RASTER`.
+- Solo documental: sin código, sin validación nueva. No se implementa F4 hasta que el propietario apruebe D1–D6.
+
 ## SAT-08 F3 — teselas de ráster abierto descargadas y registradas — DONE_LOCAL (validado sobre 2c2069f, 2026-12-18)
 - **Autorización:** descarga de ráster abierto autorizada por el propietario (2026-12-18). Solo de fuentes oficiales; ninguna geometría salió.
 - **Registrado (base real, append-only):** Hansen GFC-2024-v1.12 `lossyear` (30 m, CC BY 4.0; producto `321fb033-14c7-4c85-b9d6-b10e7f91a547`, 6 teselas `00N/10N × 080W/090W/100W`) y JRC GFC2020 V4 `forest2020` (10 m, libre con cita; producto `60e5bf9d-d1bf-4517-9d39-d9a00290ea8f`, 6 teselas `N0/N10 × W80/W90/W100`). Cada tesela con SHA-256, tamaño y envolvente leída del archivo. 12 archivos (1,3 GB) en el volumen `raster-data`, montado de solo lectura en el analizador. Script: `e2e/review/sat08-f3-registrar-teselas.mjs`. Se omitió la tesela de Perú (`10S_080W`).
