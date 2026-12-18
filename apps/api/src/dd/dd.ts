@@ -7,6 +7,7 @@ import { ApiBearerAuth, ApiProperty, ApiTags } from '@nestjs/swagger';
 import { IsIn, IsString, IsUUID, Length } from 'class-validator';
 import { randomUUID } from 'crypto';
 import type { Response } from 'express';
+import { comparisonForRow } from '../satellite/raster-analysis';
 import { sql, type Kysely, type Transaction } from 'kysely';
 import { DB } from '../db/database';
 import type { Database } from '../db/schema';
@@ -207,9 +208,10 @@ export class DdService {
     const rasterCrossCheck = rasterRows.length ? {
       provider_code: 'TL_RASTER', role: 'CROSS_CHECK',
       note: 'Señal para revisión de un análisis propio sobre ráster abierto. No es deforestación ni conclusión de cumplimiento, y no zanja el resultado del proveedor principal: el contraste entre ambos es humano.',
-      analyses: rasterRows.map((r) => ({ analysis_id: r.id, plot_version_id: r.plot_version_id, plot_code: plots.find((p) => p.version_id === r.plot_version_id)?.plot_code ?? null, status: r.status, reason_code: r.reason_code,
+      analyses: await Promise.all(rasterRows.map(async (r) => ({ analysis_id: r.id, plot_version_id: r.plot_version_id, plot_code: plots.find((p) => p.version_id === r.plot_version_id)?.plot_code ?? null, status: r.status, reason_code: r.reason_code,
         geometry_mode: r.geometry_mode, buffer_radius_m: r.buffer_radius_m === null ? null : Number(r.buffer_radius_m), buffer_basis: r.buffer_basis, edge_rule_applied: r.edge_rule_applied, parameters: r.parameters,
-        summary: r.summary, precautionary_upper_bound: r.upper_bound, result_hash: r.result_hash, tiles: r.tiles.map((t) => ({ role: t.role, tile_key: t.tile_key, product_version: t.product_version, file_sha256: t.file_sha256 })) })),
+        summary: r.summary, precautionary_upper_bound: r.upper_bound, result_hash: r.result_hash, tiles: r.tiles.map((t) => ({ role: t.role, tile_key: t.tile_key, product_version: t.product_version, file_sha256: t.file_sha256 })),
+        primary_comparison: await comparisonForRow(db as Kysely<Database>, orgId, { plot_version_id: r.plot_version_id, status: r.status, geometry_mode: r.geometry_mode, parameters: r.parameters, summary: r.summary, upper_bound: r.upper_bound }) }))),
     } : null;
     // D-34.A.1: vínculo previo al despacho. Solo reservas ACTIVAS de la misma organización, con su embarque,
     // ítem, lote y cantidad. Entra en el contenido, así que cambiarlo desactualiza la instantánea.

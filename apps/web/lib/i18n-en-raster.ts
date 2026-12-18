@@ -42,4 +42,17 @@ export const EN_RASTER: Record<string, string> = {
   'Un resultado sin pérdida no prueba ausencia de deforestación ni cumplimiento.': 'A result with no loss does not prove absence of deforestation or compliance.',
   'La geometría analizada es un buffer ESTIMADO alrededor del punto (no la parcela): un resultado sin pérdida significa «sin pérdida detectada alrededor del punto».':
     'The analyzed geometry is an ESTIMATED buffer around the point (not the plot): a result with no loss means "no loss detected around the point".',
+  'Los dos análisis no coinciden: revisión humana': 'The two analyses disagree: human review',
+  'Contraste con el proveedor principal': 'Cross-check against the main provider',
+  'Sin contraste con el proveedor principal': 'No cross-check against the main provider',
+  'El análisis propio no se completó: no hay cifras que contrastar.': 'The own analysis was not completed: there are no figures to compare.',
+  'El análisis propio usó un círculo estimado alrededor del punto y el proveedor principal analiza la geometría que recibió: no son la misma superficie.': 'The own analysis used an estimated circle around the point and the main provider analyzes the geometry it received: they are not the same area.',
+  'No hay un resultado real del proveedor principal para esta versión de la parcela.': 'There is no real result from the main provider for this plot version.',
+  'El proveedor principal no informó pérdida por año para este periodo.': 'The main provider did not report loss by year for this period.',
+  'Ambos análisis detectan pérdida de cobertura arbórea en el periodo (no se comparan magnitudes).': 'Both analyses detect tree cover loss in the period (magnitudes are not compared).',
+  'Ninguno de los dos análisis detecta pérdida en el periodo (no prueba ausencia de deforestación).': 'Neither analysis detects loss in the period (this does not prove absence of deforestation).',
+  'Un análisis detecta pérdida de cobertura arbórea en el periodo y el otro no: requiere revisión humana (puede deberse a la geometría, a la regla de borde del píxel o a la versión del dato).':
+    'One analysis detects tree cover loss in the period and the other does not: it needs human review (it may be due to the geometry, the pixel edge rule or the data version).',
+  'Solo presencia o ausencia de pérdida en el mismo periodo (desde el año de corte hasta 2024): no se comparan magnitudes porque la unidad que devuelve el proveedor principal no está verificada. Es una alerta para revisión humana, no un veredicto.':
+    'Only presence or absence of loss in the same period (from the cut-off year to 2024): magnitudes are not compared because the unit returned by the main provider is not verified. It is an alert for human review, not a verdict.',
 };

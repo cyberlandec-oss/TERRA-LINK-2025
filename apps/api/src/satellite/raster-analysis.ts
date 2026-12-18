@@ -35,6 +35,56 @@ export class RequestRasterAnalysisDto {
 }
 
 type Row = Record<string, unknown>;
+
+/** Último año de pérdida que comparten Hansen v1.12 (registrado en F3) y el análisis del proveedor principal en el periodo comparado. */
+const COMPARISON_LAST_YEAR = 2024;
+
+export interface PrimaryComparison {
+  status: 'CONSISTENT' | 'REVIEW' | 'NOT_COMPARABLE';
+  reason: string;
+  primary_provider: string | null;
+  primary_loss_present: boolean | null;
+  raster_loss_present: boolean | null;
+  basis: string;
+}
+const COMPARISON_BASIS = 'Solo presencia o ausencia de pérdida en el mismo periodo (desde el año de corte hasta 2024): no se comparan magnitudes porque la unidad que devuelve el proveedor principal no está verificada. Es una alerta para revisión humana, no un veredicto.';
+
+/** Función pura. `indicators` son los indicadores del último resultado REAL del proveedor principal para la misma versión (o null si no hay). */
+export function decideComparison(a: { status: string; geometry_mode: string; from_year: number | null; loss_ha_from_year: number | null; upper_bound_ha: number | null }, primary: { provider: string; indicators: Record<string, unknown> } | null): PrimaryComparison {
+  const na = (reason: string, provider: string | null = null): PrimaryComparison => ({ status: 'NOT_COMPARABLE', reason, primary_provider: provider, primary_loss_present: null, raster_loss_present: null, basis: COMPARISON_BASIS });
+  if (a.status !== 'COMPLETED' || a.from_year === null) return na('El análisis propio no se completó: no hay cifras que contrastar.');
+  if (a.geometry_mode === 'POINT_BUFFER') return na('El análisis propio usó un círculo estimado alrededor del punto y el proveedor principal analiza la geometría que recibió: no son la misma superficie.', primary?.provider ?? null);
+  if (!primary) return na('No hay un resultado real del proveedor principal para esta versión de la parcela.');
+  const years: number[] = [];
+  for (let y = a.from_year; y <= COMPARISON_LAST_YEAR; y++) years.push(y);
+  const values = years.map((y) => primary.indicators[`GFC_loss_year_${y}`]).filter((v) => v !== null && v !== undefined).map(Number);
+  if (!values.length || values.some((v) => !Number.isFinite(v))) return na('El proveedor principal no informó pérdida por año para este periodo.', primary.provider);
+  const primaryPresent = values.some((v) => v > 0);
+  const rasterPresent = (a.loss_ha_from_year ?? 0) > 0 || (a.upper_bound_ha ?? 0) > 0;
+  const agree = primaryPresent === rasterPresent;
+  return { status: agree ? 'CONSISTENT' : 'REVIEW', primary_provider: primary.provider, primary_loss_present: primaryPresent, raster_loss_present: rasterPresent, basis: COMPARISON_BASIS,
+    reason: agree
+      ? (primaryPresent ? 'Ambos análisis detectan pérdida de cobertura arbórea en el periodo (no se comparan magnitudes).' : 'Ninguno de los dos análisis detecta pérdida en el periodo (no prueba ausencia de deforestación).')
+      : 'Un análisis detecta pérdida de cobertura arbórea en el periodo y el otro no: requiere revisión humana (puede deberse a la geometría, a la regla de borde del píxel o a la versión del dato).' };
+}
+
+/** Último resultado REAL (no sintético) del proveedor principal para la versión de parcela, solo de la misma organización. */
+export async function primaryResultFor(db: Kysely<Database>, orgId: string, versionId: string): Promise<{ provider: string; indicators: Record<string, unknown> } | null> {
+  const r = (await sql<{ provider_code: string; indicators: Record<string, unknown> | null }>`
+    SELECT r.provider_code, r.indicators FROM satellite_results r JOIN satellite_jobs j ON j.organization_id = r.organization_id AND j.id = r.job_id
+      JOIN satellite_providers p ON p.code = r.provider_code AND p.role = 'PRIMARY'
+     WHERE r.organization_id = ${orgId} AND j.plot_version_id = ${versionId} AND NOT r.is_synthetic
+     ORDER BY r.analysis_date DESC NULLS LAST, r.recorded_at DESC LIMIT 1`.execute(db)).rows[0];
+  return r ? { provider: r.provider_code, indicators: r.indicators ?? {} } : null;
+}
+
+/** Contraste para una fila de análisis propio (la vista y el expediente usan la misma regla). */
+export async function comparisonForRow(db: Kysely<Database>, orgId: string, r: { plot_version_id: string; status: string; geometry_mode: string; parameters: unknown; summary: unknown; upper_bound: unknown }): Promise<PrimaryComparison> {
+  const sum = (r.summary ?? {}) as { from_year?: number; loss_ha_from_year?: number };
+  const ub = (r.upper_bound ?? {}) as { loss_ha_from_year?: number };
+  const primary = r.status === 'COMPLETED' && r.geometry_mode !== 'POINT_BUFFER' ? await primaryResultFor(db, orgId, r.plot_version_id) : null;
+  return decideComparison({ status: r.status, geometry_mode: r.geometry_mode, from_year: typeof sum.from_year === 'number' ? sum.from_year : null, loss_ha_from_year: sum.loss_ha_from_year ?? null, upper_bound_ha: ub.loss_ha_from_year ?? null }, primary);
+}
 const sha = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex');
 
 @Injectable()
@@ -56,7 +106,7 @@ export class RasterAnalysisService {
     const prior = (await sql<Row>`SELECT * FROM satellite_raster_analyses WHERE organization_id = ${orgId} AND operation_id = ${dto.operation_id}`.execute(this.db)).rows[0];
     if (prior) {
       if (prior.plot_id !== plotId) throw conflict('OPERATION_ID_REUSED', 'Ese identificador de operación ya se usó para otra parcela.');
-      return { replayed: true, analysis: this.view(prior, plot.current_version_id) };
+      return { replayed: true, analysis: await this.viewWithComparison(prior, plot.current_version_id, orgId) };
     }
 
     const provider = (await sql<{ selection_status: string; role: string }>`SELECT selection_status, role FROM satellite_providers WHERE code = ${RASTER_PROVIDER_CODE}`.execute(this.db)).rows[0];
@@ -172,7 +222,7 @@ export class RasterAnalysisService {
             ${resultJson}::jsonb, ${a.result === null ? null : sha(a.result)}, ${a.limits}, ${previous?.id ?? null}, ${user.id}, ${operationId}) RETURNING *`.execute(trx)).rows[0];
         await this.audit.record(trx, { organizationId: orgId, actorUserId: user.id, action: 'satellite.raster_analysis', entityType: 'plot', entityId: plotId, requestId, result: 'SUCCESS',
           reason: `${a.status}${a.reason ? ` ${a.reason}` : ''} · ${a.mode} · ${a.applied ?? a.edgeRequested}` });
-        return { replayed: false, analysis: this.view(row, currentVersionId) };
+        return { replayed: false, analysis: await this.viewWithComparison(row, currentVersionId, orgId, trx) };
       });
     } catch (err) {
       if (typeof err === 'object' && err && 'constraint' in err && (err as { constraint?: string }).constraint === 'sat_raster_analysis_one_successor') throw conflict('RASTER_ANALYSIS_CONCURRENT', 'Otro análisis de esta parcela se registró al mismo tiempo; vuelve a consultar.');
@@ -184,7 +234,13 @@ export class RasterAnalysisService {
     const ctx = await this.ctxFor(user, orgId, SATELLITE_READ);
     const plot = await this.plots.load(this.db, ctx, plotId, 'read');
     const rows = (await sql<Row>`SELECT * FROM satellite_raster_analyses WHERE organization_id = ${orgId} AND plot_id = ${plotId} ORDER BY requested_at DESC`.execute(this.db)).rows;
-    return { items: rows.map((r) => this.view(r, plot.current_version_id)), note: 'Señal para revisión de un análisis propio sobre ráster abierto; no es deforestación ni conclusión de cumplimiento.' };
+    return { items: await Promise.all(rows.map((r) => this.viewWithComparison(r, plot.current_version_id, orgId))), note: 'Señal para revisión de un análisis propio sobre ráster abierto; no es deforestación ni conclusión de cumplimiento.' };
+  }
+
+  private async viewWithComparison(r: Row, currentVersionId: string | null, orgId: string, db: Kysely<Database> = this.db) {
+    const result = r.result as { summary?: unknown; precautionary_upper_bound?: unknown } | null;
+    const primary_comparison = await comparisonForRow(db, orgId, { plot_version_id: String(r.plot_version_id), status: String(r.status), geometry_mode: String(r.geometry_mode), parameters: r.parameters, summary: result?.summary, upper_bound: result?.precautionary_upper_bound });
+    return { ...this.view(r, currentVersionId), primary_comparison };
   }
 
   /** Vista del registro: sin geometría. `applies_to_current_version` evita presentar como vigente un análisis de una versión anterior. */

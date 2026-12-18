@@ -19,6 +19,7 @@ interface Analysis {
   edge_rule_applied: string | null; limits: string[]; result_hash: string | null;
   result: { summary: Summary; precautionary_upper_bound: { loss_ha_from_year: number } } | null;
   tiles: Array<{ role: string; tile_key: string; product_version: string; file_sha256: string }>;
+  primary_comparison?: { status: 'CONSISTENT' | 'REVIEW' | 'NOT_COMPARABLE'; reason: string; primary_provider: string | null; basis: string };
 }
 
 const ESTADO: Record<Analysis['status'], { label: string; tone: Tone }> = {
@@ -93,6 +94,12 @@ export function AnalisisRasterPanel({ orgId, plotId, hasVersion }: { orgId: stri
               <dt>{t('Huella del resultado')}</dt><dd><code>{ultimo.result_hash?.slice(0, 12)}…</code></dd>
             </dl>
           )}
+          {ultimo.primary_comparison && ultimo.primary_comparison.status !== 'NOT_COMPARABLE' && (
+            <Alert tone={ultimo.primary_comparison.status === 'REVIEW' ? 'review' : 'info'} title={ultimo.primary_comparison.status === 'REVIEW' ? t('Los dos análisis no coinciden: revisión humana') : t('Contraste con el proveedor principal')}>
+              {t(ultimo.primary_comparison.reason)} <span className="muted">{t(ultimo.primary_comparison.basis)}</span>
+            </Alert>
+          )}
+          {ultimo.primary_comparison?.status === 'NOT_COMPARABLE' && <p className="muted">{t('Sin contraste con el proveedor principal')}: {t(ultimo.primary_comparison.reason)}</p>}
           {ultimo.limits.length > 0 && (
             <>
               <h3>{t('Límites de este resultado')}</h3>

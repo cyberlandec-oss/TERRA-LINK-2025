@@ -183,6 +183,30 @@ describeDb('SAT-08 F4 análisis propio sobre ráster', () => {
     await ask(plotPoly, { from_year: 1999 }).expect(400);
   });
 
+  it('contraste con el proveedor principal: sin resultado real no es comparable; con uno que no ve pérdida es REVIEW; con uno que la ve, CONSISTENT; con buffer de punto, no comparable', async () => {
+    const lista = async (plot: string) => (await http().get(`${org()}/plots/${plot}/raster-analyses`).set(as(ADMIN)).expect(200)).body.items[0];
+    await ask(plotPoly).expect(201);
+    expect((await lista(plotPoly)).primary_comparison).toMatchObject({ status: 'NOT_COMPARABLE', primary_provider: null });
+    const version = await h.db.selectFrom('plot_versions').select(['id', 'geometry_hash', 'geometry_type']).where('plot_id', '=', plotPoly).orderBy('version_number', 'desc').executeTakeFirstOrThrow();
+    const uid = (await h.db.selectFrom('users').select('id').where('email', '=', ADMIN).executeTakeFirstOrThrow()).id;
+    const whisp = async (indicators: Record<string, unknown>, analysisDate: string) => {
+      const job = randomUUID(); const res = randomUUID();
+      await h.db.insertInto('satellite_jobs').values({ id: job, organization_id: orgA, plot_id: plotPoly, plot_version_id: version.id, geometry_hash: version.geometry_hash!, geometry_type: version.geometry_type as 'POLYGON',
+        provider_code: 'WHISP', provider_kind: 'EXTERNAL_HTTP', adapter_contract_version: 'TL_SAT_ADAPTER 0.1.0', operation: 'FOREST_COVER', request_fingerprint: randomUUID().replace(/-/g, '').padEnd(64, '0'),
+        status: 'COMPLETED', outcome: 'RESULT_AVAILABLE', finished_at: new Date(), requested_by: uid, operation_id: randomUUID() } as never).execute();
+      await sql`INSERT INTO satellite_results (id, organization_id, job_id, provider_code, is_synthetic, method, coverage_status, coverage_note, limitations, indicators, analysis_date, raw_object_key, raw_sha256)
+        VALUES (${res}, ${orgA}, ${job}, 'WHISP', false, 'metodo de prueba', 'UNKNOWN', 'nota', 'Resultado de prueba F4.', ${JSON.stringify(indicators)}::jsonb, ${analysisDate}::timestamptz, ${`f4/${res}.json`}, ${'a'.repeat(64)})`.execute(h.db);
+    };
+    await whisp({ GFC_loss_year_2021: 0, GFC_loss_year_2022: 0, GFC_loss_year_2023: 0, GFC_loss_year_2024: 0 }, '2026-06-01T00:00:00Z');
+    expect((await lista(plotPoly)).primary_comparison).toMatchObject({ status: 'REVIEW', primary_provider: 'WHISP', primary_loss_present: false, raster_loss_present: true });
+    // El resultado más reciente del principal manda.
+    await whisp({ GFC_loss_year_2022: 0.6 }, '2026-07-01T00:00:00Z');
+    expect((await lista(plotPoly)).primary_comparison).toMatchObject({ status: 'CONSISTENT', primary_loss_present: true });
+    // Un punto analizado con buffer no es la misma superficie que la que recibió el principal.
+    await ask(plotPt).expect(201);
+    expect((await lista(plotPt)).primary_comparison.status).toBe('NOT_COMPARABLE');
+  });
+
   it('los registros son append-only', async () => {
     await expect(sql`UPDATE satellite_raster_analyses SET status = 'COMPLETED'`.execute(h.db)).rejects.toThrow(/append-only/);
     await expect(sql`DELETE FROM satellite_raster_analyses`.execute(h.db)).rejects.toThrow(/append-only/);
