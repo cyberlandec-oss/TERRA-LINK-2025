@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto';
 import { sql } from 'kysely';
 import { PASSWORD, describeDb, setupHarness } from './helpers';
 import { TRANSFER_DISPATCH_GATE } from '../src/custody/custody-transfers';
+import { LotsService } from '../src/lots/lots';
 
 // Integración A-03 (RF-50) — traspaso de custodia física entre organizaciones, con PostgreSQL real. Datos SINTÉTICOS.
 // La compuerta de salida real BLOQUEA (D4 no adoptada, D-34 sin resolver): las pruebas que necesitan una salida la sustituyen SOLO
@@ -200,6 +201,32 @@ describeDb('A-03 traspaso de custodia entre organizaciones', () => {
     await act(orgA, AAUD, t.id, 'dispatch').expect(403);
     await act(orgB, B, t.id, 'dispatch').expect(403);
     await http().get(`${base(orgB)}/custody-transfers/${t.id}/preflight`).set(as(B)).expect(404);
+  });
+
+  it('D4 (a): con calidad LIBERADA por decisión humana la compuerta REAL deja salir (sin sustituirla); pendiente o rechazada la sigue bloqueando; el origen incompleto no la bloquea', async () => {
+    const lots = h.app.get(LotsService);
+    const l = await lot('60');
+    const t = (await offer(l, '30').expect(201)).body.transfer;
+    await accept(t.id).expect(200);
+    // Calidad rechazada o pendiente: bloquea, con su causa.
+    for (const [estado, texto] of [['REJECTED', /calidad no está liberada/], ['PENDING_EVALUATION', /calidad no está liberada/]] as const) {
+      jest.spyOn(lots, 'quality').mockResolvedValue(new Set([estado]));
+      const pf = (await http().get(`${base(orgA)}/custody-transfers/${t.id}/preflight`).set(as(A)).expect(200)).body;
+      expect(pf.allowed).toBe(false);
+      expect(pf.checks.find((c: { code: string }) => c.code === 'GATE').message).toMatch(texto);
+      expect((await dispatch(t.id).expect(409)).body.error.code).toBe('TRANSFER_DISPATCH_BLOCKED');
+      jest.restoreAllMocks();
+    }
+    expect(await movements(orgA, 'CUSTODY_OUT', t.id)).toBe(0);
+    // Liberada por decisión humana: la compuerta REAL (sin allowGate) permite y la salida mueve el ledger.
+    jest.spyOn(lots, 'quality').mockResolvedValue(new Set(['RELEASED']));
+    const pf = (await http().get(`${base(orgA)}/custody-transfers/${t.id}/preflight`).set(as(A)).expect(200)).body;
+    expect(pf).toMatchObject({ allowed: true, gate_code: 'TRANSFER_DISPATCH_D4A_OK' });
+    await dispatch(t.id).expect(200);
+    jest.restoreAllMocks();
+    expect(await movements(orgA, 'CUSTODY_OUT', t.id)).toBe(1);
+    expect((await view(orgA, A, t.id)).status).toBe('IN_TRANSIT');
+    expect((await reconcile(orgA, A)).consistent).toBe(true);
   });
 
   it('salida y recepción total: tres libros cuadran (emisor + tránsito + receptor), reintentos sin duplicar y linaje entre organizaciones', async () => {

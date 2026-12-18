@@ -20,8 +20,8 @@ import { holderBalances, postMovement } from '../inventory/ledger';
 // movimientos del ledger de la organización que la tiene. El TRÁNSITO no es saldo de nadie: se deriva de los pasos append-only del traspaso.
 //
 // Lo que este módulo NO hace (decisiones sin resolver, no se simulan):
-//  · D4 — la SALIDA real exige la compuerta `TRANSFER_DISPATCH_GATE`, que hoy BLOQUEA (D-34 y diligencia pendientes). No hay bypass en la API
-//    operativa; las pruebas la sustituyen únicamente mediante `jest.spyOn` sobre el proveedor.
+//  · D4 (a) — adoptada (2026-12-17): la SALIDA real exige la compuerta `TRANSFER_DISPATCH_GATE` (`transfer-gate.ts`): calidad liberada por decisión humana y lote de la emisora; sin bypass
+//    en la API operativa; las pruebas la sustituyen solo con `jest.spyOn`. D-34 (embarques) no se hereda: un traspaso no es un embarque.
 //  · D2 — el lote de la receptora nace con origen INCOMPLETO y NO hereda expediente, severidad, conclusión ni aprobación del emisor.
 //  · D3(b) — la receptora recibe una proyección técnica inmutable del origen (con hash), no acceso al inventario ni a los datos del emisor.
 //  · Un traspaso no es compraventa, no es exportación y no equivale a presentar una DDS.
@@ -36,14 +36,6 @@ export interface TransferGateInput { transferId: string; senderOrgId: string; re
 export interface TransferGateResult { allowed: boolean; code: string; message: string }
 export interface TransferDispatchGate { evaluate(input: TransferGateInput): Promise<TransferGateResult> }
 export const TRANSFER_DISPATCH_GATE = Symbol('TRANSFER_DISPATCH_GATE');
-/** Compuerta por defecto: BLOQUEA. D4(a) no está adoptada y D-34 sigue sin resolverse; ninguna salida real pasa hasta decidirlo. */
-@Injectable()
-export class BlockingTransferDispatchGate implements TransferDispatchGate {
-  async evaluate(): Promise<TransferGateResult> {
-    return { allowed: false, code: 'TRANSFER_DISPATCH_GATE_BLOCKED', message: 'La salida real de un traspaso está bloqueada: falta resolver la condición de diligencia debida (D-34 y decisión D4 de A-03). La oferta, la reserva y la aceptación sí son válidas; la salida no se simula.' };
-  }
-}
-
 class PartnershipInviteDto { @ApiProperty() @IsUUID() operation_id!: string }
 class PartnershipConfirmDto {
   @ApiProperty() @IsUUID() operation_id!: string;

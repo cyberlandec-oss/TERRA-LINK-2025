@@ -35,7 +35,8 @@ import { GeoConfigOrgController, GeoConfigPlatformController, GeoConfigService }
 import { MitigationsController, MitigationsService } from './mitigations/mitigations';
 import { DdController, DdService } from './dd/dd';
 import { ShipmentsController, ShipmentsService } from './shipments/shipments';
-import { BlockingTransferDispatchGate, CustodyTransfersController, CustodyTransfersService, TRANSFER_DISPATCH_GATE } from './custody/custody-transfers';
+import { CustodyTransfersController, CustodyTransfersService, TRANSFER_DISPATCH_GATE } from './custody/custody-transfers';
+import { QualityTransferDispatchGate } from './custody/transfer-gate';
 import { SatelliteController, SatelliteService } from './satellite/satellite';
 import { EvidenceAssessmentController, EvidenceAssessmentService } from './satellite/evidence-assessment';
 import { CoverageController, CoverageService } from './satellite/coverage';
@@ -275,7 +276,7 @@ export class AppModule implements NestModule {
         DdService,
         ShipmentsService,
         CustodyTransfersService,
-        { provide: TRANSFER_DISPATCH_GATE, useClass: BlockingTransferDispatchGate },
+        { provide: TRANSFER_DISPATCH_GATE, useClass: QualityTransferDispatchGate },
         SatelliteService,
         EvidenceAssessmentService,
         CoverageService,
