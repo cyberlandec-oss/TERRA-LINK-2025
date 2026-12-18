@@ -1,6 +1,13 @@
 # Estado compartido de desarrollo
 
 
+## Reconocimiento del origen en la receptora — D3 (c) — DONE_LOCAL (validado sobre 33d058a, 2026-12-18)
+- **Qué cambió:** migración 0090 (tablas append-only `custody_origin_consents` y `custody_origin_recognitions`; disparador que solo permite origen COMPLETO en un lote de custodia con consentimiento y reconocimiento vigentes sobre la huella del traspaso y origen COMPLETO en la emisora). API: `POST /organizations/:orgId/custody-transfers/:id/origin-consent` (emisora: GRANT/REVOKE) y `/origin-recognition` (receptora: RECOGNIZE/WITHDRAW), idempotentes, con huella obligatoria. Revocar el consentimiento retira el reconocimiento y devuelve el lote a INCOMPLETO. No hereda expediente, riesgo, conclusión ni calidad; D2 sigue pendiente de revisión competente.
+- **Decisión:** adoptada por instrucción del propietario («Continúa con D3 (c)»); el origen incompleto de la emisora nunca se vuelve completo.
+- **Validación:** `npm run validate` APROBADA sobre `33d058a` (`validation-results/2026-12-18T03-03-41-214Z`; unitarias+integración 1129.8 s, e2e 472 s). Prueba nueva en `custody-transfers.int-spec`.
+- **Comprobado en despliegue (TRP-2026-00002):** reconocer sin consentimiento → 409 `ORIGIN_NOT_CONSENTED`; consentimiento de la emisora 200; reconocimiento de la receptora 200; LOT-2026-00002 pasó de INCOMPLETE a COMPLETE (registros rotulados «ENSAYO LOCAL»).
+- **Pendiente:** pantalla web del consentimiento/reconocimiento y actualizar `e2e/review/a03-demostracion.mjs` y docs A03/09/22. Un traspaso no es compraventa, exportación ni DDS.
+
 ## Salida real de traspasos entre organizaciones — D4 (a) — DONE_LOCAL (validado sobre a460ffb, 2026-12-18)
 - **Decisión adoptada por el propietario (instrucción «continúa con la salida real entre organizaciones»):** D4 opción (a) de `decisiones/A03-PROPUESTA-D4-SALIDA-Y-ORIGEN-RECEPTORA.md` §3. La compuerta `TRANSFER_DISPATCH_GATE` (`custody/transfer-gate.ts`) exige lote de la emisora, cantidad positiva y calidad **liberada por decisión humana**; reserva y estado «aceptado» los verifica el preflight. No exige DD aprobada, conclusión de riesgo ni origen COMPLETO (el origen incompleto se conserva INCOMPLETE en ambas organizaciones); no hereda D-34. Sin bypass; cada causa se informa.
 - **Validación:** `npm run validate` APROBADA sobre `a460ffb` (`validation-results/2026-12-18T01-54-07-730Z`). Prueba nueva en `custody-transfers.int-spec` (bloquea con calidad rechazada/pendiente; con calidad liberada deja salir sin sustituir la compuerta; el ledger cuadra).
