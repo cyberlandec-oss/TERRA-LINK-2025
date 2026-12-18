@@ -185,6 +185,7 @@ export class SatelliteRunner {
         // La credencial es la de la organización que SOLICITA el servicio (puede no ser la propietaria de la parcela).
         if (row) credential = this.deps.cipher.decrypt(row.secret_ciphertext, `satellite_credentials:${j.requesting_organization_id}:${j.provider_code}`);
       }
+      if (!credential && prov?.kind === 'EXTERNAL_HTTP') credential = platformCredential(j.provider_code);
 
       let outcome: ProviderOutcome;
       try {
@@ -288,6 +289,16 @@ export function registeredProviders(env: NodeJS.ProcessEnv = process.env): Satel
   const list: SatelliteProviderPort[] = [new WhispSatelliteProvider({ liveCalls: liveCallsEnabled(env) }), new GfwSatelliteProvider({ liveCalls: liveCallsEnabled(env) })];
   if (env.SATELLITE_FIXTURE_ENABLED === 'true') list.push(new FixtureSatelliteProvider());
   return list;
+}
+
+/**
+ * Clave de PLATAFORMA (decisión del propietario, 2026-12-18): una sola clave de Whisp en el entorno (`WHISP_API_KEY`) sirve a todas las organizaciones para sus análisis. Una credencial
+ * propia de la organización solicitante tiene prioridad. Solo aplica a Whisp y solo con las llamadas reales activas; nunca se devuelve, se registra ni se audita su valor.
+ */
+export function platformCredential(providerCode: string, env: NodeJS.ProcessEnv = process.env): string | null {
+  if (providerCode !== 'WHISP' || !liveCallsEnabled(env)) return null;
+  const k = (env.WHISP_API_KEY ?? '').trim();
+  return k.length > 0 ? k : null;
 }
 
 /** Interruptor explícito de llamadas reales. Seleccionar un proveedor o tener credencial NO lo activa. */
