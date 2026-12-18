@@ -23,6 +23,7 @@ MAX_BODY = 5 * 1024 * 1024
 MAX_VERTICES = 100000
 MAX_WINDOW_PIXELS = 4_000_000
 MAX_FRACTION_PIXELS = 250_000
+MAX_BASELINE_PIXELS = 36_000_000
 MAX_TILES = 16
 EDGE_RULES = ('center', 'all_touched', 'fraction')
 AUTHALIC_RADIUS_M = 6371007.1809  # radio authálico de WGS84: el área por píxel se calcula por latitud, no con un huso UTM fijo
@@ -124,6 +125,28 @@ def read_layer(refs, env, geom_window):
     return vrt, band, band.ReadAsArray(x0, y0, w, h), band.GetNoDataValue(), (gt, x0, y0, w, h), paths
 
 
+def baseline_fraction(base, ds_l, win):
+    """Fracción (0..1) de cada píxel de la capa de pérdida cubierta por los valores de bosque declarados de la línea base.
+    La línea base puede ser n veces más fina que la capa de pérdida (p. ej. 10 m frente a 30 m): se promedia cada bloque n×n; no se remuestrea con otro método."""
+    ds_b, paths = open_mosaic(base.get('tile_refs'))
+    gt, x0, y0, w, h = win
+    gb = ds_b.GetGeoTransform()
+    require(gb[2] == 0 and gb[4] == 0 and gb[5] < 0, 'RASTER_NOT_NORTH_UP')
+    n = round(gt[1] / gb[1])
+    require(n >= 1 and abs(gt[1] / gb[1] - n) < 1e-6 and abs(gt[5] / gb[5] - n) < 1e-6, 'BASELINE_GRID_MISMATCH')
+    require(abs(((gt[0] - gb[0]) / gb[1]) % n) < 1e-3 or abs(((gt[0] - gb[0]) / gb[1]) % n - n) < 1e-3, 'BASELINE_GRID_MISMATCH')
+    require(abs(((gt[3] - gb[3]) / gb[5]) % n) < 1e-3 or abs(((gt[3] - gb[3]) / gb[5]) % n - n) < 1e-3, 'BASELINE_GRID_MISMATCH')
+    bx0 = round((gt[0] + x0 * gt[1] - gb[0]) / gb[1]); by0 = round((gt[3] + y0 * gt[5] - gb[3]) / gb[5])
+    require(bx0 >= 0 and by0 >= 0 and bx0 + w * n <= ds_b.RasterXSize and by0 + h * n <= ds_b.RasterYSize, 'GEOMETRY_OUTSIDE_TILES')
+    require(w * h * n * n <= MAX_BASELINE_PIXELS, 'WINDOW_TOO_LARGE')
+    band = ds_b.GetRasterBand(1)
+    arr = band.ReadAsArray(bx0, by0, w * n, h * n)
+    mask = np.isin(arr, base['forest_values'])
+    if band.GetNoDataValue() is not None:
+        mask &= arr != band.GetNoDataValue()
+    return mask.reshape(h, n, w, n).mean(axis=(1, 3)), paths, n
+
+
 def analyze(req):
     require(isinstance(req, dict), 'REQUEST_INVALID')
     geom = parse_geometry(req.get('geometry'))
@@ -146,10 +169,9 @@ def analyze(req):
     base = req.get('baseline')
     if base is not None:
         require(isinstance(base, dict) and isinstance(base.get('forest_values'), list) and base['forest_values'] and all(isinstance(v, int) for v in base['forest_values']), 'BASELINE_VALUES_REQUIRED')
-        ds_b, band_b, arr_b, nodata_b, win_b, base_paths = read_layer(base.get('tile_refs'), env, win)
-        require(ds_b.RasterXSize == ds_l.RasterXSize and ds_b.GetGeoTransform() == ds_l.GetGeoTransform(), 'BASELINE_GRID_MISMATCH')
-        forest = np.isin(arr_b, base['forest_values'])
-        baseline_info = {'forest_values': base['forest_values'], 'tiles': [Path(p).name for p in base_paths], 'forest_pixels_in_polygon': float((wt * forest * (arr_b != nodata_b if nodata_b is not None else 1)).sum())}
+        forest, base_paths, base_n = baseline_fraction(base, ds_l, win)
+        baseline_info = {'forest_values': base['forest_values'], 'tiles': [Path(p).name for p in base_paths], 'grid_ratio': base_n,
+                         'forest_pixels_in_polygon': float((wt * forest).sum())}
     polygon_area_ha = float((wt * area).sum())
     out_years = {}
     for code in np.unique(arr_l[valid & (arr_l > 0)]):

@@ -16,11 +16,11 @@ from analyzer import InputError, analyze
 PX = 0.00025
 
 
-def write_tif(name, array, x0=-80.0, y0=0.0, nodata=None):
+def write_tif(name, array, x0=-80.0, y0=0.0, nodata=None, px=PX):
     path = Path(_TMP) / name
     path.parent.mkdir(parents=True, exist_ok=True)
     ds = gdal.GetDriverByName('GTiff').Create(str(path), array.shape[1], array.shape[0], 1, gdal.GDT_Byte)
-    ds.SetGeoTransform((x0, PX, 0, y0, 0, -PX))
+    ds.SetGeoTransform((x0, px, 0, y0, 0, -px))
     srs = osr.SpatialReference(); srs.ImportFromEPSG(4326); ds.SetProjection(srs.ExportToWkt())
     if nodata is not None:
         ds.GetRasterBand(1).SetNoDataValue(nodata)
@@ -102,6 +102,17 @@ class AnalyzerTest(unittest.TestCase):
         self.assertEqual(r['baseline']['forest_values'], [1])
         with self.assertRaisesRegex(InputError, 'BASELINE_VALUES_REQUIRED'):
             analyze(request(box(5, 5, 45, 45), baseline={'tile_refs': ['forest.tif']}))
+
+    def test_finer_baseline_is_averaged_per_loss_pixel_and_misaligned_grid_is_rejected(self):
+        fine = np.zeros((240, 240), dtype=np.uint8); fine[:, 0::3] = 1           # 10 m frente a 30 m: un tercio de cada píxel de pérdida es bosque
+        write_tif('forest_fine.tif', fine, px=PX / 3)
+        r = analyze(request(box(5, 5, 45, 45), baseline={'tile_refs': ['forest_fine.tif'], 'forest_values': [1]}))
+        self.assertEqual(r['baseline']['grid_ratio'], 3)
+        self.assertAlmostEqual(r['loss_by_year']['2021']['pixels_on_baseline_forest'], 100 / 3, places=6)
+        self.assertAlmostEqual(r['loss_by_year']['2021']['ha_on_baseline_forest'] / r['loss_by_year']['2021']['ha'], 1 / 3, places=6)
+        write_tif('forest_odd.tif', np.ones((100, 100), dtype=np.uint8), px=PX * 0.7)
+        with self.assertRaisesRegex(InputError, 'BASELINE_GRID_MISMATCH'):
+            analyze(request(box(5, 5, 45, 45), baseline={'tile_refs': ['forest_odd.tif'], 'forest_values': [1]}))
 
     def test_nodata_is_reported_apart_and_never_counted_as_loss(self):
         r = analyze(request(box(5, 5, 45, 45), loss={'tile_refs': ['loss_nodata.tif'], 'year_base': 2000, 'from_year': 2021}))
