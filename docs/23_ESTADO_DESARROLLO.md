@@ -1,6 +1,13 @@
 # Estado compartido de desarrollo
 
 
+## SAT-08 F1 — vía propia sobre ráster abierto: contrato y esquema — DONE_LOCAL (validado sobre 1de9cc2, 2026-12-18)
+- **Decisión del propietario:** adoptar la vía propia (`decisiones/SAT-08-ANALISIS-RASTER-ABIERTO-LATAM-2026-12-18.md`) como complemento de Whisp y empezar F1. El modo offline del productor no cambia (el análisis corre en el servidor tras sincronizar).
+- **Qué cambió (F1, solo contrato y esquema):** migración aditiva `0091` (proveedor local `LOCAL_RASTER`; `TL_RASTER` registrado `PROPOSED`, sin operaciones, sin hosts; tablas append-only `satellite_raster_products` y `satellite_raster_tiles` con licencia, atribución, periodo, resolución, codificación de valores, envolvente y SHA-256) y API de plataforma `POST/GET platform/satellite/raster-products`, `POST platform/satellite/raster-tiles` (idempotente; corrección = registro nuevo que sustituye). No analiza ni descarga nada todavía.
+- **Validación:** `npm run validate` APROBADA sobre `1de9cc2` (`validation-results/2026-12-18T17-27-36-538Z`; unitarias+integración 1160 s, e2e 487.8 s). Pruebas nuevas en `satellite-raster-registro.int-spec.ts`.
+- **Comprobado en despliegue:** API/worker reconstruidos; migración 0091 aplicada; `TL_RASTER` = `LOCAL_RASTER` / `PROPOSED` / 0 operaciones; Whisp sigue siendo el único `SELECTED`; 0 productos y 0 teselas (nada sembrado).
+- **Pendiente (decisiones de SAT-08 §6 aún abiertas):** definición de bosque 2020, regla de borde de píxel, datasets del primer alcance y geometría punto; descarga de teselas (F3, con autorización); servicio Python aislado (F2); levantar el índice «un solo proveedor SELECTED» para poder seleccionar `TL_RASTER` (F4, decisión del propietario).
+
 ## Criterio de cobertura de Whisp, opción A — registrado en local (2026-12-18)
 - **Decisión del propietario:** opción A de `decisiones/SAT-07-PROPUESTA-CRITERIO-COBERTURA-2026-12-18.md`. Registrado con la cuenta de plataforma: criterio WHISP 1.0.0 (`EUFO_2020` + `GFC_TC_2020`, desde 2020-12-31) y la extensión `GFC_TC_2020` (Hansen GFC 2000-2024 v1.12, ficha oficial citada; rotulada «ENSAYO LOCAL», pendiente de verificación GIS humana). No se registró `EUFO_2020` (límite sur y resolución no figuran en la ficha del JRC) ni TMF (extensión no figura): no se inventan.
 - **Comprobado:** cobertura calculada del análisis real de CAD-1027213440 = `NOT_COMPUTABLE` (`EUFO_2020` sin extensión; `GFC_TC_2020` con `PERIOD_NOT_COVERED` porque el periodo publicado termina el 2024-12-31). La cobertura declarada sigue `UNKNOWN`; no se fabricó `COVERED`. Sin cambios de código: no se repitió `npm run validate`.
