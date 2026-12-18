@@ -1,6 +1,12 @@
 # Estado compartido de desarrollo
 
 
+## SAT-08 F2 — analizador aislado de ráster abierto — DONE_LOCAL (validado sobre 22405a0, 2026-12-18)
+- **Qué cambió:** servicio `raster-analyzer` (`infra/raster-analyzer`; GDAL+NumPy; red interna, sistema de archivos de solo lectura, `cap_drop: ALL`, teselas en volumen `raster-data` de solo lectura; sin salida a red externa comprobada) con `POST /analyze` y `GET /health`; cliente `satellite/raster-client.ts`. Calcula píxeles y hectáreas por año de pérdida dentro del polígono con **reglas explícitas** (borde `center`/`all_touched`/`fraction`, año base, año desde, línea base de bosque declarada), nodata aparte, área por latitud (esfera authálica) contrastada con el área exacta en EPSG:6933, mosaico de teselas; rechaza `..`, rutas absolutas, URL, `/vsicurl/` y enlaces simbólicos. No impone definición de bosque ni concluye.
+- **Validación:** `npm run validate` APROBADA sobre `22405a0` (`validation-results/2026-12-18T18-10-00-900Z`; unitarias+integración 1090.7 s, e2e 486 s). Nuevo paso `analizador-raster` (7/7 pruebas con rásteres sintéticos en contenedor sin red) y 3 pruebas del cliente.
+- **Comprobado en despliegue:** `api → raster-analyzer` responde `/health` y devuelve `422 TILE_NOT_FOUND` sin teselas; el servicio no alcanza la red externa.
+- **Límites:** no descarga ráster ni enlaza el análisis con parcelas (F3 y F4). Decisiones SAT-08 §6 aún abiertas: definición de bosque 2020, regla de borde por defecto, datasets del primer alcance, geometría punto, autorización de descarga y levantar el índice «un solo SELECTED».
+
 ## SAT-08 F1 — vía propia sobre ráster abierto: contrato y esquema — DONE_LOCAL (validado sobre 1de9cc2, 2026-12-18)
 - **Decisión del propietario:** adoptar la vía propia (`decisiones/SAT-08-ANALISIS-RASTER-ABIERTO-LATAM-2026-12-18.md`) como complemento de Whisp y empezar F1. El modo offline del productor no cambia (el análisis corre en el servidor tras sincronizar).
 - **Qué cambió (F1, solo contrato y esquema):** migración aditiva `0091` (proveedor local `LOCAL_RASTER`; `TL_RASTER` registrado `PROPOSED`, sin operaciones, sin hosts; tablas append-only `satellite_raster_products` y `satellite_raster_tiles` con licencia, atribución, periodo, resolución, codificación de valores, envolvente y SHA-256) y API de plataforma `POST/GET platform/satellite/raster-products`, `POST platform/satellite/raster-tiles` (idempotente; corrección = registro nuevo que sustituye). No analiza ni descarga nada todavía.
