@@ -203,4 +203,23 @@ describeDb('AJ-08 análisis satelital → riesgo → expediente', () => {
     const e2 = (await evaluate(lot).expect(201)).body.evaluation;
     expect((await view(e2.id)).factors.find((x: { code: string }) => x.code === 'SATELLITE_COVERAGE_UNKNOWN')).toMatchObject({ result: 'NOT_EVALUABLE' });   // aunque otro proveedor (GFW, COVERED) exista sobre la misma versión; desconocida = no se pudo mirar, nunca un hallazgo
   });
+
+it('SAT-08 F4: el expediente incluye la verificación cruzada TL_RASTER solo si existe; no zanja al proveedor principal ni cambia el hash sin análisis', async () => {
+    const lot = await lotWithOrigin();
+    await evaluate(lot).expect(201);
+    const c = (await http().post(`${base(orgA)}/dd-cases`).set(as(E1)).send({ operation_id: randomUUID(), lot_id: lot, scope_note: 'Expediente verificación cruzada' }).expect(201)).body.case;
+    const capture = async () => (await http().post(`${base(orgA)}/dd-cases/${c.id}/snapshots`).set(as(E1)).send({ operation_id: randomUUID() }).expect(201)).body.snapshot;
+    const sin = await capture();
+    expect(sin.content.profiles.raster_cross_check).toBeUndefined();
+    const user = (await h.db.selectFrom('users').select('id').orderBy('created_at').executeTakeFirstOrThrow()).id;
+    await sql`INSERT INTO satellite_raster_analyses (id, organization_id, plot_id, plot_version_id, geometry_hash, provider_code, status, reason_code, geometry_mode, parameters, requested_by, operation_id)
+      SELECT ${randomUUID()}, ${orgA}, ${plot}, ${versionId}, geometry_hash, 'TL_RASTER', 'NOT_ANALYZABLE', 'GEOMETRY_MISSING', 'NONE', '{"rule_set":"tl-raster-f4/1"}'::jsonb, ${user}, ${randomUUID()}
+      FROM plot_versions WHERE id = ${versionId}`.execute(h.db);
+    const con = await capture();
+    expect(con.content.profiles.raster_cross_check).toMatchObject({ provider_code: 'TL_RASTER', role: 'CROSS_CHECK' });
+    expect(con.content.profiles.raster_cross_check.note).toMatch(/no zanja/);
+    expect(con.content.profiles.raster_cross_check.analyses[0]).toMatchObject({ plot_version_id: versionId, status: 'NOT_ANALYZABLE', reason_code: 'GEOMETRY_MISSING' });
+    expect(con.content_hash).not.toBe(sin.content_hash);
+    expect(con.requirements.find((r: { code: string }) => r.code === 'DEFORESTATION_ANALYSIS').status).not.toBe('MET');   // la verificación cruzada nunca satisface por sí sola el requisito
+  });
 });

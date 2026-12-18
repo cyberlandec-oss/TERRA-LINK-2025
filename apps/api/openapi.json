@@ -13671,6 +13671,86 @@
         ]
       }
     },
+    "/api/v1/organizations/{orgId}/plots/{plotId}/raster-analyses": {
+      "post": {
+        "operationId": "RasterAnalysisController_analyze",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "plotId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestRasterAnalysisDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "satellite"
+        ]
+      },
+      "get": {
+        "operationId": "RasterAnalysisController_list",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "plotId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "satellite"
+        ]
+      }
+    },
     "/api/v1/organizations/{orgId}/eudr-is/credentials": {
       "get": {
         "operationId": "EudrIsController_status",
@@ -18244,6 +18324,39 @@
           "file_sha256",
           "size_bytes",
           "storage_ref"
+        ]
+      },
+      "RequestRasterAnalysisDto": {
+        "type": "object",
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "description": "Identificador de la operación (idempotencia)."
+          },
+          "plot_version_id": {
+            "type": "string",
+            "description": "Versión de parcela; por omisión, la vigente."
+          },
+          "from_year": {
+            "type": "number",
+            "description": "Primer año de pérdida que se cuenta (por omisión 2021: posterior al corte del 31/12/2020)."
+          },
+          "edge_rule": {
+            "type": "string",
+            "enum": [
+              "fraction",
+              "center",
+              "all_touched"
+            ],
+            "description": "Regla de borde del píxel. Por omisión `fraction` (ponderación por área exacta)."
+          },
+          "forest_fraction_min": {
+            "type": "number",
+            "description": "Umbral explícito de fracción de bosque por píxel de pérdida (0–1) para la cifra «con umbral». Por omisión 0,5."
+          }
+        },
+        "required": [
+          "operation_id"
         ]
       },
       "SetEudrIsCredentialDto": {

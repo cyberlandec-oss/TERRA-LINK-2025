@@ -9,10 +9,10 @@ export interface RasterAnalysisRequest {
   geometry: Record<string, unknown>;
   edge_rule: RasterEdgeRule;
   loss: { tile_refs: string[]; year_base: number; from_year: number };
-  baseline?: { tile_refs: string[]; forest_values: number[] } | null;
+  baseline?: { tile_refs: string[]; forest_values: number[]; /** Umbral explícito de fracción de bosque por píxel de pérdida (0–1) para la cifra «con umbral». */ fraction_min?: number } | null;
 }
 
-export interface RasterYearLoss { pixels: number; ha: number; pixels_on_baseline_forest?: number; ha_on_baseline_forest?: number }
+export interface RasterYearLoss { pixels: number; ha: number; pixels_on_baseline_forest?: number; ha_on_baseline_forest?: number; pixels_on_baseline_forest_min?: number; ha_on_baseline_forest_min?: number }
 export interface RasterAnalysisResult {
   schema: 'tl-raster-analysis/1';
   edge_rule: RasterEdgeRule;
@@ -26,7 +26,8 @@ export interface RasterAnalysisResult {
   loss_from_year: number;
   loss_ha_from_year: number;
   loss_ha_on_baseline_forest_from_year: number | null;
-  baseline: { forest_values: number[]; tiles: string[]; forest_pixels_in_polygon: number } | null;
+  loss_ha_on_baseline_forest_min_from_year: number | null;
+  baseline: { forest_values: number[]; tiles: string[]; grid_ratio: number; forest_pixels_in_polygon: number; fraction_min?: number } | null;
   method: string;
   limits: string[];
 }

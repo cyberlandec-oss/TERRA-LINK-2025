@@ -164,7 +164,7 @@ export class SatelliteService {
   async providers(user: AuthUser, orgId: string) {
     await this.ctxFor(user, orgId, SATELLITE_READ);
     const rows = await this.db.selectFrom('satellite_providers').selectAll().orderBy('selection_status').orderBy('code').execute();
-    const selected = rows.find((r) => r.selection_status === 'SELECTED') ?? null;
+    const selected = rows.find((r) => r.selection_status === 'SELECTED' && r.role === 'PRIMARY') ?? null;
     const development = rows.find((r) => r.selection_status === 'SELECTED_FOR_DEVELOPMENT') ?? null;
     return {
       selection: selected
@@ -176,7 +176,7 @@ export class SatelliteService {
       fixture_enabled: satelliteFixtureEnabled(),
       live_calls_enabled: liveCallsEnabled(),
       providers: rows.map((r) => ({
-        code: r.code, name: r.name, kind: r.kind, selection_status: r.selection_status,
+        code: r.code, name: r.name, kind: r.kind, role: r.role, selection_status: r.selection_status,
         supported_operations: r.supported_operations,
         allowed_hosts: r.allowed_hosts, docs_url: r.docs_url, license: r.license, cost: r.cost_note,
         coverage: r.coverage_note, limits: r.limits_note, data_sent_outside: r.data_sent_note, source: r.source,
@@ -202,7 +202,7 @@ export class SatelliteService {
   }
 
   private async effectiveProvider(db: Db, scope?: { organizationId: string; plotId: string; geometryHash?: string }) {
-    const selected = await db.selectFrom('satellite_providers').selectAll().where('selection_status', '=', 'SELECTED').executeTakeFirst();
+    const selected = await db.selectFrom('satellite_providers').selectAll().where('selection_status', '=', 'SELECTED').where('role', '=', 'PRIMARY').executeTakeFirst();
     if (selected) {
       return liveCallsEnabled()
         ? { provider: selected, blocked: null as string | null }

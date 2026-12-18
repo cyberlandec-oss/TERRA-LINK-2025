@@ -172,6 +172,11 @@ def analyze(req):
         forest, base_paths, base_n = baseline_fraction(base, ds_l, win)
         baseline_info = {'forest_values': base['forest_values'], 'tiles': [Path(p).name for p in base_paths], 'grid_ratio': base_n,
                          'forest_pixels_in_polygon': float((wt * forest).sum())}
+    fmin = None
+    if base is not None and base.get('fraction_min') is not None:
+        fmin = base['fraction_min']
+        require(isinstance(fmin, (int, float)) and not isinstance(fmin, bool) and 0 < fmin <= 1, 'FRACTION_MIN_INVALID')
+        baseline_info['fraction_min'] = float(fmin)
     polygon_area_ha = float((wt * area).sum())
     out_years = {}
     for code in np.unique(arr_l[valid & (arr_l > 0)]):
@@ -181,6 +186,10 @@ def analyze(req):
         if forest is not None:
             entry['ha_on_baseline_forest'] = float((wt * sel * forest * area).sum())
             entry['pixels_on_baseline_forest'] = float((wt * sel * forest).sum())
+            if fmin is not None:
+                over = forest >= fmin
+                entry['pixels_on_baseline_forest_min'] = float((wt * sel * over).sum())
+                entry['ha_on_baseline_forest_min'] = float((wt * sel * over * area).sum())
         out_years[str(year)] = entry
     after = [v for k, v in out_years.items() if int(k) >= from_year]
     return {
@@ -190,6 +199,7 @@ def analyze(req):
         'loss_by_year': out_years,
         'loss_from_year': from_year, 'loss_ha_from_year': float(sum(e['ha'] for e in after)),
         'loss_ha_on_baseline_forest_from_year': float(sum(e['ha_on_baseline_forest'] for e in after)) if forest is not None else None,
+        'loss_ha_on_baseline_forest_min_from_year': float(sum(e['ha_on_baseline_forest_min'] for e in after)) if fmin is not None else None,
         'baseline': baseline_info,
         'method': 'Conteo de píxeles de la capa de pérdida bajo la regla de borde declarada; área por fila de píxeles con esfera authálica. Sin interpretar.',
         'limits': ['No es deforestación ni conclusión: la pérdida de cobertura arbórea incluye cosecha, fuego y agroforestería.',

@@ -5,6 +5,7 @@ import { EN_DOCUMENTOS_EXPORTACION } from './i18n-en-documentos-exportacion';
 import { EN_ACCESO, EN_OBSERVABILIDAD, EN_USUARIOS } from './i18n-en-acceso';
 import { EN_TRASPASOS } from './i18n-en-traspasos';
 import { EN_SAT_AUTORIZACION } from './i18n-en-satelite-autorizacion';
+import { EN_RASTER } from './i18n-en-raster';
 import { EN_SAT_SUFICIENCIA } from './i18n-en-satelite-suficiencia';
 import { EN_PAIS_PRODUCCION } from './i18n-en-pais-produccion';
 import { EN_GEOPANEL } from './i18n-en-geopanel';
@@ -301,6 +302,7 @@ Object.assign(EN, EN_ACCESO); // D-04: acceso de plataforma
 Object.assign(EN, EN_USUARIOS);
 Object.assign(EN, EN_OBSERVABILIDAD); // RNF-13: observabilidad de plataforma
 Object.assign(EN, EN_PAIS_PRODUCCION); // país de producción por parcela
+Object.assign(EN, EN_RASTER); // SAT-08 F4: verificación propia sobre ráster abierto
 Object.assign(EN, EN_SAT_AUTORIZACION); // recorrido Productor → exportadora: autorización de análisis satelital por parcela
 Object.assign(EN, EN_SAT_SUFICIENCIA); // SAT-07: suficiencia de la evidencia satelital
 Object.assign(EN, EN_TRASPASOS); // A-03: traspaso de custodia entre organizaciones

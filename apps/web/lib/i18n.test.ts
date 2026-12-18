@@ -34,6 +34,8 @@ const PANTALLAS = [
   'app/plataforma/catalogo-riesgo/page.tsx',
   'app/plataforma/perfil-juridico/page.tsx',
   'app/plataforma/geolocalizacion/page.tsx', 'app/organizaciones/[id]/geolocalizacion/page.tsx',
+  // SAT-08 F4: verificación propia sobre ráster abierto
+  'lib/raster-analysis.tsx',
   // D-07.6: conclusión humana
   'app/organizaciones/[id]/riesgo/[lotId]/conclusion/page.tsx',
 ];

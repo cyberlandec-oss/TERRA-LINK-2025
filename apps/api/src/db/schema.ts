@@ -833,6 +833,8 @@ export interface SatelliteProvidersTable {
   selection_status: 'PROPOSED' | 'SELECTED_FOR_DEVELOPMENT' | 'SELECTED' | 'TEST_ONLY' | 'RETIRED';
   allowed_hosts: string[]; supported_operations: string[]; docs_url: string; license: string; cost_note: string; coverage_note: string; limits_note: string;
   data_sent_note: string; source: string; selected_by: string | null; decision_reference: string | null; registered_at: Generated<Timestamp>;
+  /** SAT-08 F4: un SELECTED por rol. PRIMARY = análisis principal (Whisp); CROSS_CHECK = verificación local contrastable (TL_RASTER). */
+  role: Generated<'PRIMARY' | 'CROSS_CHECK'>;
 }
 export interface SatelliteJobsTable {
   id: string; organization_id: string; plot_id: string; plot_version_id: string; geometry_hash: string;

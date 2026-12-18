@@ -179,7 +179,7 @@ export class DdService {
     // constante. Es MET solo si hay proveedor seleccionado (D-09) y cada versión de parcela de origen tiene un
     // resultado aplicable, NO sintético, con cobertura COVERED declarada o con una evaluación de suficiencia SUFFICIENT vigente (SAT-07; manda sobre la cobertura declarada). Hoy no hay proveedor: queda null → NOT_EVALUABLE.
     const satelliteProfile = await (async (): Promise<string | null> => {
-      const selected = await db.selectFrom('satellite_providers').select(['code']).where('selection_status', '=', 'SELECTED').executeTakeFirst();
+      const selected = await db.selectFrom('satellite_providers').select(['code']).where('selection_status', '=', 'SELECTED').where('role', '=', 'PRIMARY').executeTakeFirst();
       if (!selected) return null;
       const versionIds = plots.map((p) => p.version_id).filter((v): v is string => !!v);
       if (!versionIds.length || versionIds.length !== plots.length) return null;
@@ -191,11 +191,26 @@ export class DdService {
     })();
     // AJ-08 (H8): qué se RECIBIÓ del proveedor para cada versión de parcela de origen, separado de si basta para el criterio. La clave solo existe si hay proveedor
     // seleccionado o algún resultado: sin ellos el contenido y su hash quedan como antes.
-    const selectedProvider = (await db.selectFrom('satellite_providers').select(['code']).where('selection_status', '=', 'SELECTED').executeTakeFirst())?.code ?? null;
+    const selectedProvider = (await db.selectFrom('satellite_providers').select(['code']).where('selection_status', '=', 'SELECTED').where('role', '=', 'PRIMARY').executeTakeFirst())?.code ?? null;
     const satInputs = await withSufficiency(db as never, orgId, await satelliteInputs(db as never, orgId, plots.map((p) => p.version_id).filter((v): v is string => !!v)));
     const satelliteAnalysis = selectedProvider || satInputs.length
       ? { selected_provider: selectedProvider, analyses: satInputs.map((x) => ({ ...x, plot_code: plots.find((p) => p.version_id === x.plot_version_id)?.plot_code ?? null })) }
       : null;
+    // SAT-08 F4: verificación CRUZADA propia (TL_RASTER) por versión de parcela de origen: el análisis más reciente de cada versión, con parámetros, teselas (SHA-256) y límites. Es una señal para
+    // revisión, NO sustituye ni zanja el resultado del proveedor principal: la comparación entre ambos es humana. La clave solo existe si hay algún análisis (contenido y hash quedan como antes).
+    const rasterVersionIds = plots.map((p) => p.version_id).filter((v): v is string => !!v);
+    const rasterRows = rasterVersionIds.length ? (await sql<{ id: string; plot_version_id: string; status: string; reason_code: string | null; geometry_mode: string; buffer_radius_m: string | null; buffer_basis: string | null;
+      edge_rule_applied: string | null; parameters: unknown; result_hash: string | null; summary: unknown; upper_bound: unknown; tiles: Array<{ role: string; tile_key: string; file_sha256: string; product_version: string }> }>`
+      SELECT DISTINCT ON (plot_version_id) id, plot_version_id, status, reason_code, geometry_mode, buffer_radius_m::text, buffer_basis, edge_rule_applied, parameters, result_hash,
+             result->'summary' AS summary, result->'precautionary_upper_bound' AS upper_bound, tiles
+      FROM satellite_raster_analyses WHERE organization_id = ${orgId} AND plot_version_id = ANY(${rasterVersionIds}::uuid[]) ORDER BY plot_version_id, requested_at DESC`.execute(db)).rows : [];
+    const rasterCrossCheck = rasterRows.length ? {
+      provider_code: 'TL_RASTER', role: 'CROSS_CHECK',
+      note: 'Señal para revisión de un análisis propio sobre ráster abierto. No es deforestación ni conclusión de cumplimiento, y no zanja el resultado del proveedor principal: el contraste entre ambos es humano.',
+      analyses: rasterRows.map((r) => ({ analysis_id: r.id, plot_version_id: r.plot_version_id, plot_code: plots.find((p) => p.version_id === r.plot_version_id)?.plot_code ?? null, status: r.status, reason_code: r.reason_code,
+        geometry_mode: r.geometry_mode, buffer_radius_m: r.buffer_radius_m === null ? null : Number(r.buffer_radius_m), buffer_basis: r.buffer_basis, edge_rule_applied: r.edge_rule_applied, parameters: r.parameters,
+        summary: r.summary, precautionary_upper_bound: r.upper_bound, result_hash: r.result_hash, tiles: r.tiles.map((t) => ({ role: t.role, tile_key: t.tile_key, product_version: t.product_version, file_sha256: t.file_sha256 })) })),
+    } : null;
     // D-34.A.1: vínculo previo al despacho. Solo reservas ACTIVAS de la misma organización, con su embarque,
     // ítem, lote y cantidad. Entra en el contenido, así que cambiarlo desactualiza la instantánea.
     const shipmentLinks = (await sql<{ shipment_id: string; shipment_code: string; shipment_status: string; item_id: string; reservation_id: string; lot_id: string; quantity: string; unit: string; location_id: string }>`
@@ -222,7 +237,7 @@ export class DdService {
       // P1-005: el perfil adoptado **y la cobertura del sujeto**. Las dos cosas, porque el catálogo por sí
       // solo no dice si ESTE lote tiene resueltas sus obligaciones. Hoy el perfil es parcial y sin revisión
       // jurídica, así que LEGAL_PROFILE queda PENDING y READY sigue bloqueado.
-      profiles: { legal_profile: legalProfile, geolocation_profile: geolocationProfile, satellite_provider: satelliteProfile, ...(satelliteAnalysis ? { satellite_analysis: satelliteAnalysis } : {}) },
+      profiles: { legal_profile: legalProfile, geolocation_profile: geolocationProfile, satellite_provider: satelliteProfile, ...(satelliteAnalysis ? { satellite_analysis: satelliteAnalysis } : {}), ...(rasterCrossCheck ? { raster_cross_check: rasterCrossCheck } : {}) },
     };
   }
 

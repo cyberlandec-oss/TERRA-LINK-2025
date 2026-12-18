@@ -1,0 +1,45 @@
+// Traducción de INTERFAZ al inglés de la verificación propia sobre ráster abierto (SAT-08 F4). Español = fuente. No es una traducción jurídica certificada. Se fusiona con `i18n-en.ts`.
+
+export const EN_RASTER: Record<string, string> = {
+  'Verificación propia sobre ráster abierto': 'Own check against open raster data',
+  'Contrasta la parcela con mapas abiertos de pérdida de cobertura arbórea (Hansen) y de bosque 2020 (JRC). Es una señal para revisión: no es una conclusión de deforestación ni de cumplimiento, y no sustituye al análisis del proveedor principal. La geometría no sale de Terra Link.':
+    'Compares the plot with open maps of tree cover loss (Hansen) and forest 2020 (JRC). It is a signal for review: not a conclusion of deforestation or compliance, and it does not replace the main provider\'s analysis. The geometry never leaves Terra Link.',
+  'Analizando…': 'Analyzing…',
+  'Volver a analizar': 'Analyze again',
+  'Analizar con ráster abierto': 'Analyze with open raster data',
+  'Sin análisis propio todavía': 'No own analysis yet',
+  'Cuando se encargue, aquí aparecerán las cifras, los parámetros usados y sus límites.': 'Once requested, the figures, the parameters used and their limits will appear here.',
+  'Analizado': 'Analyzed',
+  'Fuera de alcance': 'Out of scope',
+  'No analizable': 'Not analyzable',
+  'De una versión anterior de la parcela': 'From an earlier version of the plot',
+  'La parcela queda fuera de Ecuador continental, que es el alcance actual de este análisis.': 'The plot lies outside continental Ecuador, which is the current scope of this analysis.',
+  'La versión de la parcela no tiene geometría: solo declara una superficie.': 'This plot version has no geometry: it only declares an area.',
+  'La parcela es un punto pero declara más de 4 ha: se necesita su polígono para analizarla.': 'The plot is a single point but declares more than 4 ha: its polygon is needed to analyze it.',
+  'No hay teselas de ráster registradas para esta ubicación.': 'There are no registered raster tiles for this location.',
+  'La geometría no cabe en las teselas registradas.': 'The geometry does not fit within the registered tiles.',
+  'No se pudo analizar la parcela.': 'The plot could not be analyzed.',
+  'Parcela de un solo punto': 'Single-point plot',
+  'Se analizó un círculo estimado alrededor del punto': 'An estimated circle around the point was analyzed',
+  'según la superficie declarada': 'based on the declared area',
+  'tope de 4 ha porque no hay superficie declarada': '4 ha cap because there is no declared area',
+  'Un resultado sin pérdida significa «sin pérdida detectada alrededor del punto».': 'A result with no loss means "no loss detected around the point".',
+  'Pérdida de cobertura arbórea desde': 'Tree cover loss since',
+  'De ella, sobre bosque 2020 (ponderada por fracción)': 'Of which, on forest 2020 (weighted by fraction)',
+  'Sobre bosque 2020 con fracción mínima': 'On forest 2020 with minimum fraction',
+  'Cota precautoria (toda pérdida que toca la parcela)': 'Precautionary upper bound (any loss touching the plot)',
+  'Regla de borde del píxel': 'Pixel edge rule',
+  'Ponderación por área exacta': 'Exact-area weighting',
+  'Centro del píxel': 'Pixel center',
+  'Cualquier píxel que toca la parcela': 'Any pixel touching the plot',
+  'Huella del resultado': 'Result fingerprint',
+  'Límites de este resultado': 'Limits of this result',
+  'Es una señal para revisión, no una conclusión: la pérdida de cobertura arbórea (cosecha, fuego, poda de sombra) no equivale a deforestación ni a incumplimiento.':
+    'It is a signal for review, not a conclusion: tree cover loss (harvest, fire, shade pruning) is not the same as deforestation or non-compliance.',
+  'La línea base JRC GFC2020 es una aproximación: no verifica 0,5 ha, 5 m ni la exclusión de plantaciones agrícolas; un cacaotal con sombra puede figurar como bosque 2020.':
+    'The JRC GFC2020 baseline is an approximation: it does not verify 0.5 ha, 5 m or the exclusion of agricultural plantations; a shaded cocoa plantation may appear as forest 2020.',
+  'Resolución de 30 m: en parcelas pequeñas la incertidumbre es alta; se reportan píxeles y hectáreas.': '30 m resolution: uncertainty is high on small plots; pixels and hectares are reported.',
+  'Un resultado sin pérdida no prueba ausencia de deforestación ni cumplimiento.': 'A result with no loss does not prove absence of deforestation or compliance.',
+  'La geometría analizada es un buffer ESTIMADO alrededor del punto (no la parcela): un resultado sin pérdida significa «sin pérdida detectada alrededor del punto».':
+    'The analyzed geometry is an ESTIMATED buffer around the point (not the plot): a result with no loss means "no loss detected around the point".',
+};

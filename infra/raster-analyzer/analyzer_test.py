@@ -110,6 +110,15 @@ class AnalyzerTest(unittest.TestCase):
         self.assertEqual(r['baseline']['grid_ratio'], 3)
         self.assertAlmostEqual(r['loss_by_year']['2021']['pixels_on_baseline_forest'], 100 / 3, places=6)
         self.assertAlmostEqual(r['loss_by_year']['2021']['ha_on_baseline_forest'] / r['loss_by_year']['2021']['ha'], 1 / 3, places=6)
+        # Umbral de fracción explícito: cada píxel de pérdida tiene 1/3 de bosque → con mínimo 0,5 no cuenta; con 0,3 sí.
+        r5 = analyze(request(box(5, 5, 45, 45), baseline={'tile_refs': ['forest_fine.tif'], 'forest_values': [1], 'fraction_min': 0.5}))
+        self.assertEqual(r5['loss_by_year']['2021']['pixels_on_baseline_forest_min'], 0)
+        self.assertEqual(r5['loss_ha_on_baseline_forest_min_from_year'], 0)
+        r3 = analyze(request(box(5, 5, 45, 45), baseline={'tile_refs': ['forest_fine.tif'], 'forest_values': [1], 'fraction_min': 0.3}))
+        self.assertEqual(r3['loss_by_year']['2021']['pixels_on_baseline_forest_min'], 100)
+        self.assertEqual(r3['baseline']['fraction_min'], 0.3)
+        with self.assertRaisesRegex(InputError, 'FRACTION_MIN_INVALID'):
+            analyze(request(box(5, 5, 45, 45), baseline={'tile_refs': ['forest_fine.tif'], 'forest_values': [1], 'fraction_min': 0}))
         write_tif('forest_odd.tif', np.ones((100, 100), dtype=np.uint8), px=PX * 0.7)
         with self.assertRaisesRegex(InputError, 'BASELINE_GRID_MISMATCH'):
             analyze(request(box(5, 5, 45, 45), baseline={'tile_refs': ['forest_odd.tif'], 'forest_values': [1]}))
