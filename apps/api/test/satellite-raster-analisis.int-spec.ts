@@ -7,6 +7,8 @@ import { PASSWORD, describeDb, setupHarness } from './helpers';
 // SAT-08 F4 (PostgreSQL/PostGIS reales; el analizador se SUSTITUYE por un servidor local que registra lo que recibe): análisis propio de una versión de parcela contra ráster abierto.
 // Se comprueba lo decidido: regla de borde `fraction` por defecto, buffer ETIQUETADO para puntos, alcance Ecuador continental, rol CROSS_CHECK sin tocar a Whisp, aislamiento por organización,
 // idempotencia, registros append-only que se sustituyen y ninguna geometría en la vista.
+type AnalyzerReq = { edge_rule: string; loss: { from_year: number }; baseline: { fraction_min: number } };
+
 describeDb('SAT-08 F4 análisis propio sobre ráster', () => {
   let h: Awaited<ReturnType<typeof setupHarness>>;
   let orgA = '';
@@ -21,8 +23,8 @@ describeDb('SAT-08 F4 análisis propio sobre ráster', () => {
   const caja = (x0: number, y0: number, x1: number, y1: number) => ({ type: 'Polygon', coordinates: [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]] });
 
   // Analizador de prueba: responde con un resultado fijo y guarda cada petición.
-  let server: Server; let received: Array<Record<string, unknown>> = []; let answer: (req: Record<string, any>) => { status: number; body: unknown };
-  const result = (req: Record<string, any>, over: Record<string, unknown> = {}) => ({ status: 200, body: { schema: 'tl-raster-analysis/1', edge_rule: req.edge_rule, tiles: ['t.tif'], pixel_size_deg: [0.00025, 0.00025], pixels_in_polygon: 1600, pixels_nodata: 0,
+  let server: Server; let received: Array<Record<string, unknown>> = []; let answer: (req: AnalyzerReq) => { status: number; body: unknown };
+  const result = (req: AnalyzerReq, over: Record<string, unknown> = {}) => ({ status: 200, body: { schema: 'tl-raster-analysis/1', edge_rule: req.edge_rule, tiles: ['t.tif'], pixel_size_deg: [0.00025, 0.00025], pixels_in_polygon: 1600, pixels_nodata: 0,
     polygon_area_ha_from_pixels: 123.6, polygon_area_ha_exact: 123.1, loss_by_year: { '2021': { pixels: 10, ha: 0.8, pixels_on_baseline_forest: 4, ha_on_baseline_forest: 0.3, pixels_on_baseline_forest_min: 2, ha_on_baseline_forest_min: 0.15 } },
     loss_from_year: req.loss.from_year, loss_ha_from_year: req.edge_rule === 'all_touched' ? 1.1 : 0.8, loss_ha_on_baseline_forest_from_year: 0.3, loss_ha_on_baseline_forest_min_from_year: 0.15,
     baseline: { forest_values: [1], tiles: ['b.tif'], grid_ratio: 3, forest_pixels_in_polygon: 50, fraction_min: req.baseline.fraction_min }, method: 'm', limits: ['l'], ...over } });
