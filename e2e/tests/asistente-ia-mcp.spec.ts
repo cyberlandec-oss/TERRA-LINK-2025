@@ -12,7 +12,8 @@ import { API_URL, SUPER_EMAIL, WEB_URL } from '../env';
 // al de la cuenta (otra organización: negada; la propia: permitida), y que revocar en la web corta el acceso al instante.
 test.describe.configure({ mode: 'serial' });
 
-const CONECTOR = resolve(__dirname, '..', '..', 'apps', 'mcp', 'dist', 'main.js');
+// E2E_MCP_CONECTOR permite repetir el recorrido con el servidor de la extensión empaquetada (.mcpb) ya descomprimida.
+const CONECTOR = process.env.E2E_MCP_CONECTOR ?? resolve(__dirname, '..', '..', 'apps', 'mcp', 'dist', 'main.js');
 const ADMIN = { email: 'admin-ia@e2e.local', password: randomBytes(12).toString('base64url') };
 const NOMBRE = 'Quispelandia';           // apellido sintético del productor: no debe llegar al asistente
 const DOCUMENTO = '0912345674';          // documento sintético
@@ -56,6 +57,14 @@ test('Mi cuenta: crea un token de solo lectura que se muestra una vez, con la co
   const seccion = page.locator('section', { has: page.getByRole('heading', { name: 'Acceso para asistentes de IA' }) });
   await expect(seccion.getByText('Es de solo lectura')).toBeVisible();
   await expect(seccion.getByText('No tienes tokens de acceso.')).toBeVisible();
+  // Extensión de Claude Desktop: se ofrece SI Y SOLO SI este despliegue la publicó (npm run pack:mcpb -w apps/mcp -- --web).
+  const publicada = await fetch(`${WEB_URL}/descargas/terra-link.mcpb`, { method: 'HEAD' });
+  await expect(seccion.getByTestId('descargar-extension')).toHaveCount(publicada.ok ? 1 : 0);
+  if (publicada.ok) {
+    const archivo = Buffer.from(await (await fetch(`${WEB_URL}/descargas/terra-link.mcpb`)).arrayBuffer());
+    expect(archivo.subarray(0, 2).toString('latin1')).toBe('PK'); // ZIP
+    expect(archivo.includes(Buffer.from('manifest.json'))).toBe(true);
+  }
   const crear = seccion.getByRole('button', { name: 'Crear token de solo lectura' });
   await expect(crear).toBeDisabled(); // sin nombre no se puede crear
   await seccion.getByLabel('Nombre del token').fill('Claude Desktop – E2E');

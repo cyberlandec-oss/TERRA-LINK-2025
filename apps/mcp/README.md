@@ -10,6 +10,39 @@ en lenguaje natural para organizar y visualizar **qué información hay y qué f
   de identidad, contactos ni geometrías exactas (se usan códigos).
 - **Revocable.** Revocar el token en la web corta el acceso al instante.
 
+## Instalación rápida: extensión para Claude Desktop (`.mcpb`)
+
+La forma recomendada, como las extensiones de Figma o Blender: **un archivo que se descarga y se instala con doble clic**.
+Claude Desktop trae su propio Node, así que no hay que instalar nada más ni editar configuraciones.
+
+1. Crea un token en Terra Link › Mi cuenta › Acceso para asistentes de IA.
+2. En esa misma sección, **Descargar extensión (.mcpb)** (o el archivo que publique tu organización).
+3. Doble clic al archivo (o arrástralo a Claude Desktop › Configuración › Extensiones) → **Instalar** → pega el token y
+   revisa la dirección de Terra Link.
+
+**Generar y publicar el archivo** (quien despliega Terra Link):
+
+```bash
+# Direcciones por omisión que verá la persona al instalar (puede cambiarlas); https salvo localhost.
+TERRA_LINK_MCPB_API_URL=https://api.tu-dominio.ec TERRA_LINK_MCPB_WEB_URL=https://app.tu-dominio.ec \
+  npm run pack:mcpb -w apps/mcp -- --web
+```
+
+- Genera `apps/mcp/paquete/terra-link-<versión>.mcpb` y su `.sha256`; con `--web` además los copia a
+  `apps/web/public/descargas/`, y Mi cuenta muestra el botón de descarga (solo si el archivo existe). Ambos destinos
+  están en `.gitignore`: el archivo se regenera en cada despliegue, no se versiona. Para la imagen Docker de la web,
+  genéralo antes de `docker compose ... build web`.
+- Para publicarlo en otra página (p. ej. el sitio institucional), sube el `.mcpb` y su `.sha256` tal cual.
+- El script **comprueba antes de escribir**: manifiesto contra el esquema oficial v0.3 (`mcpb/`, licencia MIT), todas las
+  herramientas de solo lectura, licencias permisivas de lo empaquetado (`THIRD_PARTY_NOTICES.txt`) y el servidor
+  empaquetado arrancado como Claude Desktop contra una API simulada (consulta, token en la cabecera, correo minimizado).
+- **Sin firmar**: Claude Desktop mostrará que el autor no está verificado. Firmarlo exige un certificado de firma de
+  código de la organización (decisión pendiente del propietario).
+- No se usa `@anthropic-ai/mcpb` como dependencia (arrastra paquetes con vulnerabilidades conocidas); el formato se
+  comprobó una vez con esa herramienta fuera del proyecto (`mcpb validate`, `mcpb unpack`).
+
+## Instalación manual (alternativa)
+
 ## 1. Crear el token
 
 En Terra Link: **Mi cuenta › Acceso para asistentes de IA** → nombre y vigencia (7, 30 o 90 días) → **Crear token de

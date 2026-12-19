@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { TerraLinkApi, type Config, type Fetch } from './api-client.js';
 import { registrarHerramientas } from './tools.js';
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 
 const INSTRUCCIONES = [
   'Conector de SOLO LECTURA a Terra Link, plataforma de trazabilidad y debida diligencia del cacao de Ecuador.',

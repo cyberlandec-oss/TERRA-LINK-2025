@@ -1,5 +1,9 @@
 # Estado compartido de desarrollo
 
+## A-11 — extensión de Claude Desktop (`.mcpb`) para distribuir el conector (2026-12-19)
+- `npm run pack:mcpb -w apps/mcp [-- --web]` genera `terra-link-0.2.0.mcpb` (275 KiB) y su SHA-256; Mi cuenta ofrece la descarga si el despliegue la publicó. Comprobado: esquema oficial (`mcpb validate`), servidor empaquetado contra la API real (E2E `asistente-ia-mcp.spec.ts` 4/4) y la tarjeta con y sin archivo publicado; typecheck, lint, build, OpenAPI, mcp 20/20 y web 27/27. `fast-uri` 3.1.8 → 3.1.9 (avisos de seguridad; va dentro del paquete). Suite completa de la API no repetida (solo cambió el lockfile en `fast-uri`; OpenAPI, que lo usa, validado).
+- **Pendiente del propietario:** direcciones públicas por omisión, firma del archivo y página donde publicarlo; `npm run validate` local (A-11 sigue sin DONE_LOCAL).
+
 ## A-11 fase 2 — conector MCP remoto con OAuth 2.1 para Claude.ai y ChatGPT (D-56) — IMPLEMENTADO Y PROBADO; validación local PENDIENTE (2026-12-19)
 - **Pedido del propietario:** «Continúa con la fase 2». Decisiones de diseño D-56 propuestas e implementadas, **desactivadas por defecto** (`OAUTH_ENABLED=false`). `docs/decisiones/A-11-MCP-ASISTENTES-IA.md` § Fase 2.
 - **Implementación** (rama `claude/kind-galileo-jrmmqw`, candidato `34cbeca`): migración aditiva `0095` (4 tablas OAuth, solo huellas); la API como servidor de autorización (metadatos, registro dinámico con orígenes permitidos, PKCE S256, audiencia, rotación con detección de reutilización, revocación); credencial `tlo_` con el **mismo alcance cerrado de solo lectura** que el token personal; web `/autorizar` y «Aplicaciones conectadas»; `apps/mcp` modo HTTP (`npm run start:http -w apps/mcp`).

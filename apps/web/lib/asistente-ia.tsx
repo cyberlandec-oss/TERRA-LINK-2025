@@ -23,6 +23,8 @@ const ESTADO: Record<Token['status'], { tone: Tone; label: string }> = {
 const VIGENCIAS = [7, 30, 90] as const;
 
 export const RUTA_CONECTOR = '/RUTA/AL/PROYECTO/TERRA-LINK-2025/apps/mcp/dist/main.js';
+/** Extensión de Claude Desktop (`.mcpb`) publicada por este despliegue con `npm run pack:mcpb -w apps/mcp -- --web`. */
+export const RUTA_EXTENSION = '/descargas/terra-link.mcpb';
 
 /** Configuración para Claude Desktop / Claude Code: el conector se ejecuta en el equipo de la persona. */
 export function configuracionClaude(token: string, apiUrl: string, webUrl: string): string {
@@ -46,6 +48,11 @@ export function AsistenteIaSection() {
   const [nombre, setNombre] = useState('');
   const [dias, setDias] = useState<number>(30);
   const [creado, setCreado] = useState<Creado | null>(null);
+  // La descarga solo se ofrece si este despliegue publicó la extensión (no se muestra un enlace roto).
+  const [extension, setExtension] = useState(false);
+  useEffect(() => {
+    fetch(RUTA_EXTENSION, { method: 'HEAD' }).then((r) => setExtension(r.ok)).catch(() => setExtension(false));
+  }, []);
 
   const cargar = useCallback(async () => {
     setError(null);
@@ -84,6 +91,21 @@ export function AsistenteIaSection() {
         <p>{t('Lo que consultes sale hacia el proveedor de IA que uses. Por eso los datos llegan minimizados: códigos en lugar de nombres, sin documentos de identidad, contactos ni geometrías exactas. Revoca el token cuando ya no lo uses.')}</p>
       </Alert>
 
+      {extension && (
+        <div className="card" aria-labelledby="cta-ia-extension">
+          <h3 id="cta-ia-extension">{t('Extensión para Claude Desktop')}</h3>
+          <ol>
+            <li>{t('Descarga la extensión y dale doble clic (o arrástrala a Claude Desktop › Configuración › Extensiones).')}</li>
+            <li>{t('Pulsa «Instalar» y pega tu token de acceso cuando Claude Desktop lo pida.')}</li>
+            <li>{t('Pregunta, por ejemplo: «¿Qué nos falta para que este lote esté listo?».')}</li>
+          </ol>
+          <div className="actions">
+            <a className="button" href={RUTA_EXTENSION} download data-testid="descargar-extension">{t('Descargar extensión (.mcpb)')}</a>
+            <a href={`${RUTA_EXTENSION}.sha256`}>{t('Huella SHA-256')}</a>
+          </div>
+        </div>
+      )}
+
       {errorAccion && <ErrorPanel error={errorAccion} />}
 
       {creado && (
@@ -92,6 +114,7 @@ export function AsistenteIaSection() {
           <p>{t('No se volverá a mostrar. Trátalo como una contraseña.')}</p>
           <label htmlFor="cta-ia-token">{t('Token de acceso')}</label>
           <input id="cta-ia-token" data-testid="token-ia" readOnly value={creado.token} onFocus={(e) => e.currentTarget.select()} />
+          {extension && <p>{t('Pega este token cuando la extensión de Claude Desktop lo pida. Si prefieres configurarlo a mano, usa el bloque siguiente.')}</p>}
           <label htmlFor="cta-ia-config">{t('Configuración para Claude Desktop')}</label>
           <textarea id="cta-ia-config" readOnly rows={12} value={configuracionClaude(creado.token, API_URL, webUrl)} onFocus={(e) => e.currentTarget.select()} />
           <p className="field-help">{t('Compila el conector una vez (npm run build -w apps/mcp), sustituye la ruta de ejemplo por la de tu copia del proyecto, pega esto en claude_desktop_config.json y reinicia Claude Desktop.')}</p>

@@ -56,6 +56,17 @@ persona puede ver en la web, y nunca modifica datos.
 - Los datos que la persona decide consultar con su asistente salen de Terra Link hacia el proveedor de IA que ella usa;
   por eso se minimizan y el token es revocable.
 
+## Distribución: extensión de Claude Desktop (`.mcpb`, 2026-12-19)
+
+Pedido del propietario: «empaqueta el conector de Terra Link para subirlo a la página web oficial». El conector local se
+distribuye como **MCP Bundle** (`.mcpb`): descarga, doble clic, Claude Desktop pide el token (campo sensible) y la
+dirección de Terra Link. Un solo archivo con el servidor empaquetado (esbuild), sin `node_modules` ni Node aparte.
+Mi cuenta ofrece la descarga si el despliegue la publicó. Decisiones tomadas: (1) no depender de la herramienta
+`@anthropic-ai/mcpb` (vulnerabilidades en sus dependencias): ZIP y validación propios contra el esquema oficial;
+(2) archivo generado en cada despliegue, no versionado; (3) **sin firma** por ahora. **Pendiente del propietario:**
+direcciones por omisión del archivo público (hoy `localhost`), firma con un certificado de la organización y en qué
+página se publica. Comandos: `apps/mcp/README.md`.
+
 ## Fase 2 — conector remoto con OAuth 2.1 (D-56, 2026-12-19)
 
 Pedido del propietario: «Continúa con la fase 2». Resultado: Claude.ai y ChatGPT (conectores personalizados en la web)

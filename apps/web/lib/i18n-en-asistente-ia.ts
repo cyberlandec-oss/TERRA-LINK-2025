@@ -43,4 +43,12 @@ export const EN_ASISTENTE_IA: Record<string, string> = {
   'Revocada por ti': 'Revoked by you',
   'Desconectada desde la aplicación': 'Disconnected from the application',
   'Revocada por seguridad (credencial reutilizada)': 'Revoked for security (credential reused)',
+  // Extensión .mcpb
+  'Extensión para Claude Desktop': 'Claude Desktop extension',
+  'Descarga la extensión y dale doble clic (o arrástrala a Claude Desktop › Configuración › Extensiones).': 'Download the extension and double-click it (or drag it into Claude Desktop › Settings › Extensions).',
+  'Pulsa «Instalar» y pega tu token de acceso cuando Claude Desktop lo pida.': 'Click “Install” and paste your access token when Claude Desktop asks for it.',
+  'Pregunta, por ejemplo: «¿Qué nos falta para que este lote esté listo?».': 'Ask, for example: “What is missing for this lot to be ready?”.',
+  'Descargar extensión (.mcpb)': 'Download extension (.mcpb)',
+  'Huella SHA-256': 'SHA-256 fingerprint',
+  'Pega este token cuando la extensión de Claude Desktop lo pida. Si prefieres configurarlo a mano, usa el bloque siguiente.': 'Paste this token when the Claude Desktop extension asks for it. If you prefer to configure it by hand, use the block below.',
 };
