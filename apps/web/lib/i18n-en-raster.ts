@@ -55,4 +55,11 @@ export const EN_RASTER: Record<string, string> = {
     'One analysis detects tree cover loss in the period and the other does not: it needs human review (it may be due to the geometry, the pixel edge rule or the data version).',
   'Solo presencia o ausencia de pérdida en el mismo periodo (desde el año de corte hasta 2024): no se comparan magnitudes porque la unidad que devuelve el proveedor principal no está verificada. Es una alerta para revisión humana, no un veredicto.':
     'Only presence or absence of loss in the same period (from the cut-off year to 2024): magnitudes are not compared because the unit returned by the main provider is not verified. It is an alert for human review, not a verdict.',
+  'Cobertura de los datos usados': 'Coverage of the data used',
+  'dato de cambio: debe llegar hasta la fecha del análisis': 'change data: must reach the analysis date',
+  'línea base: basta con que contenga el corte del criterio': 'baseline: it is enough that it contains the criterion cut-off',
+  'cubre': 'covers', 'sin extensión verificada': 'no verified extent', 'la parcela queda fuera de la extensión': 'the plot is outside the extent',
+'sin valores': 'no values', 'sin fecha de análisis': 'no analysis date',
+  'Es un cálculo con extensiones verificadas por la plataforma. «Parcial» significa que el dato no cubre todo el periodo hasta la fecha del análisis: no se afirma lo que no se observó. No equivale a cumplimiento ni a ausencia de deforestación.':
+    'This is a calculation with extents verified by the platform. "Partial" means the data does not cover the whole period up to the analysis date: what was not observed is not asserted. It does not equal compliance or absence of deforestation.',
 };

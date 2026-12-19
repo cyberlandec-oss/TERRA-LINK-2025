@@ -26,6 +26,7 @@ const analysis = (over: Record<string, unknown> = {}) => ({
   status: 'COMPLETED', reason_code: null, geometry_mode: 'POLYGON', buffer_radius_m: null, buffer_basis: null, edge_rule_requested: 'fraction', edge_rule_applied: 'fraction',
   parameters: {}, tiles: [], result_hash: 'abcdef012345'.repeat(5).slice(0, 64), limits: LIMITS, supersedes_id: null, requested_at: '2026-12-18T20:00:00Z',
   result: { summary: { from_year: 2021, loss_ha_from_year: 0.8, loss_ha_on_baseline_forest_from_year: 0.3, loss_ha_on_baseline_forest_min_from_year: 0.15, forest_fraction_min: 0.5, edge_rule_applied: 'fraction' }, precautionary_upper_bound: { loss_ha_from_year: 1.1 } },
+  computed_coverage: { computed_coverage: 'PARTIAL', reason: 'Cobertura parcial: HANSEN_GFC: PERIOD_NOT_COVERED.', criterion_version: '1.0.0', datasets: [{ dataset_key: 'HANSEN_GFC', role: 'CHANGE', check: 'PERIOD_NOT_COVERED' }, { dataset_key: 'JRC_GFC2020', role: 'BASELINE', check: 'OK' }] },
   primary_comparison: { status: 'NOT_COMPARABLE', reason: 'No hay un resultado real del proveedor principal para esta versión de la parcela.', primary_provider: null, basis: 'Solo presencia o ausencia de pérdida en el mismo periodo (desde el año de corte hasta 2024): no se comparan magnitudes porque la unidad que devuelve el proveedor principal no está verificada. Es una alerta para revisión humana, no un veredicto.' },
   ...over,
 });
@@ -71,6 +72,12 @@ test('resultado completo: cifras, regla de borde, huella, alerta de revisión po
   await expect(card).toContainText('Ponderación por área exacta');
   await expect(card).toContainText('Los dos análisis no coinciden: revisión humana');
   await expect(card).toContainText('no se comparan magnitudes');
+  await expect(card).toContainText('Cobertura de los datos usados');
+  await expect(card).toContainText('Parcial');
+  await expect(card).toContainText('criterio 1.0.0');
+  await expect(card).toContainText('HANSEN_GFC: el periodo no alcanza');
+  await expect(card).toContainText('JRC_GFC2020: cubre');
+  await expect(card).toContainText('no se afirma lo que no se observó');
   await expect(card).toContainText('no equivale a deforestación ni a incumplimiento');
   await expect(card).toContainText('un cacaotal con sombra puede figurar como bosque 2020');
   await expect(card.getByRole('button', { name: 'Volver a analizar' })).toBeVisible();
@@ -121,5 +128,7 @@ test('inglés: título, estado y límites traducidos', async ({ browser }) => {
   await expect(card).toContainText('Analyzed');
   await expect(card).toContainText('Tree cover loss since 2021');
   await expect(card).toContainText('a shaded cocoa plantation may appear as forest 2020');
+  await expect(card).toContainText('Coverage of the data used');
+  await expect(card).toContainText('the period is not covered');
   await ctx.close();
 });

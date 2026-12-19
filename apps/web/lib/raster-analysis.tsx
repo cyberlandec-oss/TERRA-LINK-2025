@@ -19,6 +19,7 @@ interface Analysis {
   edge_rule_applied: string | null; limits: string[]; result_hash: string | null;
   result: { summary: Summary; precautionary_upper_bound: { loss_ha_from_year: number } } | null;
   tiles: Array<{ role: string; tile_key: string; product_version: string; file_sha256: string }>;
+  computed_coverage?: { computed_coverage: 'FULL' | 'PARTIAL' | 'NONE' | 'NOT_COMPUTABLE'; reason: string; criterion_version: string | null; datasets: Array<{ dataset_key: string; role: 'CHANGE' | 'BASELINE'; check: string }> };
   primary_comparison?: { status: 'CONSISTENT' | 'REVIEW' | 'NOT_COMPARABLE'; reason: string; primary_provider: string | null; basis: string };
 }
 
@@ -37,6 +38,10 @@ const MOTIVO: Record<string, string> = {
 const REGLA: Record<string, string> = { fraction: 'Ponderación por área exacta', center: 'Centro del píxel', all_touched: 'Cualquier píxel que toca la parcela' };
 
 const ha = (n: number | null | undefined) => (n === null || n === undefined ? '—' : n.toLocaleString('es-EC', { maximumFractionDigits: 2 }));
+
+const COBERTURA: Record<string, string> = { FULL: 'Completa', PARTIAL: 'Parcial', NONE: 'Ausente', NOT_COMPUTABLE: 'No calculable' };
+const ROL_DATASET: Record<string, string> = { CHANGE: 'dato de cambio: debe llegar hasta la fecha del análisis', BASELINE: 'línea base: basta con que contenga el corte del criterio' };
+const CHEQUEO: Record<string, string> = { OK: 'cubre', NO_EXTENT: 'sin extensión verificada', OUTSIDE_EXTENT: 'la parcela queda fuera de la extensión', PERIOD_NOT_COVERED: 'el periodo no alcanza', NOT_REPORTED: 'sin valores', NO_ANALYSIS_DATE: 'sin fecha de análisis' };
 
 export function AnalisisRasterPanel({ orgId, plotId, hasVersion }: { orgId: string; plotId: string; hasVersion: boolean }) {
   const { t, dt } = useI18n();
@@ -93,6 +98,19 @@ export function AnalisisRasterPanel({ orgId, plotId, hasVersion }: { orgId: stri
               <dt>{t('Regla de borde del píxel')}</dt><dd>{t(REGLA[ultimo.result.summary.edge_rule_applied] ?? ultimo.result.summary.edge_rule_applied)}</dd>
               <dt>{t('Huella del resultado')}</dt><dd><code>{ultimo.result_hash?.slice(0, 12)}…</code></dd>
             </dl>
+          )}
+          {ultimo.computed_coverage && (
+            <div>
+              <h3>{t('Cobertura de los datos usados')}</h3>
+              <p>
+                <StatusBadge tone={ultimo.computed_coverage.computed_coverage === 'FULL' ? 'valid' : 'review'}>{t(COBERTURA[ultimo.computed_coverage.computed_coverage])}</StatusBadge>{' '}
+                {ultimo.computed_coverage.criterion_version && <span className="muted">({t('criterio')} {ultimo.computed_coverage.criterion_version})</span>}
+              </p>
+              {ultimo.computed_coverage.datasets.length > 0 && (
+                <ul>{ultimo.computed_coverage.datasets.map((d) => <li key={d.dataset_key}><code>{d.dataset_key}</code>: {t(CHEQUEO[d.check] ?? d.check)} <span className="muted">({t(ROL_DATASET[d.role])})</span></li>)}</ul>
+              )}
+              <p className="muted">{t('Es un cálculo con extensiones verificadas por la plataforma. «Parcial» significa que el dato no cubre todo el periodo hasta la fecha del análisis: no se afirma lo que no se observó. No equivale a cumplimiento ni a ausencia de deforestación.')}</p>
+            </div>
           )}
           {ultimo.primary_comparison && ultimo.primary_comparison.status !== 'NOT_COMPARABLE' && (
             <Alert tone={ultimo.primary_comparison.status === 'REVIEW' ? 'review' : 'info'} title={ultimo.primary_comparison.status === 'REVIEW' ? t('Los dos análisis no coinciden: revisión humana') : t('Contraste con el proveedor principal')}>
