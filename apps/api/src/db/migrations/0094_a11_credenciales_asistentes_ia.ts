@@ -1,4 +1,6 @@
 import { Kysely, sql } from 'kysely';
+// El nombre de la migración aparece en /version y en los avisos operativos públicos: no debe parecer un secreto
+// (las pruebas de RNF-10/RNF-13 prohíben palabras como «token» en esas respuestas).
 
 // A-11 / D-55 (2026-12-19) — tokens personales de acceso para el conector MCP de asistentes de IA (fase 1).
 // Migración ADITIVA: una tabla nueva; no toca datos existentes.
