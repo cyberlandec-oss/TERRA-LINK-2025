@@ -1,6 +1,11 @@
 # Estado compartido de desarrollo
 
 
+## SAT-08 D6 (continuación) — cobertura calculada visible en el panel web — DONE_LOCAL (validado sobre 57e55f5, 2026-12-19)
+- El panel «Verificación propia sobre ráster abierto» muestra **Cobertura de los datos usados**: estado (Completa/Parcial/Ausente/No calculable), versión del criterio, cada dataset con su rol (cambio o línea base) y el resultado de la comprobación, y el límite: «Parcial» = el dato no cubre todo el periodo hasta la fecha del análisis; no equivale a cumplimiento ni a ausencia de deforestación. Traducido al inglés.
+- Prueba e2e del panel ampliada (6 pruebas; presentación con API simulada).
+- `npm run validate` APROBADA sobre `57e55f5` (`validation-results/2026-12-19T01-44-26-915Z`; unitarias+integración 1822,7 s, e2e 668,7 s). Solo se reconstruyó `web`; comprobado que la imagen desplegada contiene el texto nuevo. Comprobación visual con sesión real no realizada.
+
 ## SAT-08 D6 — cobertura calculada del análisis propio (TL_RASTER) con criterio ESTRICTO — DONE_LOCAL (validado sobre 28d2913, 2026-12-19)
 - **Decisión del propietario (2026-12-18):** criterio estricto. Un dataset de **cambio** (Hansen) debe llegar hasta la fecha del análisis; si el dato termina antes, el periodo NO está cubierto. La **línea base** (JRC GFC2020) basta con que su periodo contenga el corte 2020-12-31.
 - **Implementación:** migración aditiva `0093` (`satellite_coverage_criteria.dataset_roles`; `{}` = todo CHANGE, así el criterio de Whisp no cambia); `computeCoverage` aplica el rol; `computeForRasterAnalysis` calcula la cobertura de cada análisis propio con los datasets de los productos que usó; `computed_coverage` en la vista de análisis y en `profiles.raster_cross_check` del expediente. Un análisis no completado es `NOT_COMPUTABLE`.
