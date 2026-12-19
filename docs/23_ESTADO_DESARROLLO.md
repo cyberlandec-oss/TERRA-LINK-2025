@@ -1,6 +1,14 @@
 # Estado compartido de desarrollo
 
 
+## SAT-08 D6 — cobertura calculada del análisis propio (TL_RASTER) con criterio ESTRICTO — DONE_LOCAL (validado sobre 28d2913, 2026-12-19)
+- **Decisión del propietario (2026-12-18):** criterio estricto. Un dataset de **cambio** (Hansen) debe llegar hasta la fecha del análisis; si el dato termina antes, el periodo NO está cubierto. La **línea base** (JRC GFC2020) basta con que su periodo contenga el corte 2020-12-31.
+- **Implementación:** migración aditiva `0093` (`satellite_coverage_criteria.dataset_roles`; `{}` = todo CHANGE, así el criterio de Whisp no cambia); `computeCoverage` aplica el rol; `computeForRasterAnalysis` calcula la cobertura de cada análisis propio con los datasets de los productos que usó; `computed_coverage` en la vista de análisis y en `profiles.raster_cross_check` del expediente. Un análisis no completado es `NOT_COMPUTABLE`.
+- **Registrado en la base real (verificado en los archivos, no inventado):** extensiones de `HANSEN_GFC` (2001-01-01..2024-12-31, 30 m) y `JRC_GFC2020` (2020, 10 m) = envolvente de las 6 teselas (lon -100..-70, lat -10..10) y criterio `TL_RASTER 1.0.0` con JRC como BASELINE y corte 2020-12-31.
+- **Resultado comprobado en despliegue:** CAD-1027213440 → `PARTIAL` (`HANSEN_GFC: PERIOD_NOT_COVERED`, `JRC_GFC2020: OK`). **No hay `COVERED` fabricado**: pasará a `FULL` solo al registrar un dato de cambio posterior que llegue a la fecha del análisis (nueva versión de Hansen con su extensión verificada).
+- **Validación:** `npm run validate` APROBADA sobre `28d2913` (`validation-results/2026-12-19T00-41-04-657Z`; unitarias+integración 1154 s, e2e 491 s). Servicios reconstruidos; migración 0093 aplicada.
+- **Límites:** la cobertura calculada no declara cobertura del proveedor ni conformidad; no se muestra aún en el panel web.
+
 ## SAT-08 F4 (continuación) — alerta de discrepancia con el proveedor principal y prueba e2e del panel — DONE_LOCAL (validado sobre a347257, 2026-12-18)
 - **Push:** los 6 commits de F3 y F4 (`2c2069f`..`034608d`) se subieron a `feat/archivos-prueba-parcelas` a petición del propietario (remoto en `034608d`).
 - **Alerta de discrepancia:** cada análisis propio (vista y expediente, `primary_comparison`) se contrasta con el último resultado REAL del proveedor principal de la misma versión de parcela. **Solo presencia o ausencia** de pérdida 2021–2024 (años `GFC_loss_year_*` de Whisp frente a la pérdida propia y su cota precautoria): `CONSISTENT`, `REVIEW` (uno ve pérdida y el otro no) o `NOT_COMPARABLE`. **No se comparan magnitudes**: la unidad que devuelve Whisp no está verificada en el contrato. No es comparable cuando el análisis propio usó un buffer de punto (Whisp analiza el punto que recibió, no el mismo círculo: en el DEMO su `Area` es 0), cuando no hay resultado real del principal o cuando no informó pérdida por año. Es una alerta para revisión humana, no un veredicto.
