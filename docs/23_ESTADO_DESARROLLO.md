@@ -1,5 +1,11 @@
 # Estado compartido de desarrollo
 
+## A-11 fase 2 — conector MCP remoto con OAuth 2.1 para Claude.ai y ChatGPT (D-56) — IMPLEMENTADO Y PROBADO; validación local PENDIENTE (2026-12-19)
+- **Pedido del propietario:** «Continúa con la fase 2». Decisiones de diseño D-56 propuestas e implementadas, **desactivadas por defecto** (`OAUTH_ENABLED=false`). `docs/decisiones/A-11-MCP-ASISTENTES-IA.md` § Fase 2.
+- **Implementación** (rama `claude/kind-galileo-jrmmqw`, candidato `34cbeca`): migración aditiva `0095` (4 tablas OAuth, solo huellas); la API como servidor de autorización (metadatos, registro dinámico con orígenes permitidos, PKCE S256, audiencia, rotación con detección de reutilización, revocación); credencial `tlo_` con el **mismo alcance cerrado de solo lectura** que el token personal; web `/autorizar` y «Aplicaciones conectadas»; `apps/mcp` modo HTTP (`npm run start:http -w apps/mcp`).
+- **Pruebas en un entorno de nube aislado:** typecheck, lint, build y OpenAPI aprobados; API 1369/1380, web 27/27, mcp 20/20, E2E 206/257 (las 62 fallas: importación de parcelas sin lector GDAL, iguales a la fase 1). Propias: 14 de integración, 5 unitarias, 6 E2E, todas aprobadas. [Evidencia](qa/EVIDENCIA_A11_FASE2_MCP_REMOTO_OAUTH_2026-12-19.md).
+- **Pendiente del propietario:** `npm run validate` local; publicar API/web/conector por HTTPS para usarlo con Claude.ai/ChatGPT; confirmar orígenes de retorno; SSO en `/autorizar`. No es DONE_LOCAL ni acredita uso real con esos proveedores.
+
 
 ## A-11 — conector MCP de solo lectura para asistentes de IA (D-55) — IMPLEMENTADO Y PROBADO; validación local completa PENDIENTE (2026-12-19)
 - **Decisión del propietario (2026-12-19):** D-55, cinco puntos adoptados (local por stdio, token personal, solo lectura, datos minimizados, rama base `feat/archivos-prueba-parcelas`). `docs/decisiones/A-11-MCP-ASISTENTES-IA.md`.
