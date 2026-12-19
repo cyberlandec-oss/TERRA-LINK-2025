@@ -254,3 +254,7 @@ Clasificación de la identidad del productor: documento, teléfono y dirección 
 ## Configuración de reglas de geolocalización (migración 0063; 2026-10-22)
 
 `geo_requirement_configs` (versión, perfil técnico `EUDR_GEO_V1` y su versión, alcance, autor/origen) · `geo_requirement_config_sources` (cita, url https, huella) · `geo_requirement_config_rules` (`kind`: `GEO_TECH_PROFILE`/`PRODUCTION_PERIOD`/`PRODUCTION_COUNTRY`; `status`: `ACTIVE` solo para el primero, `CANDIDATE` con `pending_questions`) · `geo_requirement_config_reviews` (+ `_review_supports`: persona revisora declarada, `recorded_by` = quien registra, `applicable_organizations` = alcance de aplicabilidad declarado, vacío = ninguna) · `geo_requirement_config_adoptions` (por organización). Todo append-only. La revisión es **de esta configuración**, independiente de `legal_profile_reviews`.
+
+## Tokens personales de acceso (migración 0094; A-11 / D-55; 2026-12-19)
+
+`personal_access_tokens`: `user_id` (titular), `name` (1–80), `token_prefix` (visible), `token_hash` (SHA-256 hex del secreto, único; el secreto no se guarda), `scope` (`mcp:read`), `user_token_version` (la `token_version` de la cuenta al crearlo: si cambia, el token deja de valer), `expires_at` (obligatorio, posterior a `created_at`), `last_used_at` (granularidad de 1 min), `revoked_at`/`revoked_by` (ambos o ninguno). Revocar es una marca: no se borran filas.

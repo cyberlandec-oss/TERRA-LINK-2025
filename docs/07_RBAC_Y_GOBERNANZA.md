@@ -295,3 +295,16 @@ Las reglas «rol ⊆ permisos del actor» (invitar y cambiar roles) admiten **un
 puede asignarlo quien tenga `membership:assign`, sin poseer `risk:conclude`. `ORG_ADMIN` asigna ese rol solo dentro de su organización
 y **no puede concluir**; no obtiene capacidad para conceder otros permisos, asignar `SUPER_ADMIN` ni administrar miembros de otra organización.
 Sigue prohibido el cambio de roles a uno mismo. Pruebas: `authz/catalog.spec.ts`, `test/rbac.int-spec.ts`. Evidencia: `qa/EVIDENCIA_D076_CONCLUSION_HUMANA_2026-10-22.md`.
+
+## Tokens personales para asistentes de IA (A-11 / D-55; 2026-12-19)
+
+Un token personal (`tlp_…`, alcance `mcp:read`) **no es un rol ni un permiso nuevo**: actúa como su titular con la misma
+autorización por organización, acción, recurso y alcance, pero **restringido** a peticiones GET de una lista cerrada de
+rutas marcadas en el código (`@TokenScope('mcp:read')`): identidad y permisos propios, organizaciones, Mi trabajo, lotes,
+expedientes DD, simulación, riesgo por lote, embarques y preflight, indicadores, parcelas (sin geometría) y resumen de
+productores. Cualquier otra ruta o método —escrituras, descargas, exportaciones, geometrías, auditoría, plataforma— responde
+403 `TOKEN_SCOPE_NOT_ALLOWED`. No hereda `SUPER_ADMIN`, no tiene sesión identificada (no puede elevarse) y no actúa como sesión
+en rutas públicas. Vence (1–90 días), se revoca por su titular, y deja de valer si la cuenta se desactiva o se invalidan
+sus sesiones. Crear y revocar exige sesión interactiva y queda en la bitácora sin el secreto. Pruebas:
+`test/personal-access-tokens.int-spec.ts` (incluye barrido de toda la superficie HTTP).
+

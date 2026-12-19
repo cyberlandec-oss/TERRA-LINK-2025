@@ -117,9 +117,10 @@ No imprimir ni versionar `.env` (está en `.gitignore`).
 | Web: typecheck / lint / test | `npm run typecheck -w apps/web`, `npm run lint -w apps/web`, `npm test -w apps/web` | — | OK; vitest 3/3 |
 | Web: build | `npm run build -w apps/web` | — | 5 rutas compiladas |
 | Worker del outbox | `npm run worker -w apps/api` | Procesa `event_deliveries`; variables `OUTBOX_POLL_MS`, `OUTBOX_MAX_ATTEMPTS`, `OUTBOX_LEASE_SECONDS` | Arranca y procesa (ver contenedores) |
-| Todo (raíz) | `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` | API + web | OK |
+| Todo (raíz) | `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` | API + web + conector MCP (desde 2026-12-19) | OK |
 | Navegadores E2E (una vez) | `npm run install-browsers -w e2e` | Descarga Chromium (~120 MB) | OK |
 | E2E en navegador | `npm run build -w apps/api && npm run test:e2e` | Crea o recrea `terra_link_e2e`, migra, siembra un SUPER_ADMIN con contraseña aleatoria, levanta API :4100 y web :3100 (compila la web con esa URL) | **14/14** en Chromium (~38 s + build). Fallo intermitente previo (un `reload` sin respuesta en una corrida de 4,2 min): **causa no determinada**; su evidencia se perdió porque Playwright sobrescribe `test-results`. Ahora `validate` conserva trazas si vuelve a ocurrir |
+| Conector MCP (A-11) | `npm run build -w apps/mcp`; luego `npm run mcp` o `node apps/mcp/dist/main.js` con `TERRA_LINK_TOKEN`, `TERRA_LINK_API_URL`, `TERRA_LINK_WEB_URL` | Servidor MCP de solo lectura por stdio para Claude Desktop/Code; configuración en `apps/mcp/README.md`. typecheck/lint/test entran en los comandos raíz y en `validate` | 2026-12-19: 15/15 unitarias; E2E `asistente-ia-mcp.spec.ts` 4/4 |
 | Web: arrancar | `npm run dev:web` (dev) o `npm run start -w apps/web` (tras build), puerto 3000 | API en `NEXT_PUBLIC_API_URL` | Páginas 200; CORS solo `WEB_ORIGIN` |
 
 ## Contenedores de la aplicación (opcional)

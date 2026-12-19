@@ -16,6 +16,7 @@ import { EVENT_STORE, type EventStore } from '../events/events';
 import { KdeService } from '../traceability/kde';
 import { gateDetails, scaled } from '../traceability/kde-validator';
 import { closeLines, holderBalances, postMovement, singleLocationWith } from '../inventory/ledger';
+import { TokenScope } from '../auth/pat';
 
 // P0-016 Lotes y procesos (RF-16, QA-07; UX_UI §15). Reglas D-39 adoptadas para desarrollo local (2026-10-10):
 // origen incompleto separado y conservado; corrección de peso bloqueada con asignaciones/reservas/consumo; secado
@@ -747,8 +748,10 @@ export class LotsController {
   constructor(private readonly service: LotsService) {}
 
   @Get('lot-options') options(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string) { return this.service.options(u, o); }
+  @TokenScope('mcp:read')
   @Get('lots') list(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string) { return this.service.listLots(u, o); }
   @Post('lots') create(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Body() dto: CreateLotDto, @Req() req: AuthedRequest) { return this.service.createLot(u, o, dto, req.requestId); }
+  @TokenScope('mcp:read')
   @Get('lots/:id') detail(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string) { return this.service.lotDetail(u, o, id); }
   @Post('lots/:id/inputs') assign(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: AssignDto, @Req() req: AuthedRequest) { return this.service.assign(u, o, id, dto, req.requestId); }
   @Post('lots/:id/inputs/:inputId/release') @HttpCode(200)

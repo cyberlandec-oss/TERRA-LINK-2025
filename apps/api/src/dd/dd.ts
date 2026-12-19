@@ -22,6 +22,7 @@ import { RiskService } from '../risk/risk';
 import { geoEvaluationPanel } from './geo-panel';
 import { buildPackage, evaluateRequirements, manifestOf, readinessOf, sectionHashes, sha256, summary, DISCLAIMER, type DdContent, type Requirement } from './requirements';
 import { resolucionDe } from './resolucion';
+import { TokenScope } from '../auth/pat';
 
 /** D-34.A.1: el vínculo concreto que una acreditación debe cubrir para despachar ese ítem. */
 export interface DispatchLink { shipment_id: string; item_id: string; reservation_id: string; quantity: string }
@@ -551,8 +552,10 @@ export class DdService {
 export class DdController {
   constructor(private readonly service: DdService) {}
 
+  @TokenScope('mcp:read')
   @Get('dd-cases') list(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string) { return this.service.list(u, o); }
   @Post('dd-cases') create(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Body() dto: CreateCaseDto, @Req() req: AuthedRequest) { return this.service.create(u, o, dto, req.requestId); }
+  @TokenScope('mcp:read')
   @Get('dd-cases/:id') detail(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string) { return this.service.detail(u, o, id); }
   @Post('dd-cases/:id/snapshots') snapshot(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: OperationDto, @Req() req: AuthedRequest) { return this.service.snapshot(u, o, id, dto, req.requestId); }
   @Get('dd-cases/:id/geo-evaluation') geoEvaluation(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string) { return this.service.geoEvaluation(u, o, id); }

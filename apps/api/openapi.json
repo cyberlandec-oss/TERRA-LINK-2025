@@ -1115,6 +1115,80 @@
         ]
       }
     },
+    "/api/v1/me/access-tokens": {
+      "get": {
+        "operationId": "PersonalAccessTokensController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "me"
+        ]
+      },
+      "post": {
+        "operationId": "PersonalAccessTokensController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAccessTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/v1/me/access-tokens/{id}/revoke": {
+      "post": {
+        "operationId": "PersonalAccessTokensController_revoke",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "me"
+        ]
+      }
+    },
     "/api/v1/organizations": {
       "post": {
         "operationId": "OrganizationsController_create",
@@ -14970,6 +15044,25 @@
         "required": [
           "email",
           "password"
+        ]
+      },
+      "CreateAccessTokenDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Nombre para reconocerlo, p. ej. «Claude Desktop – portátil».",
+            "maxLength": 80
+          },
+          "expires_in_days": {
+            "type": "number",
+            "description": "Días de vigencia (1–90). Por omisión 30.",
+            "minimum": 1,
+            "maximum": 90
+          }
+        },
+        "required": [
+          "name"
         ]
       },
       "CreateOrganizationDto": {

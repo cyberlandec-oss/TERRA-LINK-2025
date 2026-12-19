@@ -92,6 +92,8 @@ import { EvidenceController, EvidenceService } from './evidence/evidence';
 import { ClamdScanner, MALWARE_SCANNER, type MalwareScanner } from './storage/scanner';
 import { consumidoresDeProduccion } from './events/consumers';
 import { LOGIN_RATE_LIMITER, LoginRateLimiter, REDIS, RedisAttemptStore } from './auth/login-rate-limit';
+import { TokenScope } from './auth/pat';
+import { PersonalAccessTokensController } from './auth/personal-access-tokens';
 
 @ApiTags('health')
 @Controller('health')
@@ -140,6 +142,7 @@ class MeController {
     private readonly authz: AuthorizationService,
   ) {}
 
+  @TokenScope('mcp:read')
   @Get()
   async me(@CurrentUser() user: AuthUser) {
     const u = await this.db
@@ -152,6 +155,7 @@ class MeController {
 
   // Catálogo efectivo: permisos por organización con membresía activa (cada org por separado; un rol
   // en una organización nunca aparece ni cuenta en otra) y permisos de plataforma.
+  @TokenScope('mcp:read')
   @Get('permissions')
   async permissions(@CurrentUser() user: AuthUser) {
     const memberships = await this.db
@@ -218,7 +222,7 @@ export class AppModule implements NestModule {
       module: AppModule,
       controllers: [PlotFileImportsController,
         HealthController, VersionController, ObservabilityController, OperationsAlertsController, OperationsOrgAlertsController,
-        RiskConclusionController, GeoConfigPlatformController, GeoConfigOrgController, RiskProfileLinkController, LegalProfileReviewController, LegalProfileController, LegalAssessmentsController, AuthController, EmailVerificationController, MeController, OrganizationsController, CatalogController, RbacController,
+        RiskConclusionController, GeoConfigPlatformController, GeoConfigOrgController, RiskProfileLinkController, LegalProfileReviewController, LegalProfileController, LegalAssessmentsController, AuthController, EmailVerificationController, MeController, PersonalAccessTokensController, OrganizationsController, CatalogController, RbacController,
         MembersController, InvitationsController, UsersController, ProducersController, ProducerMatchingController, PlotsController, PlotProductionCountryController, PolygonDraftsController, GeometryImportsController, GisEvaluationController, GeoProfileController, ProductsController, CteController, KdeController, PublicReferencesController, AccessGrantsController, GrantedController, PlatformElevationController, EventHistoryController, DocumentsController, EvidenceController, AuditController, DeliveriesController, LotsController, InventoryController, RiskController, MitigationsController, DdController, SyncController, ImportsController, MyWorkController, OnboardingController, ExchangeController, SimulationController, CostController, HistoryController, EconomicsController, AnalyticsController, ExtractionController, LimitsController, PlatformCostController, SsoController, WebhookController, ShipmentsController, CustodyTransfersController, SatelliteController, EvidenceAssessmentController, CoverageController, RasterRegistryController, RasterAnalysisController, EudrIsController, EudrIsSubmissionsController, ReportsController, EntityReportsController,
       ],
       providers: [

@@ -999,6 +999,22 @@ export interface ImportReferencesTable {
   created_at: Generated<Timestamp>;
 }
 
+/** A-11 / D-55: token personal de acceso (solo la huella del secreto; alcance cerrado y vencimiento obligatorio). */
+export interface PersonalAccessTokensTable {
+  id: string;
+  user_id: string;
+  name: string;
+  token_prefix: string;
+  token_hash: string;
+  scope: 'mcp:read';
+  user_token_version: number;
+  expires_at: Timestamp;
+  created_at: Timestamp;
+  last_used_at: Timestamp | null;
+  revoked_at: Timestamp | null;
+  revoked_by: string | null;
+}
+
 export interface Database {
   evidence_claim_types: EvidenceClaimTypesTable;
   evidence: EvidenceTable;
@@ -1084,6 +1100,7 @@ export interface Database {
   identity_links: IdentityLinksTable;
   sso_flows: SsoFlowsTable;
   revoked_sessions: RevokedSessionsTable;
+  personal_access_tokens: PersonalAccessTokensTable;
   email_verifications: EmailVerificationsTable;
   document_extractions: DocumentExtractionsTable;
   document_extraction_fields: DocumentExtractionFieldsTable;

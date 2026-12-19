@@ -26,6 +26,7 @@ import type { Database } from '../db/schema';
 import { AppError, unauthenticated } from '../common/errors';
 import { AuditService } from '../audit/audit.service';
 import { verifyPassword } from './passwords';
+import { authenticatePat, isPatLike, TOKEN_SCOPE_KEY, type PatScope } from './pat';
 import { LOGIN_RATE_LIMITER, type LoginRateLimiter } from './login-rate-limit';
 
 // Autenticación local (email + contraseña argon2id, JWT de corta vida). El acceso federado OIDC con PKCE vive en
@@ -39,8 +40,11 @@ export interface AuthUser {
    * sesiones a la vez; esto distingue una de otra. `null` solo para un token anterior a su introducción.
    */
   sessionId: string | null;
-  /** Cómo se autenticó ESTA sesión: contraseña local o proveedor federado (OIDC). */
-  method: 'pwd' | 'sso';
+  /** Cómo se autenticó ESTA petición: contraseña local, proveedor federado (OIDC) o token personal (A-11, solo lectura). */
+  method: 'pwd' | 'sso' | 'pat';
+  /** Solo con `method: 'pat'`: token usado y su alcance (las rutas lo exigen con `@TokenScope`). */
+  tokenId?: string;
+  tokenScope?: PatScope;
 }
 
 export type AuthedRequest = Request & { user?: AuthUser; requestId?: string };
@@ -78,6 +82,8 @@ export async function authenticate(
   const header = req.headers.authorization;
   if (!header) return null;
   if (!header.startsWith('Bearer ')) throw unauthenticated();
+  // A-11: token personal de acceso (no es un JWT). Su alcance lo aplica el AuthGuard.
+  if (isPatLike(header.slice(7))) return authenticatePat(header.slice(7), db);
   let sub: string;
   let tv: number;
   let sid: string | null = null;
@@ -122,11 +128,21 @@ export class AuthGuard implements CanActivate {
     const req = ctx.switchToHttp().getRequest<AuthedRequest>();
     if (this.reflector.getAllAndOverride<boolean>(IS_PUBLIC, [ctx.getHandler(), ctx.getClass()])) {
       // Rutas públicas aceptan sesión opcional (p. ej. aceptar invitación con cuenta existente).
-      req.user = (await authenticate(req, this.config, this.db)) ?? undefined;
+      const opcional = await authenticate(req, this.config, this.db);
+      // Un token personal no es una sesión: en una ruta pública (p. ej. aceptar una invitación) no actúa por la cuenta.
+      req.user = opcional && opcional.method !== 'pat' ? opcional : undefined;
       return true;
     }
     const user = await authenticate(req, this.config, this.db);
     if (!user) throw unauthenticated();
+    // A-11 / D-55: un token personal solo alcanza rutas GET marcadas con su alcance (lista cerrada). Lo demás —incluidas
+    // escrituras, descargas, exportaciones y la propia gestión de tokens— queda fuera aunque la cuenta tenga permiso.
+    if (user.method === 'pat') {
+      const scope = this.reflector.getAllAndOverride<PatScope | undefined>(TOKEN_SCOPE_KEY, [ctx.getHandler(), ctx.getClass()]);
+      if (req.method !== 'GET' || !scope || scope !== user.tokenScope) {
+        throw new AppError(403, 'TOKEN_SCOPE_NOT_ALLOWED', 'Este token de acceso es de solo lectura y no alcanza esta operación. Usa la aplicación web de Terra Link.');
+      }
+    }
     req.user = user;
     return true;
   }

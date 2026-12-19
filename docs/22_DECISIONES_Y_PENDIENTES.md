@@ -199,6 +199,15 @@ cobertura y limitaciones a la vista). **No es validación jurídica ni adopción
 cambia ninguna conclusión: `UNDETERMINED`, `RISK_CATALOG_APPROVED` (sigue `NOT_EVALUABLE`), `READY` y el despacho no
 cambian. Sigue pendiente D-07.5/D-07.6 y la revisión regulatoria. Contenido y opciones: `docs/decisiones/D-07-MATRIZ-CATALOGO.md` §5.
 
+### D-55 — Conector MCP para asistentes de IA (A-11) — **ADOPTADA por el propietario (2026-12-19), fase 1**
+
+Cinco decisiones presentadas juntas y adoptadas con la recomendación: (1) primera entrega **local** (Claude Desktop /
+Claude Code por `stdio`); Claude.ai y ChatGPT, que exigen servidor remoto HTTPS, en la fase 2; (2) credencial **token
+personal** con alcance, vencimiento y revocación (OAuth en la fase 2); (3) **solo lectura**; (4) datos personales
+**minimizados por defecto** hacia el proveedor de IA (códigos en lugar de nombres; sin documentos, contactos ni
+geometrías exactas); (5) rama base `feat/archivos-prueba-parcelas`. La IA apoya el análisis: no aprueba, no concluye
+riesgo, no adopta perfiles, no marca `READY` ni despacha. Detalle: `docs/decisiones/A-11-MCP-ASISTENTES-IA.md`.
+
 ### D-54 — Multilenguaje, acceso federado y unidad de coste (P1-015) — **ADOPTADA para desarrollo y demostración local (2026-10-20)**
 
 > **Adoptado el 2026-10-20 por el propietario del producto, para desarrollo y demostración local** (no validado con un

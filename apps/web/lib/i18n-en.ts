@@ -10,6 +10,7 @@ import { EN_SAT_SUFICIENCIA } from './i18n-en-satelite-suficiencia';
 import { EN_PAIS_PRODUCCION } from './i18n-en-pais-produccion';
 import { EN_GEOPANEL } from './i18n-en-geopanel';
 import { EN_VINCULO } from './i18n-en-vinculo';
+import { EN_ASISTENTE_IA } from './i18n-en-asistente-ia';
 import { EN_REVISION } from './i18n-en-revision';
 import { EN_GEOCONFIG } from './i18n-en-geoconfig';
 import { EN_CONCLUSION } from './i18n-en-conclusion';
@@ -308,6 +309,7 @@ Object.assign(EN, EN_SAT_SUFICIENCIA); // SAT-07: suficiencia de la evidencia sa
 Object.assign(EN, EN_TRASPASOS); // A-03: traspaso de custodia entre organizaciones
 Object.assign(EN, EN_GEOPANEL); // I1–I4: evaluación geográfica técnica actual del expediente
 Object.assign(EN, EN_VINCULO); // D-07.5(b) b-1: vinculación del catálogo de riesgo con un perfil jurídico
+Object.assign(EN, EN_ASISTENTE_IA); // A-11 / D-55: acceso para asistentes de IA (MCP)
 Object.assign(EN, EN_REVISION); // P1-005: acto de revisión del perfil jurídico
 Object.assign(EN, EN_GEOCONFIG); // GEOLOCATION_PROFILE: configuración versionada de reglas
 Object.assign(EN, EN_CONCLUSION); // D-07.6: conclusión humana del responsable EUDR

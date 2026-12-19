@@ -2,7 +2,7 @@
   "name": "terra-link",
   "private": true,
   "description": "Terra Link — trazabilidad y debida diligencia de cacao (AG TECH EC)",
-  "workspaces": ["apps/api", "apps/web", "e2e"],
+  "workspaces": ["apps/api", "apps/web", "apps/mcp", "e2e"],
   "engines": { "node": ">=22.9" },
   "scripts": {
     "infra:up": "docker compose up -d --wait",
@@ -10,14 +10,15 @@
     "db:migrate": "npm run migrate --workspace apps/api",
     "dev:api": "npm run dev --workspace apps/api",
     "dev:web": "npm run dev --workspace apps/web",
-    "typecheck": "npm run typecheck -w apps/api -w apps/web",
-    "lint": "npm run lint -w apps/api -w apps/web",
-    "test": "npm run test -w apps/api -w apps/web",
-    "build": "npm run build -w apps/api -w apps/web",
+    "mcp": "npm run start --workspace apps/mcp",
+    "typecheck": "npm run typecheck -w apps/api -w apps/web -w apps/mcp",
+    "lint": "npm run lint -w apps/api -w apps/web -w apps/mcp",
+    "test": "npm run test -w apps/api -w apps/web -w apps/mcp",
+    "build": "npm run build -w apps/api -w apps/web -w apps/mcp",
     "test:e2e": "npm run test -w e2e",
     "validate": "node scripts/validate-local.mjs",
     "carga": "node scripts/carga-piloto.mjs",
     "carga:prueba": "node --test scripts/carga-piloto.test.mjs"
   },
-  "overrides": { "@nestjs/swagger": { "js-yaml": "5.5.0" } }
+  "overrides": { "@nestjs/swagger": { "js-yaml": "5.5.0" }, "@modelcontextprotocol/sdk": { "zod": "^4.6.7" } }
 }

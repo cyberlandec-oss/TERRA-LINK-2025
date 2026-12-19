@@ -17,6 +17,7 @@ import { scaled } from '../traceability/kde-validator';
 import { LotsService } from '../lots/lots';
 import { DdService } from '../dd/dd';
 import { holderBalances, postMovement } from '../inventory/ledger';
+import { TokenScope } from '../auth/pat';
 
 // P0-029 Movimientos y embarque (RF-29, QA-06/12; UX_UI §14 EXPORT_MANAGER). Contrato: docs/decisiones/P0-029-EMBARQUES.md.
 // Embarque = comprador declarado + destino declarado + centro de salida + ítems (lote, KG). Reservar por ítem crea un
@@ -519,13 +520,16 @@ export class ShipmentsController {
   @Get('buyers') buyers(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string) { return this.service.listBuyers(u, o); }
   @Post('buyers') createBuyer(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Body() dto: CreateBuyerDto, @Req() req: AuthedRequest) { return this.service.createBuyer(u, o, dto, req.requestId); }
   @Get('shipments/options') options(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string) { return this.service.options(u, o); }
+  @TokenScope('mcp:read')
   @Get('shipments') list(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string) { return this.service.list(u, o); }
   @Post('shipments') create(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Body() dto: CreateShipmentDto, @Req() req: AuthedRequest) { return this.service.create(u, o, dto, req.requestId); }
+  @TokenScope('mcp:read')
   @Get('shipments/:id') detail(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string) { return this.service.detail(u, o, id); }
   @Post('shipments/:id/items') addItem(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ShipmentAddItemDto, @Req() req: AuthedRequest) { return this.service.addItem(u, o, id, dto, req.requestId); }
   @Post('shipments/:id/items/:itemId/remove') @HttpCode(200) removeItem(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string, @Param('itemId', ParseUUIDPipe) itemId: string, @Body() dto: ShipmentVersionDto, @Req() req: AuthedRequest) { return this.service.removeItem(u, o, id, itemId, dto, req.requestId); }
   @Post('shipments/:id/reserve') reserve(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ShipmentReserveDto, @Req() req: AuthedRequest) { return this.service.reserve(u, o, id, dto, req.requestId); }
   @Post('shipments/:id/reservations/:reservationId/release') @HttpCode(200) release(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string, @Param('reservationId', ParseUUIDPipe) rid: string, @Body() dto: ShipmentReleaseDto, @Req() req: AuthedRequest) { return this.service.release(u, o, id, rid, dto, req.requestId); }
+  @TokenScope('mcp:read')
   @Get('shipments/:id/preflight') preflight(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string) { return this.service.preflight(u, o, id); }
   @Post('shipments/:id/dispatch') @HttpCode(200) dispatch(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ShipmentDispatchDto, @Req() req: AuthedRequest) { return this.service.dispatch(u, o, id, dto, req.requestId); }
   @Post('shipments/:id/cancel') @HttpCode(200) cancel(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ShipmentCancelDto, @Req() req: AuthedRequest) { return this.service.cancel(u, o, id, dto, req.requestId); }

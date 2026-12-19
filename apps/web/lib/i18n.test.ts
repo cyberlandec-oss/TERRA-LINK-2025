@@ -38,6 +38,8 @@ const PANTALLAS = [
   'lib/raster-analysis.tsx',
   // D-07.6: conclusión humana
   'app/organizaciones/[id]/riesgo/[lotId]/conclusion/page.tsx',
+  // A-11 / D-55: acceso para asistentes de IA (MCP)
+  'lib/asistente-ia.tsx',
 ];
 
 describe('internacionalización', () => {

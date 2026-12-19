@@ -15,6 +15,7 @@ import { AuthorizationService, type TenantContext } from '../authz/authorization
 import { CurrentUser, type AuthUser, type AuthedRequest } from '../auth/auth';
 import { EVENT_STORE, type EventStore } from '../events/events';
 import { geometryTypeCode, reasonWithoutCoordinates, structuralIssues, type SupportedGeometry } from './geometry';
+import { TokenScope } from '../auth/pat';
 
 // P0-006 — Parcela (RF-06).
 // Alcance: plot:read ve todas; plot:read_assigned solo parcelas de productores asignados a la membresía
@@ -839,6 +840,7 @@ export class PlotsController {
     return this.service.create(user, orgId, dto, req.requestId);
   }
 
+  @TokenScope('mcp:read')
   @Get()
   list(@CurrentUser() user: AuthUser, @Param('orgId', ParseUUIDPipe) orgId: string, @Query() q: ListQuery) {
     return this.service.list(user, orgId, q);

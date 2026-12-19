@@ -15,6 +15,7 @@ import type { Permission } from '../authz/catalog';
 import { CurrentUser, type AuthUser, type AuthedRequest } from '../auth/auth';
 import { EVENT_STORE, type EventStore } from '../events/events';
 import { reconcile } from '../inventory/ledger';
+import { TokenScope } from '../auth/pat';
 
 // P0-020 Riesgo (RF-20, QA-10; docs/13). Evaluación técnica reproducible de un LOTE sobre su grafo de origen:
 // - reglas del catálogo de sistema versionado (NO APROBADO): sin pesos, umbrales, puntuaciones ni severidades;
@@ -595,7 +596,9 @@ export class RiskService {
 export class RiskController {
   constructor(private readonly service: RiskService) {}
 
+  @TokenScope('mcp:read')
   @Get('risk/lots') list(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string) { return this.service.list(u, o); }
+  @TokenScope('mcp:read')
   @Get('risk/lots/:lotId') lot(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('lotId', ParseUUIDPipe) l: string) { return this.service.lotRisk(u, o, l); }
   @Post('risk/lots/:lotId/evaluations') evaluate(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('lotId', ParseUUIDPipe) l: string, @Body() dto: EvaluateDto, @Req() req: AuthedRequest) { return this.service.evaluate(u, o, l, dto, req.requestId); }
   @Get('risk/evaluations/:id') evaluation(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string) { return this.service.evaluation(u, o, id); }

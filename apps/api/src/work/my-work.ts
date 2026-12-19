@@ -7,6 +7,7 @@ import { notFound } from '../common/errors';
 import { AuthorizationService, type TenantContext } from '../authz/authorization.service';
 import type { Permission } from '../authz/catalog';
 import { CurrentUser, type AuthUser } from '../auth/auth';
+import { TokenScope } from '../auth/pat';
 
 // P0-027 + **P1-003** — Mi trabajo (RF-34; docs/14 §My Work; UX_UI §11; QA-11/QA-14).
 //
@@ -361,6 +362,7 @@ export class MyWorkService {
 export class MyWorkController {
   constructor(private readonly service: MyWorkService) {}
 
+  @TokenScope('mcp:read')
   @Get('my-work')
   @ApiOperation({ summary: 'Mi trabajo: cola personal y de supervisión, con filtros reales aplicados en el backend' })
   @ApiQuery({ name: 'queue', required: false, enum: ['MINE', 'SUPERVISION'] })

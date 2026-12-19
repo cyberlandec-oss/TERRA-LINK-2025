@@ -5,8 +5,10 @@ import { ApiError, api } from '../../lib/api';
 import { LanguageSwitcher, useI18n } from '../../lib/i18n';
 import { useWorkspace } from '../../lib/workspace';
 import { Alert, ErrorPanel, Loading, PageHeader, StatusBadge } from '../../lib/ui';
+import { AsistenteIaSection } from '../../lib/asistente-ia';
 
 // Mi cuenta (P1-015 / D-54): idioma de la interfaz y vínculo de la identidad corporativa (OIDC).
+// A-11 / D-55: tokens personales de solo lectura para asistentes de IA (MCP), en `lib/asistente-ia.tsx`.
 //   · El vínculo es por EMISOR + SUJETO, nunca por correo, y se establece desde la propia sesión de la persona.
 //   · Una identidad externa no concede organización, rol ni permisos: eso lo siguen decidiendo las membresías.
 interface Correo { email: string; verified: boolean; verified_at: string | null; method: 'LOCAL_LINK' | 'MAIL_LINK' | null; proves_mailbox_control: boolean; transport: 'local' | 'disabled'; pending_expires_at: string | null; limits: string[] }
@@ -92,6 +94,8 @@ export default function CuentaPage() {
           </>
         )}
       </section>
+
+      <AsistenteIaSection />
 
       <section className="card" aria-labelledby="cta-sso">
         <h2 id="cta-sso">{t('Identidad corporativa (acceso federado)')}</h2>

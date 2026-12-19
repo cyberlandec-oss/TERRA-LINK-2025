@@ -190,3 +190,11 @@ y por parcela `plots[]`: `geometry {version_number, geometry_type}`, `vigencia` 
 - `POST /organizations/{orgId}/access-grants` acepta `include_geometries` (solo `DD_SNAPSHOT` con lectura; apagado por omisión; no editable; el concedente necesita `plot:read_geometry`): 422 `GRANT_GEOMETRIES_ONLY_FOR_SNAPSHOT` / `GRANT_GEOMETRIES_REQUIRE_READ`, 403 `GRANT_BEYOND_GRANTOR`.
 - Destinatario: `GET /granted/{grantId}/geometries` (GeoJSON con tipo, versión y huella fijados en la instantánea, país de cada parcela; sin identidad del productor). Sin `include_geometries`: 403 `GRANT_GEOMETRIES_NOT_INCLUDED`; concesión inexistente, vencida, revocada o de otra cuenta: 404 opaco. Se audita (`grant.geometries_read`). La proyección de la instantánea añade `geometries` y `production` (período por origen y país por estado, con recuentos y sin códigos).
 - `GET|POST /organizations/{orgId}/plots/{plotId}/production-country`: declaración vigente e historial; `POST` con `operation_id`, `expected_declaration_number`, `country` (ISO 3166-1 alfa-2 mayúsculas o `null` = desconocido) y `note`. Alcance de editar la parcela. 409 `VERSION_CONFLICT`, `NO_CHANGE`, `OPERATION_ID_REUSED`; 404 fuera de alcance.
+
+### Tokens personales para asistentes de IA (A-11 / D-55; 2026-12-19)
+
+- `GET /me/access-tokens`: tokens de la propia cuenta (`id`, `name`, `token_prefix`, `scope`, `status` `ACTIVE|EXPIRED|REVOKED`, `expires_at`, `created_at`, `last_used_at`, `revoked_at`). Nunca el secreto ni su huella.
+- `POST /me/access-tokens` `{ name (1–80), expires_in_days? (1–90, por omisión 30) }` → 201 con `token` (`tlp_` + 43 caracteres base64url), **mostrado una sola vez**. 409 `TOKEN_LIMIT_REACHED` (10 activos por cuenta), 409 `TOKEN_NAME_REQUIRED`, 400 validación.
+- `POST /me/access-tokens/{id}/revoke` → 200 idempotente; el de otra cuenta, 404.
+- Gestión solo con sesión interactiva: con un token, 403 `TOKEN_SCOPE_NOT_ALLOWED`.
+- Uso: `Authorization: Bearer tlp_…` alcanza solo GET de rutas marcadas `mcp:read` (lista en `07_RBAC_Y_GOBERNANZA.md`); el resto, 403 `TOKEN_SCOPE_NOT_ALLOWED`. Vencido, revocado, cuenta inactiva o sesiones invalidadas: 401 `UNAUTHENTICATED` uniforme.
