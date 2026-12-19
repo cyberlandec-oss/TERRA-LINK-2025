@@ -1,6 +1,6 @@
 # A-11 — Conector MCP para asistentes de IA (Claude / ChatGPT) · Decisión D-55
 
-Estado: **ADOPTADA por el propietario (2026-12-19)**, fase 1 en implementación. Ampliación posterior a la documentación
+Estado: **ADOPTADA por el propietario (2026-12-19)**. Fase 1 implementada y probada (`f7ee520`); `npm run validate` local pendiente — ver `docs/qa/EVIDENCIA_A11_MCP_ASISTENTES_IA_2026-12-19.md`. Ampliación posterior a la documentación
 original: no sustituye ni amplía requisitos de las fuentes; no es una «IA decisora» (fuera del MVP, `docs/02`).
 
 ## Resultado esperado
@@ -44,7 +44,7 @@ persona puede ver en la web, y nunca modifica datos.
 - Minimización (decisión 4) **antes** de entregar cualquier resultado al modelo: se eliminan claves de identidad
   personal y geometría, y se enmascaran correos y números de documento que aparezcan en texto libre. El contenido de
   documentos nunca se entrega.
-- Herramientas de lectura: organizaciones, mi trabajo, lotes y su ficha, expedientes de DD con su guía de resolución,
+- Herramientas de lectura (14, ver `apps/mcp/README.md`): organizaciones, mi trabajo, lotes y su ficha, expedientes de DD con su guía de resolución,
   simulación de preparación de un lote, riesgo por lote, embarques y su preflight, indicadores, parcelas y resumen de
   productores. Cada respuesta incluye datos estructurados y el enlace a la pantalla donde se resuelve.
 - Un error de la API (401/403/404/409/5xx) se devuelve como error de herramienta con su código, sin detalles internos.

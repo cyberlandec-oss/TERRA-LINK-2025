@@ -1,6 +1,12 @@
 # Estado compartido de desarrollo
 
 
+## A-11 — conector MCP de solo lectura para asistentes de IA (D-55) — IMPLEMENTADO Y PROBADO; validación local completa PENDIENTE (2026-12-19)
+- **Decisión del propietario (2026-12-19):** D-55, cinco puntos adoptados (local por stdio, token personal, solo lectura, datos minimizados, rama base `feat/archivos-prueba-parcelas`). `docs/decisiones/A-11-MCP-ASISTENTES-IA.md`.
+- **Implementación** (rama `claude/kind-galileo-jrmmqw`, candidato `f7ee520`): migración aditiva `0094` (`personal_access_tokens`); tokens `tlp_` de solo lectura limitados a 18 rutas GET (`@TokenScope('mcp:read')`); `apps/mcp` (SDK oficial, stdio, 14 herramientas, 2 prompts, minimización); «Acceso para asistentes de IA» en Mi cuenta.
+- **Pruebas en un entorno de nube aislado:** typecheck, lint, build y OpenAPI aprobados; API 1355/1366, web 27/27, mcp 15/15, E2E 200/251. Las 62 fallas son de importación de parcelas por el lector GDAL no disponible en ese entorno (sin acceso a `deb.debian.org`), ajenas al diff. Pruebas propias de A-11: 9 de integración (incluye barrido de la superficie HTTP), 15 unitarias y 4 E2E, todas aprobadas. [Evidencia](qa/EVIDENCIA_A11_MCP_ASISTENTES_IA_2026-12-19.md).
+- **No es DONE_LOCAL:** falta `npm run validate` aprobada una vez en el equipo local. No acredita producción, uso real con Claude Desktop/Code ni conformidad EUDR. Fase 2 (Claude.ai/ChatGPT con OAuth) y fase 3 (escrituras con confirmación) no incluidas.
+
 ## SAT-08 D6 — cobertura calculada del análisis propio (TL_RASTER) con criterio ESTRICTO — DONE_LOCAL (validado sobre 28d2913, 2026-12-19)
 - **Decisión del propietario (2026-12-18):** criterio estricto. Un dataset de **cambio** (Hansen) debe llegar hasta la fecha del análisis; si el dato termina antes, el periodo NO está cubierto. La **línea base** (JRC GFC2020) basta con que su periodo contenga el corte 2020-12-31.
 - **Implementación:** migración aditiva `0093` (`satellite_coverage_criteria.dataset_roles`; `{}` = todo CHANGE, así el criterio de Whisp no cambia); `computeCoverage` aplica el rol; `computeForRasterAnalysis` calcula la cobertura de cada análisis propio con los datasets de los productos que usó; `computed_coverage` en la vista de análisis y en `profiles.raster_cross_check` del expediente. Un análisis no completado es `NOT_COMPUTABLE`.
