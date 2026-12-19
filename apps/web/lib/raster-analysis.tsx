@@ -20,7 +20,7 @@ interface Analysis {
   result: { summary: Summary; precautionary_upper_bound: { loss_ha_from_year: number } } | null;
   tiles: Array<{ role: string; tile_key: string; product_version: string; file_sha256: string }>;
   computed_coverage?: { computed_coverage: 'FULL' | 'PARTIAL' | 'NONE' | 'NOT_COMPUTABLE'; reason: string; criterion_version: string | null; datasets: Array<{ dataset_key: string; role: 'CHANGE' | 'BASELINE'; check: string }> };
-  primary_comparison?: { status: 'CONSISTENT' | 'REVIEW' | 'NOT_COMPARABLE'; reason: string; primary_provider: string | null; basis: string };
+  primary_comparison?: { status: 'CONSISTENT' | 'REVIEW' | 'NOT_COMPARABLE'; reason: string; primary_provider: string | null; primary_loss_present: boolean | null; raster_loss_present: boolean | null; primary_years: Array<{ year: number; loss_present: boolean | null }>; primary_analysis_date: string | null; basis: string };
 }
 
 const ESTADO: Record<Analysis['status'], { label: string; tone: Tone }> = {
@@ -112,12 +112,29 @@ export function AnalisisRasterPanel({ orgId, plotId, hasVersion }: { orgId: stri
               <p className="muted">{t('Es un cálculo con extensiones verificadas por la plataforma. «Parcial» significa que el dato no cubre todo el periodo hasta la fecha del análisis: no se afirma lo que no se observó. No equivale a cumplimiento ni a ausencia de deforestación.')}</p>
             </div>
           )}
-          {ultimo.primary_comparison && ultimo.primary_comparison.status !== 'NOT_COMPARABLE' && (
-            <Alert tone={ultimo.primary_comparison.status === 'REVIEW' ? 'review' : 'info'} title={ultimo.primary_comparison.status === 'REVIEW' ? t('Los dos análisis no coinciden: revisión humana') : t('Contraste con el proveedor principal')}>
-              {t(ultimo.primary_comparison.reason)} <span className="muted">{t(ultimo.primary_comparison.basis)}</span>
-            </Alert>
-          )}
-          {ultimo.primary_comparison?.status === 'NOT_COMPARABLE' && <p className="muted">{t('Sin contraste con el proveedor principal')}: {t(ultimo.primary_comparison.reason)}</p>}
+          {ultimo.primary_comparison && (() => {
+            const c = { ...ultimo.primary_comparison, primary_years: ultimo.primary_comparison.primary_years ?? [] };
+            const comparable = c.status !== 'NOT_COMPARABLE';
+            const si = (v: boolean | null) => (v === null ? t('sin dato') : v ? t('hay pérdida') : t('sin pérdida'));
+            return (
+              <div>
+                <h3>{t('Contraste con el proveedor principal')}{c.primary_provider ? ` (${c.primary_provider})` : ''}</h3>
+                {comparable
+                  ? <Alert tone={c.status === 'REVIEW' ? 'review' : 'info'} title={c.status === 'REVIEW' ? t('Los dos análisis no coinciden: revisión humana') : t('Los dos análisis coinciden en presencia o ausencia')}>{t(c.reason)}</Alert>
+                  : <p className="muted">{t('Sin contraste')}: {t(c.reason)}</p>}
+                {(c.primary_years.length > 0 || comparable) && (
+                  <table className="table">
+                    <caption className="muted">{t('Solo presencia o ausencia de pérdida por año; no se comparan magnitudes')}</caption>
+                    <thead><tr><th scope="col">{t('Año')}</th><th scope="col">{c.primary_provider ?? t('Proveedor principal')}</th></tr></thead>
+                    <tbody>{c.primary_years.map((y) => <tr key={y.year}><td>{y.year}</td><td>{si(y.loss_present)}</td></tr>)}</tbody>
+                    <tfoot><tr><th scope="row">{t('Análisis propio (periodo completo, incluida la cota precautoria)')}</th><td>{comparable ? si(c.raster_loss_present) : t('no comparable')}</td></tr></tfoot>
+                  </table>
+                )}
+                {c.primary_analysis_date && <p className="muted">{t('Resultado del proveedor principal del')} {c.primary_analysis_date}</p>}
+                <p className="muted">{t(c.basis)}</p>
+              </div>
+            );
+          })()}
           {ultimo.limits.length > 0 && (
             <>
               <h3>{t('Límites de este resultado')}</h3>

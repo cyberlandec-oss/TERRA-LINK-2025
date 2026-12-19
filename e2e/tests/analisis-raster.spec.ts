@@ -27,7 +27,7 @@ const analysis = (over: Record<string, unknown> = {}) => ({
   parameters: {}, tiles: [], result_hash: 'abcdef012345'.repeat(5).slice(0, 64), limits: LIMITS, supersedes_id: null, requested_at: '2026-12-18T20:00:00Z',
   result: { summary: { from_year: 2021, loss_ha_from_year: 0.8, loss_ha_on_baseline_forest_from_year: 0.3, loss_ha_on_baseline_forest_min_from_year: 0.15, forest_fraction_min: 0.5, edge_rule_applied: 'fraction' }, precautionary_upper_bound: { loss_ha_from_year: 1.1 } },
   computed_coverage: { computed_coverage: 'PARTIAL', reason: 'Cobertura parcial: HANSEN_GFC: PERIOD_NOT_COVERED.', criterion_version: '1.0.0', datasets: [{ dataset_key: 'HANSEN_GFC', role: 'CHANGE', check: 'PERIOD_NOT_COVERED' }, { dataset_key: 'JRC_GFC2020', role: 'BASELINE', check: 'OK' }] },
-  primary_comparison: { status: 'NOT_COMPARABLE', reason: 'No hay un resultado real del proveedor principal para esta versión de la parcela.', primary_provider: null, basis: 'Solo presencia o ausencia de pérdida en el mismo periodo (desde el año de corte hasta 2024): no se comparan magnitudes porque la unidad que devuelve el proveedor principal no está verificada. Es una alerta para revisión humana, no un veredicto.' },
+  primary_comparison: { status: 'NOT_COMPARABLE', reason: 'No hay un resultado real del proveedor principal para esta versión de la parcela.', primary_provider: null, primary_loss_present: null, raster_loss_present: null, primary_years: [], primary_analysis_date: null, basis: 'Solo presencia o ausencia de pérdida en el mismo periodo (desde el año de corte hasta 2024): no se comparan magnitudes porque la unidad que devuelve el proveedor principal no está verificada. Es una alerta para revisión humana, no un veredicto.' },
   ...over,
 });
 
@@ -61,7 +61,7 @@ async function abrir(browser: Browser, items: unknown[], lang: 'es' | 'en' = 'es
 }
 
 test('resultado completo: cifras, regla de borde, huella, alerta de revisión por discrepancia y límites visibles', async ({ browser }) => {
-  const review = analysis({ primary_comparison: { status: 'REVIEW', reason: 'Un análisis detecta pérdida de cobertura arbórea en el periodo y el otro no: requiere revisión humana (puede deberse a la geometría, a la regla de borde del píxel o a la versión del dato).', primary_provider: 'WHISP', basis: 'Solo presencia o ausencia de pérdida en el mismo periodo (desde el año de corte hasta 2024): no se comparan magnitudes porque la unidad que devuelve el proveedor principal no está verificada. Es una alerta para revisión humana, no un veredicto.' } });
+  const review = analysis({ primary_comparison: { status: 'REVIEW', reason: 'Un análisis detecta pérdida de cobertura arbórea en el periodo y el otro no: requiere revisión humana (puede deberse a la geometría, a la regla de borde del píxel o a la versión del dato).', primary_provider: 'WHISP', primary_loss_present: false, raster_loss_present: true, primary_years: [{ year: 2021, loss_present: false }, { year: 2022, loss_present: false }, { year: 2023, loss_present: false }, { year: 2024, loss_present: false }], primary_analysis_date: '2026-12-19', basis: 'Solo presencia o ausencia de pérdida en el mismo periodo (desde el año de corte hasta 2024): no se comparan magnitudes porque la unidad que devuelve el proveedor principal no está verificada. Es una alerta para revisión humana, no un veredicto.' } });
   const { ctx, page } = await abrir(browser, [review]);
   const card = page.locator('section[aria-labelledby="raster-title"]');
   await expect(card.getByRole('heading', { name: 'Verificación propia sobre ráster abierto' })).toBeVisible();
@@ -72,6 +72,10 @@ test('resultado completo: cifras, regla de borde, huella, alerta de revisión po
   await expect(card).toContainText('Ponderación por área exacta');
   await expect(card).toContainText('Los dos análisis no coinciden: revisión humana');
   await expect(card).toContainText('no se comparan magnitudes');
+  await expect(card).toContainText('Contraste con el proveedor principal (WHISP)');
+  await expect(card.getByRole('row', { name: /2022.*sin pérdida/ })).toBeVisible();
+  await expect(card.getByRole('row', { name: /Análisis propio.*hay pérdida/ })).toBeVisible();
+  await expect(card).toContainText('Resultado del proveedor principal del 2026-12-19');
   await expect(card).toContainText('Cobertura de los datos usados');
   await expect(card).toContainText('Parcial');
   await expect(card).toContainText('criterio 1.0.0');
@@ -94,7 +98,8 @@ test('parcela de un punto: se dice que el círculo es una estimación y su base;
   await expect(card).toContainText('círculo estimado alrededor del punto');
   await expect(card).toContainText(/69,1 m/);
   await expect(card).toContainText('según la superficie declarada');
-  await expect(card).toContainText('Sin contraste con el proveedor principal');
+  await expect(card).toContainText('Sin contraste');
+  await expect(card).toContainText('Contraste con el proveedor principal');
   await ctx.close();
 });
 

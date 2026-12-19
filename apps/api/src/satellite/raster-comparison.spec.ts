@@ -36,4 +36,14 @@ describe('decideComparison', () => {
   it('declara su base: presencia/ausencia, magnitudes no comparadas', () => {
     expect(decideComparison(ok, null).basis).toMatch(/no se comparan magnitudes/);
   });
+
+  it('muestra lo que informó el principal año por año (solo presencia), también cuando la comparación no procede', () => {
+    const r = decideComparison(ok, { provider: 'WHISP', indicators: { GFC_loss_year_2021: 0, GFC_loss_year_2022: 0.4, GFC_loss_year_2023: null }, analysis_date: '2026-12-19' });
+    expect(r.primary_years).toEqual([{ year: 2021, loss_present: false }, { year: 2022, loss_present: true }, { year: 2023, loss_present: null }, { year: 2024, loss_present: null }]);
+    expect(r.primary_analysis_date).toBe('2026-12-19');
+    const punto = decideComparison({ ...ok, geometry_mode: 'POINT_BUFFER' }, { provider: 'WHISP', indicators: { GFC_loss_year_2021: 1 }, analysis_date: '2026-12-19' });
+    expect(punto.status).toBe('NOT_COMPARABLE');
+    expect(punto.primary_years[0]).toEqual({ year: 2021, loss_present: true });
+    expect(decideComparison(ok, null).primary_years).toEqual([]);
+  });
 });

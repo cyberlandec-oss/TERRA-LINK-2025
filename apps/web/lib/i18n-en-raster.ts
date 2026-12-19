@@ -62,4 +62,10 @@ export const EN_RASTER: Record<string, string> = {
 'sin valores': 'no values', 'sin fecha de análisis': 'no analysis date',
   'Es un cálculo con extensiones verificadas por la plataforma. «Parcial» significa que el dato no cubre todo el periodo hasta la fecha del análisis: no se afirma lo que no se observó. No equivale a cumplimiento ni a ausencia de deforestación.':
     'This is a calculation with extents verified by the platform. "Partial" means the data does not cover the whole period up to the analysis date: what was not observed is not asserted. It does not equal compliance or absence of deforestation.',
+  'sin dato': 'no data', 'hay pérdida': 'loss present', 'sin pérdida': 'no loss', 'no comparable': 'not comparable', 'Sin contraste': 'No cross-check',
+  'Los dos análisis coinciden en presencia o ausencia': 'Both analyses agree on presence or absence',
+  'Solo presencia o ausencia de pérdida por año; no se comparan magnitudes': 'Only presence or absence of loss by year; magnitudes are not compared',
+  'Año': 'Year', 'Proveedor principal': 'Main provider',
+  'Análisis propio (periodo completo, incluida la cota precautoria)': 'Own analysis (whole period, including the precautionary bound)',
+  'Resultado del proveedor principal del': 'Main provider result from',
 };

@@ -46,13 +46,21 @@ export interface PrimaryComparison {
   primary_provider: string | null;
   primary_loss_present: boolean | null;
   raster_loss_present: boolean | null;
+  /** Lo que informó el proveedor principal, año por año, solo como presencia (la unidad de sus cifras no está verificada). Se muestra aunque la comparación no proceda. */
+  primary_years: Array<{ year: number; loss_present: boolean | null }>;
+  primary_analysis_date: string | null;
   basis: string;
 }
 const COMPARISON_BASIS = 'Solo presencia o ausencia de pérdida en el mismo periodo (desde el año de corte hasta 2024): no se comparan magnitudes porque la unidad que devuelve el proveedor principal no está verificada. Es una alerta para revisión humana, no un veredicto.';
 
 /** Función pura. `indicators` son los indicadores del último resultado REAL del proveedor principal para la misma versión (o null si no hay). */
-export function decideComparison(a: { status: string; geometry_mode: string; from_year: number | null; loss_ha_from_year: number | null; upper_bound_ha: number | null }, primary: { provider: string; indicators: Record<string, unknown> } | null): PrimaryComparison {
-  const na = (reason: string, provider: string | null = null): PrimaryComparison => ({ status: 'NOT_COMPARABLE', reason, primary_provider: provider, primary_loss_present: null, raster_loss_present: null, basis: COMPARISON_BASIS });
+export function decideComparison(a: { status: string; geometry_mode: string; from_year: number | null; loss_ha_from_year: number | null; upper_bound_ha: number | null }, primary: { provider: string; indicators: Record<string, unknown>; analysis_date?: string | null } | null): PrimaryComparison {
+  const side = (): Pick<PrimaryComparison, 'primary_years' | 'primary_analysis_date'> => {
+    const out: Array<{ year: number; loss_present: boolean | null }> = [];
+    if (primary && a.from_year !== null) for (let y = a.from_year; y <= COMPARISON_LAST_YEAR; y++) { const v = primary.indicators[`GFC_loss_year_${y}`]; const n = v === null || v === undefined ? NaN : Number(v); out.push({ year: y, loss_present: Number.isFinite(n) ? n > 0 : null }); }
+    return { primary_years: out, primary_analysis_date: primary?.analysis_date ?? null };
+  };
+  const na = (reason: string, provider: string | null = null): PrimaryComparison => ({ status: 'NOT_COMPARABLE', reason, primary_provider: provider, primary_loss_present: null, raster_loss_present: null, ...side(), basis: COMPARISON_BASIS });
   if (a.status !== 'COMPLETED' || a.from_year === null) return na('El análisis propio no se completó: no hay cifras que contrastar.');
   if (a.geometry_mode === 'POINT_BUFFER') return na('El análisis propio usó un círculo estimado alrededor del punto y el proveedor principal analiza la geometría que recibió: no son la misma superficie.', primary?.provider ?? null);
   if (!primary) return na('No hay un resultado real del proveedor principal para esta versión de la parcela.');
@@ -63,27 +71,27 @@ export function decideComparison(a: { status: string; geometry_mode: string; fro
   const primaryPresent = values.some((v) => v > 0);
   const rasterPresent = (a.loss_ha_from_year ?? 0) > 0 || (a.upper_bound_ha ?? 0) > 0;
   const agree = primaryPresent === rasterPresent;
-  return { status: agree ? 'CONSISTENT' : 'REVIEW', primary_provider: primary.provider, primary_loss_present: primaryPresent, raster_loss_present: rasterPresent, basis: COMPARISON_BASIS,
+  return { status: agree ? 'CONSISTENT' : 'REVIEW', primary_provider: primary.provider, primary_loss_present: primaryPresent, raster_loss_present: rasterPresent, ...side(), basis: COMPARISON_BASIS,
     reason: agree
       ? (primaryPresent ? 'Ambos análisis detectan pérdida de cobertura arbórea en el periodo (no se comparan magnitudes).' : 'Ninguno de los dos análisis detecta pérdida en el periodo (no prueba ausencia de deforestación).')
       : 'Un análisis detecta pérdida de cobertura arbórea en el periodo y el otro no: requiere revisión humana (puede deberse a la geometría, a la regla de borde del píxel o a la versión del dato).' };
 }
 
 /** Último resultado REAL (no sintético) del proveedor principal para la versión de parcela, solo de la misma organización. */
-export async function primaryResultFor(db: Kysely<Database>, orgId: string, versionId: string): Promise<{ provider: string; indicators: Record<string, unknown> } | null> {
-  const r = (await sql<{ provider_code: string; indicators: Record<string, unknown> | null }>`
-    SELECT r.provider_code, r.indicators FROM satellite_results r JOIN satellite_jobs j ON j.organization_id = r.organization_id AND j.id = r.job_id
+export async function primaryResultFor(db: Kysely<Database>, orgId: string, versionId: string): Promise<{ provider: string; indicators: Record<string, unknown>; analysis_date: string | null } | null> {
+  const r = (await sql<{ provider_code: string; indicators: Record<string, unknown> | null; analysis_date: string | null }>`
+    SELECT r.provider_code, r.indicators, r.analysis_date::date::text AS analysis_date FROM satellite_results r JOIN satellite_jobs j ON j.organization_id = r.organization_id AND j.id = r.job_id
       JOIN satellite_providers p ON p.code = r.provider_code AND p.role = 'PRIMARY'
      WHERE r.organization_id = ${orgId} AND j.plot_version_id = ${versionId} AND NOT r.is_synthetic
      ORDER BY r.analysis_date DESC NULLS LAST, r.recorded_at DESC LIMIT 1`.execute(db)).rows[0];
-  return r ? { provider: r.provider_code, indicators: r.indicators ?? {} } : null;
+  return r ? { provider: r.provider_code, indicators: r.indicators ?? {}, analysis_date: r.analysis_date } : null;
 }
 
 /** Contraste para una fila de análisis propio (la vista y el expediente usan la misma regla). */
 export async function comparisonForRow(db: Kysely<Database>, orgId: string, r: { plot_version_id: string; status: string; geometry_mode: string; parameters: unknown; summary: unknown; upper_bound: unknown }): Promise<PrimaryComparison> {
   const sum = (r.summary ?? {}) as { from_year?: number; loss_ha_from_year?: number };
   const ub = (r.upper_bound ?? {}) as { loss_ha_from_year?: number };
-  const primary = r.status === 'COMPLETED' && r.geometry_mode !== 'POINT_BUFFER' ? await primaryResultFor(db, orgId, r.plot_version_id) : null;
+  const primary = r.status === 'COMPLETED' ? await primaryResultFor(db, orgId, r.plot_version_id) : null;
   return decideComparison({ status: r.status, geometry_mode: r.geometry_mode, from_year: typeof sum.from_year === 'number' ? sum.from_year : null, loss_ha_from_year: sum.loss_ha_from_year ?? null, upper_bound_ha: ub.loss_ha_from_year ?? null }, primary);
 }
 const sha = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex');

@@ -198,7 +198,7 @@ describeDb('SAT-08 F4 análisis propio sobre ráster', () => {
         VALUES (${res}, ${orgA}, ${job}, 'WHISP', false, 'metodo de prueba', 'UNKNOWN', 'nota', 'Resultado de prueba F4.', ${JSON.stringify(indicators)}::jsonb, ${analysisDate}::timestamptz, ${`f4/${res}.json`}, ${'a'.repeat(64)})`.execute(h.db);
     };
     await whisp({ GFC_loss_year_2021: 0, GFC_loss_year_2022: 0, GFC_loss_year_2023: 0, GFC_loss_year_2024: 0 }, '2026-06-01T00:00:00Z');
-    expect((await lista(plotPoly)).primary_comparison).toMatchObject({ status: 'REVIEW', primary_provider: 'WHISP', primary_loss_present: false, raster_loss_present: true });
+    expect((await lista(plotPoly)).primary_comparison).toMatchObject({ status: 'REVIEW', primary_provider: 'WHISP', primary_loss_present: false, raster_loss_present: true, primary_years: [{ year: 2021, loss_present: false }, { year: 2022, loss_present: false }, { year: 2023, loss_present: false }, { year: 2024, loss_present: false }] });
     // El resultado más reciente del principal manda.
     await whisp({ GFC_loss_year_2022: 0.6 }, '2026-07-01T00:00:00Z');
     expect((await lista(plotPoly)).primary_comparison).toMatchObject({ status: 'CONSISTENT', primary_loss_present: true });
