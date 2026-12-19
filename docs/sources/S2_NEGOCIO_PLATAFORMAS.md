@@ -790,7 +790,7 @@ Nuestra plataforma no debería copiar literalmente a ninguna.
 
 La propuesta que venimos construyendo es:
 
-AG TECH EC / Terra Link
+AGRODEVEC / Terra Link
 
 como una infraestructura de:
 
@@ -806,7 +806,7 @@ Cacao — Ecuador
 
 La cadena sería:
 
-&#x20;                   AG TECH EC
+&#x20;                   AGRODEVEC
 
 PRODUCTOR
 
@@ -1074,7 +1074,7 @@ Podemos tener:
 
 &#x20;                       ↓
 
-&#x20;                  AG TECH EC
+&#x20;                  AGRODEVEC
 
 &#x20;                       ↓
 
@@ -1516,7 +1516,7 @@ TRACEABILITY / DDS / TRADE
 
 Nosotros queremos:
 
-&#x20;                   AG TECH EC
+&#x20;                   AGRODEVEC
 
 │
 
@@ -1724,7 +1724,7 @@ integra y organiza la información que la empresa necesita operar.
 
 
 
-30\. EL MODELO DEFINITIVO QUE PROPONGO PARA ENTENDER AG TECH EC
+30\. EL MODELO DEFINITIVO QUE PROPONGO PARA ENTENDER AGRODEVEC
 
 Pensemos en cuatro niveles:
 
@@ -1794,7 +1794,7 @@ Si alguien del equipo me preguntara:
 
 La respuesta sería:
 
-&#x09;AG TECH EC es una plataforma B2B/B2B2B de infraestructura digital para cadenas de cacao que convierte los datos dispersos de productores, parcelas, operaciones y lotes en trazabilidad verificable, inteligencia geoespacial, evidencia auditable, evaluación de riesgos y expedientes de debida diligencia que pueden utilizar exportadores, compradores y otros actores de la cadena.
+&#x09;AGRODEVEC es una plataforma B2B/B2B2B de infraestructura digital para cadenas de cacao que convierte los datos dispersos de productores, parcelas, operaciones y lotes en trazabilidad verificable, inteligencia geoespacial, evidencia auditable, evaluación de riesgos y expedientes de debida diligencia que pueden utilizar exportadores, compradores y otros actores de la cadena.
 
 Y esa definición cambia completamente cómo debemos desarrollar el producto.
 
@@ -1808,7 +1808,7 @@ No estamos construyendo solamente un ERP.
 
 Estamos construyendo la capa de datos y evidencia que conecta el campo con el mercado.
 
-Esa es la lógica que debería gobernar tanto la arquitectura técnica que acabamos de definir como el modelo de negocio de AG TECH EC.
+Esa es la lógica que debería gobernar tanto la arquitectura técnica que acabamos de definir como el modelo de negocio de AGRODEVEC.
 
 
 

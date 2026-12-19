@@ -1,5 +1,11 @@
 # Estado compartido de desarrollo
 
+## Marca AGRODEVEC y publicación en el sitio comercial (2026-12-19)
+- **Decisión del propietario:** la empresa se llama **AGRODEVEC**; «AG TECH EC» ya no se usa. Sustituido en CLAUDE.md/AGENTS.md, `package.json`, el autor de la extensión `.mcpb` y las copias S2/S4 de `docs/sources` (nota y hashes nuevos en `docs/sources/README.md`). Se conserva el identificador Android `agtech.terralink.campo` (cambiarlo rompe la actualización de la app instalada).
+- **Sitio y CRM (`cyberlandec-oss/CRM-INTERNO-TERRA-LINK`, `main` en `3a664df`):** marca AGRODEVEC en sitio, CRM, correos, documentos y PDF de recursos; cookies con prefijo `agrodevec` que respetan las anteriores. Se publicaron, con texto que no promete conformidad, los asistentes de IA por MCP (Claude Desktop; Claude.ai/ChatGPT web «en piloto»), la doble lectura satelital, los traspasos con origen consentido y la importación de archivos de mapas. El dominio `agtech.ec` y sus correos se mantienen hasta comprar el dominio nuevo.
+- **Vista pública:** artefacto del sitio regenerado desde el código (versión `1797659602-bee7`).
+- **Pendiente:** dominio definitivo; capturas PNG y manuales PDF del CRM con la marca anterior (requieren regenerarse desde la aplicación); `npm run validate` de A-11 sigue pendiente.
+
 ## A-11 — extensión de Claude Desktop (`.mcpb`) para distribuir el conector (2026-12-19)
 - `npm run pack:mcpb -w apps/mcp [-- --web]` genera `terra-link-0.2.0.mcpb` (275 KiB) y su SHA-256; Mi cuenta ofrece la descarga si el despliegue la publicó. Comprobado: esquema oficial (`mcpb validate`), servidor empaquetado contra la API real (E2E `asistente-ia-mcp.spec.ts` 4/4) y la tarjeta con y sin archivo publicado; typecheck, lint, build, OpenAPI, mcp 20/20 y web 27/27. `fast-uri` 3.1.8 → 3.1.9 (avisos de seguridad; va dentro del paquete). Suite completa de la API no repetida (solo cambió el lockfile en `fast-uri`; OpenAPI, que lo usa, validado).
 - **Pendiente del propietario:** direcciones públicas por omisión, firma del archivo y página donde publicarlo; `npm run validate` local (A-11 sigue sin DONE_LOCAL).

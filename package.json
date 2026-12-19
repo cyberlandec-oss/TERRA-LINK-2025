@@ -1,7 +1,7 @@
 {
   "name": "terra-link",
   "private": true,
-  "description": "Terra Link — trazabilidad y debida diligencia de cacao (AG TECH EC)",
+  "description": "Terra Link — trazabilidad y debida diligencia de cacao (AGRODEVEC)",
   "workspaces": ["apps/api", "apps/web", "apps/mcp", "e2e"],
   "engines": { "node": ">=22.9" },
   "scripts": {

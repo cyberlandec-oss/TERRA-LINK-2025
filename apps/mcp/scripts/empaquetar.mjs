@@ -93,7 +93,7 @@ const manifiesto = {
     'Necesitas un token personal: créalo en Terra Link › Mi cuenta › Acceso para asistentes de IA.',
     'READY es preparación interna, no presentación oficial de DDS; un riesgo bajo o un certificado no prueban cumplimiento legal.',
   ].join('\n'),
-  author: { name: 'AG TECH EC — Terra Link' },
+  author: { name: 'AGRODEVEC — Terra Link' },
   keywords: ['terra-link', 'trazabilidad', 'cacao', 'eudr', 'debida-diligencia'],
   server: {
     type: 'node',
