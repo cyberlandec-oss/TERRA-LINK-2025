@@ -44,8 +44,8 @@ export class ApiError extends Error {
 }
 
 const MENSAJES: Record<number, string> = {
-  401: 'El token no es válido, venció o fue revocado. Crea uno nuevo en Terra Link › Mi cuenta.',
-  403: 'Tu cuenta o este token no alcanzan esta consulta.',
+  401: 'El acceso no es válido, venció o fue revocado. Crea un token nuevo o vuelve a conectar la aplicación en Terra Link › Mi cuenta.',
+  403: 'Tu cuenta o este acceso no alcanzan esta consulta.',
   404: 'No existe o no está disponible para tu cuenta.',
 };
 

@@ -28,6 +28,12 @@ const PUBLICAS: Record<string, string> = {
   'post /api/v1/auth/sso/start': 'inicio del flujo federado',
   'post /api/v1/auth/sso/callback': 'retorno del flujo federado',
   'get /api/v1/catalog/organization-types': 'catálogo público de tipos',
+  // A-11 fase 2 / D-56: protocolo OAuth 2.1 (públicos por definición; 404 con OAUTH_ENABLED=false). La credencial emitida tiene alcance cerrado.
+  'get /.well-known/oauth-authorization-server': 'metadatos del servidor de autorización (RFC 8414)',
+  'post /oauth/register': 'registro dinámico de clientes públicos con destinos permitidos (RFC 7591)',
+  'get /oauth/authorize': 'inicio de la autorización: solo redirige a la página de consentimiento con sesión',
+  'post /oauth/token': 'canje de código con PKCE y renovación (la credencial del cliente es el código o la renovación)',
+  'post /oauth/revoke': 'revocación de una credencial por quien la tiene (RFC 7009)',
 };
 
 // Descriptores ESTÁTICOS bajo una ruta de organización: no leen ningún dato de la organización (el contenido es el mismo para todos) y exigen sesión.

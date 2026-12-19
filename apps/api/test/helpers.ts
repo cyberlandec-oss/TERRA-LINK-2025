@@ -53,6 +53,10 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     scanner: { host: process.env.SCANNER_HOST ?? 'localhost', port: Number(process.env.SCANNER_PORT ?? 3310), timeoutMs: 30_000 },
     documents: { maxBytes: 64 * 1024, orgQuotaBytes: 256 * 1024 },
     sso: { enabled: false, issuer: '', discoveryUrl: '', clientId: '', clientSecret: '', redirectUris: [], scope: 'openid email profile', flowTtlSeconds: 600, label: 'Acceso corporativo', clockToleranceSeconds: 30 },
+    oauth: {
+      enabled: false, issuer: '', mcpResourceUrl: '', allowedRedirectOrigins: [], consentUrl: 'http://localhost:3000/autorizar',
+      accessTtlSeconds: 3600, refreshTtlDays: 30, requestTtlSeconds: 600, codeTtlSeconds: 60, registrationsPerHourPerIp: 20,
+    },
     ...overrides,
   };
 }

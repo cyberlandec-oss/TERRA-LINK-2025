@@ -94,6 +94,7 @@ import { consumidoresDeProduccion } from './events/consumers';
 import { LOGIN_RATE_LIMITER, LoginRateLimiter, REDIS, RedisAttemptStore } from './auth/login-rate-limit';
 import { TokenScope } from './auth/pat';
 import { PersonalAccessTokensController } from './auth/personal-access-tokens';
+import { ConnectedAppsController, OAuthConsentController, OAuthServerController } from './auth/oauth';
 
 @ApiTags('health')
 @Controller('health')
@@ -222,7 +223,7 @@ export class AppModule implements NestModule {
       module: AppModule,
       controllers: [PlotFileImportsController,
         HealthController, VersionController, ObservabilityController, OperationsAlertsController, OperationsOrgAlertsController,
-        RiskConclusionController, GeoConfigPlatformController, GeoConfigOrgController, RiskProfileLinkController, LegalProfileReviewController, LegalProfileController, LegalAssessmentsController, AuthController, EmailVerificationController, MeController, PersonalAccessTokensController, OrganizationsController, CatalogController, RbacController,
+        RiskConclusionController, GeoConfigPlatformController, GeoConfigOrgController, RiskProfileLinkController, LegalProfileReviewController, LegalProfileController, LegalAssessmentsController, AuthController, EmailVerificationController, MeController, PersonalAccessTokensController, OAuthServerController, OAuthConsentController, ConnectedAppsController, OrganizationsController, CatalogController, RbacController,
         MembersController, InvitationsController, UsersController, ProducersController, ProducerMatchingController, PlotsController, PlotProductionCountryController, PolygonDraftsController, GeometryImportsController, GisEvaluationController, GeoProfileController, ProductsController, CteController, KdeController, PublicReferencesController, AccessGrantsController, GrantedController, PlatformElevationController, EventHistoryController, DocumentsController, EvidenceController, AuditController, DeliveriesController, LotsController, InventoryController, RiskController, MitigationsController, DdController, SyncController, ImportsController, MyWorkController, OnboardingController, ExchangeController, SimulationController, CostController, HistoryController, EconomicsController, AnalyticsController, ExtractionController, LimitsController, PlatformCostController, SsoController, WebhookController, ShipmentsController, CustodyTransfersController, SatelliteController, EvidenceAssessmentController, CoverageController, RasterRegistryController, RasterAnalysisController, EudrIsController, EudrIsSubmissionsController, ReportsController, EntityReportsController,
       ],
       providers: [

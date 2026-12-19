@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import { API_PORT, API_URL, E2E_DATABASE_URL, WEB_PORT, WEB_URL } from './env';
+import { API_PORT, API_URL, E2E_DATABASE_URL, MCP_RESOURCE_URL, OAUTH_CLIENT_ORIGIN, WEB_PORT, WEB_URL } from './env';
 
 // E2E en navegador real (Chromium) contra API y web compiladas, con base y puertos propios.
 export default defineConfig({
@@ -28,6 +28,11 @@ export default defineConfig({
         // Hermético: el acceso federado es de cada despliegue y no debe filtrarse desde el .env al E2E (los casos de
         // idiomas y acceso suponen que está deshabilitado; el recorrido con Keycloak real vive en e2e/review).
         SSO_ENABLED: 'false',
+        // A-11 fase 2 / D-56: servidor de autorización OAuth para el conector MCP remoto, con un cliente simulado local.
+        OAUTH_ENABLED: 'true',
+        OAUTH_ISSUER: API_URL,
+        MCP_RESOURCE_URL,
+        OAUTH_ALLOWED_REDIRECT_ORIGINS: OAUTH_CLIENT_ORIGIN,
       },
     },
     {

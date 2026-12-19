@@ -96,6 +96,7 @@ import * as m0091 from './migrations/0091_sat08_raster_propio_f1';
 import * as m0092 from './migrations/0092_sat08_f4_rol_proveedor_y_analisis_raster';
 import * as m0093 from './migrations/0093_sat08_d6_roles_dataset_criterio';
 import * as m0094 from './migrations/0094_a11_credenciales_asistentes_ia';
+import * as m0095 from './migrations/0095_a11_aplicaciones_conectadas';
 
 // Las migraciones se registran explícitamente (orden por nombre). Nunca editar una ya publicada.
 const MIGRATIONS: Record<string, Migration> = {
@@ -193,6 +194,7 @@ const MIGRATIONS: Record<string, Migration> = {
   '0092_sat08_f4_rol_proveedor_y_analisis_raster': m0092,
   '0093_sat08_d6_roles_dataset_criterio': m0093,
   '0094_a11_credenciales_asistentes_ia': m0094,
+  '0095_a11_aplicaciones_conectadas': m0095,
 };
 
 class StaticMigrationProvider implements MigrationProvider {

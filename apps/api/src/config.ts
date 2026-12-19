@@ -36,6 +36,29 @@ export interface SsoConfig {
   clockToleranceSeconds: number;
 }
 
+/**
+ * A-11 fase 2 / D-56: servidor de autorización OAuth 2.1 para el conector MCP remoto (Claude.ai, ChatGPT).
+ * Desactivado por defecto: sin `OAUTH_ENABLED=true` todas sus rutas responden 404.
+ */
+export interface OAuthConfig {
+  enabled: boolean;
+  /** Emisor público (URL de esta API, sin ruta). Aparece en los metadatos RFC 8414. */
+  issuer: string;
+  /** URL pública del servidor MCP remoto: única audiencia (`resource`, RFC 8707) admitida. */
+  mcpResourceUrl: string;
+  /** Orígenes cuyos destinos de retorno se aceptan en el registro dinámico de clientes (coincidencia exacta de origen). */
+  allowedRedirectOrigins: string[];
+  /** Página de consentimiento de la web (la API redirige allí con `?solicitud=`). */
+  consentUrl: string;
+  accessTtlSeconds: number;
+  refreshTtlDays: number;
+  /** Vigencia de una solicitud de autorización pendiente de decisión y de su código, en segundos. */
+  requestTtlSeconds: number;
+  codeTtlSeconds: number;
+  /** Registros de clientes permitidos por origen (IP) y hora. */
+  registrationsPerHourPerIp: number;
+}
+
 export interface AppConfig {
   port: number;
   databaseUrl: string;
@@ -62,6 +85,7 @@ export interface AppConfig {
   scanner: { host: string; port: number; timeoutMs: number };
   documents: { maxBytes: number; orgQuotaBytes: number };
   sso: SsoConfig;
+  oauth: OAuthConfig;
 }
 
 export interface GeoJsonLimits {
@@ -116,6 +140,46 @@ export function loadSsoConfig(env: NodeJS.ProcessEnv): SsoConfig {
   return sso;
 }
 
+export const OAUTH_DEFAULT_REDIRECT_ORIGINS = ['https://claude.ai', 'https://claude.com', 'https://chatgpt.com'];
+
+function origenEstricto(nombre: string, valor: string, permitirHttpLocal: boolean): string {
+  let u: URL;
+  try { u = new URL(valor); } catch { throw new Error(`${nombre} contiene una URL inválida: ${valor}`); }
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname);
+  if (u.protocol !== 'https:' && !(permitirHttpLocal && local && u.protocol === 'http:')) throw new Error(`${nombre} exige https (http solo en localhost): ${valor}`);
+  if (u.username || u.password || u.hash || u.search || valor.includes('*')) throw new Error(`${nombre} no admite credenciales, comodines, consultas ni fragmentos: ${valor}`);
+  return u.origin;
+}
+
+export function loadOAuthConfig(env: NodeJS.ProcessEnv, webOrigin: string): OAuthConfig {
+  const enabled = env.OAUTH_ENABLED === 'true';
+  const lista = (env.OAUTH_ALLOWED_REDIRECT_ORIGINS ?? '').split(',').map((u) => u.trim()).filter(Boolean);
+  const cfg: OAuthConfig = {
+    enabled,
+    issuer: (env.OAUTH_ISSUER ?? '').replace(/\/+$/, ''),
+    mcpResourceUrl: env.MCP_RESOURCE_URL ?? '',
+    allowedRedirectOrigins: lista.length ? lista : OAUTH_DEFAULT_REDIRECT_ORIGINS,
+    consentUrl: env.OAUTH_CONSENT_URL ?? `${webOrigin.split(',')[0].trim().replace(/\/+$/, '')}/autorizar`,
+    accessTtlSeconds: positiveInt('OAUTH_ACCESS_TTL_SECONDS', env, 3600),
+    refreshTtlDays: positiveInt('OAUTH_REFRESH_TTL_DAYS', env, 30),
+    requestTtlSeconds: positiveInt('OAUTH_REQUEST_TTL_SECONDS', env, 600),
+    codeTtlSeconds: positiveInt('OAUTH_CODE_TTL_SECONDS', env, 60),
+    registrationsPerHourPerIp: positiveInt('OAUTH_REGISTRATIONS_PER_HOUR_PER_IP', env, 20),
+  };
+  if (enabled) {
+    const faltan = [['OAUTH_ISSUER', cfg.issuer], ['MCP_RESOURCE_URL', cfg.mcpResourceUrl]].filter(([, v]) => !v).map(([k]) => k);
+    if (faltan.length) throw new Error(`OAUTH_ENABLED=true exige: ${faltan.join(', ')}`);
+    if (origenEstricto('OAUTH_ISSUER', cfg.issuer, true) !== cfg.issuer) throw new Error('OAUTH_ISSUER debe ser solo un origen (sin ruta)');
+    const r = new URL(cfg.mcpResourceUrl);
+    origenEstricto('MCP_RESOURCE_URL', r.origin, true);
+    if (r.hash || r.search) throw new Error('MCP_RESOURCE_URL no admite consultas ni fragmentos');
+    cfg.allowedRedirectOrigins = cfg.allowedRedirectOrigins.map((o) => origenEstricto('OAUTH_ALLOWED_REDIRECT_ORIGINS', o, true));
+    if (cfg.accessTtlSeconds > 86_400) throw new Error('OAUTH_ACCESS_TTL_SECONDS no puede superar 86400');
+    if (cfg.refreshTtlDays > 90) throw new Error('OAUTH_REFRESH_TTL_DAYS no puede superar 90');
+  }
+  return cfg;
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const jwtSecret = required('JWT_SECRET', env);
   if (jwtSecret.length < 32) throw new Error('JWT_SECRET debe tener al menos 32 caracteres');
@@ -153,6 +217,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     scanner: { host: env.SCANNER_HOST ?? 'localhost', port: positiveInt('SCANNER_PORT', env, 3310), timeoutMs: positiveInt('SCANNER_TIMEOUT_MS', env, 30_000) },
     documents: { maxBytes: positiveInt('DOCUMENT_MAX_BYTES', env, 10 * 1024 * 1024), orgQuotaBytes: positiveInt('DOCUMENT_ORG_QUOTA_BYTES', env, 1024 * 1024 * 1024) },
     sso: loadSsoConfig(env),
+    oauth: loadOAuthConfig(env, env.WEB_ORIGIN ?? 'http://localhost:3000'),
     pii: (() => {
       const pii = parsePiiConfig(env);
       if (!pii) throw new Error('Variables requeridas no definidas: PII_KEYS, PII_ACTIVE_KEY_ID, PII_INDEX_KEY');

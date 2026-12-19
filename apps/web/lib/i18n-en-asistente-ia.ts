@@ -27,4 +27,20 @@ export const EN_ASISTENTE_IA: Record<string, string> = {
   'Último uso': 'Last used',
   'Vencido': 'Expired',
   'Revocar {nombre}': 'Revoke {nombre}',
+  // A-11 fase 2 / D-56: aplicaciones conectadas por OAuth
+  'Aplicaciones conectadas': 'Connected applications',
+  'Asistentes de IA en la web (Claude.ai, ChatGPT) que autorizaste para consultar Terra Link en tu nombre, con el mismo acceso de solo lectura. Revoca una aplicación para cortar su acceso al instante.':
+    'AI assistants on the web (Claude.ai, ChatGPT) that you authorized to query Terra Link on your behalf, with the same read-only access. Revoke an application to cut its access immediately.',
+  'Conexión remota no habilitada': 'Remote connection not enabled',
+  'Este Terra Link no tiene habilitada la conexión de asistentes por la web. Puedes usar un token personal con Claude Desktop.':
+    'This Terra Link does not have web assistant connections enabled. You can use a personal token with Claude Desktop.',
+  'No has conectado ninguna aplicación.': 'You have not connected any application.',
+  'Aplicación': 'Application',
+  'Destino': 'Destination',
+  'Autorizada': 'Authorized',
+  'Activa': 'Active',
+  'Revocada': 'Revoked',
+  'Revocada por ti': 'Revoked by you',
+  'Desconectada desde la aplicación': 'Disconnected from the application',
+  'Revocada por seguridad (credencial reutilizada)': 'Revoked for security (credential reused)',
 };

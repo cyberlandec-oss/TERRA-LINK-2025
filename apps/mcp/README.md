@@ -1,7 +1,7 @@
 # Terra Link MCP — conector de solo lectura para asistentes de IA
 
-Ampliación **A-11 / decisión D-55** (`docs/decisiones/A-11-MCP-ASISTENTES-IA.md`), fase 1. Permite que un asistente de IA
-compatible con MCP (Model Context Protocol) —hoy **Claude Desktop** o **Claude Code** en tu equipo— consulte Terra Link
+Ampliación **A-11 / decisiones D-55 (fase 1, local) y D-56 (fase 2, remoto)** (`docs/decisiones/A-11-MCP-ASISTENTES-IA.md`). Permite que un asistente de IA
+compatible con MCP (Model Context Protocol) —**Claude Desktop** o **Claude Code** en tu equipo, o **Claude.ai** y **ChatGPT** en la web— consulte Terra Link
 en lenguaje natural para organizar y visualizar **qué información hay y qué falta**.
 
 - **Solo lectura.** No crea, corrige, aprueba ni descarga nada. La API rechaza cualquier otra operación con el token.
@@ -94,7 +94,58 @@ productor y un gráfico del % de kg con origen identificado», «¿Qué bloquea 
   cumplimiento legal. Lo desconocido se informa como desconocido.
 - La minimización no puede detectar con certeza un nombre propio escrito a mano en un texto libre (p. ej. una
   observación).
-- Claude.ai y ChatGPT requieren un servidor remoto con HTTPS y OAuth: es la **fase 2** (no incluida).
+- Claude.ai y ChatGPT usan el **modo remoto** (fase 2, abajo): exige publicar el conector y la API con HTTPS.
+
+## Modo remoto para Claude.ai y ChatGPT (fase 2 / D-56)
+
+En la web, el asistente no puede ejecutar un programa en tu equipo: se conecta por HTTPS a un **servidor MCP remoto** y
+obtiene permiso con **OAuth 2.1**. Nadie copia un token: la persona inicia sesión en Terra Link y pulsa «Autorizar».
+
+```
+Claude.ai / ChatGPT ──HTTPS──▶ conector MCP (apps/mcp, modo HTTP) ──▶ API de Terra Link (servidor de autorización)
+          │                                                              ▲
+          └──── la persona inicia sesión y autoriza en Terra Link (/autorizar) ┘
+```
+
+Cómo funciona:
+
+1. El asistente llama al conector sin credencial → `401` con `WWW-Authenticate: Bearer resource_metadata=…` (RFC 9728).
+2. Lee los metadatos y descubre el servidor de autorización (la API, RFC 8414), se registra solo (RFC 7591; solo si su
+   destino de retorno está en `OAUTH_ALLOWED_REDIRECT_ORIGINS`) y abre Terra Link en `/autorizar`.
+3. La persona inicia sesión, ve **qué aplicación** pide acceso, **a qué dominio volverá** y qué podrá hacer, y autoriza o
+   rechaza. El código es de un solo uso, ligado a PKCE S256 y a la audiencia (el URL del conector).
+4. El asistente recibe una credencial de acceso `tlo_…` de 1 h y una de renovación que **rota** en cada uso (si alguien
+   reutiliza una vieja, se revoca toda la autorización). El acceso es el mismo **solo lectura** que un token personal.
+5. La persona ve y revoca cada aplicación en **Mi cuenta › Aplicaciones conectadas**.
+
+Puesta en marcha (local, para probar):
+
+```bash
+# .env de la API
+OAUTH_ENABLED=true
+OAUTH_ISSUER=http://localhost:4000
+MCP_RESOURCE_URL=http://localhost:4300/mcp
+# conector HTTP
+npm run build -w apps/mcp
+MCP_RESOURCE_URL=http://localhost:4300/mcp TERRA_LINK_AUTH_SERVER=http://localhost:4000 npm run start:http -w apps/mcp
+```
+
+Para Claude.ai o ChatGPT, la API y el conector deben ser **alcanzables desde internet por HTTPS** (proxy inverso con
+TLS delante de `MCP_HTTP_HOST:MCP_HTTP_PORT`, que por omisión escucha solo en `127.0.0.1`), con `OAUTH_ISSUER` y
+`MCP_RESOURCE_URL` apuntando a esas direcciones públicas. Luego, en el asistente: *Añadir conector personalizado* → URL
+`MCP_RESOURCE_URL`. **Publicar Terra Link en internet es una decisión del propietario** (ver D-56).
+
+| Variable (conector HTTP) | Obligatoria | Por omisión | Uso |
+|---|---|---|---|
+| `MCP_RESOURCE_URL` | sí | — | URL pública del punto MCP (audiencia de las credenciales) |
+| `TERRA_LINK_AUTH_SERVER` | sí | — | Origen público de la API (igual a `OAUTH_ISSUER`) |
+| `TERRA_LINK_API_URL` | no | `http://localhost:4000` | API a la que consulta (puede ser interna) |
+| `TERRA_LINK_WEB_URL` | no | `http://localhost:3000` | Base de los enlaces «abrir en Terra Link» |
+| `MCP_HTTP_HOST` / `MCP_HTTP_PORT` | no | `127.0.0.1` / `4300` | Dónde escucha |
+| `MCP_ALLOWED_ORIGINS` | no | claude.ai, claude.com, chatgpt.com | Cabeceras `Origin` aceptadas (protección contra *DNS rebinding*) |
+
+El conector remoto **no decide permisos**: valida la credencial contra la API y la API aplica en cada consulta la
+audiencia, el alcance cerrado de solo lectura y la autorización de la cuenta. No acepta tokens personales `tlp_`.
 
 ## Desarrollo
 
@@ -102,5 +153,6 @@ productor y un gráfico del % de kg con origen identificado», «¿Qué bloquea 
 npm run typecheck -w apps/mcp && npm run lint -w apps/mcp && npm test -w apps/mcp
 ```
 
-La prueba contra la API real y el navegador está en `e2e/tests/asistente-ia-mcp.spec.ts`; las reglas del token en la
-API, en `apps/api/test/personal-access-tokens.int-spec.ts`.
+La prueba contra la API real y el navegador está en `e2e/tests/asistente-ia-mcp.spec.ts` (local) y
+`e2e/tests/asistente-ia-mcp-remoto.spec.ts` (remoto con OAuth); las reglas en la API, en
+`apps/api/test/personal-access-tokens.int-spec.ts` y `apps/api/test/oauth-aplicaciones-conectadas.int-spec.ts`.

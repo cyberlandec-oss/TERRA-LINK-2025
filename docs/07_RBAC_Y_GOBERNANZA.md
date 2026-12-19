@@ -308,3 +308,10 @@ en rutas públicas. Vence (1–90 días), se revoca por su titular, y deja de va
 sus sesiones. Crear y revocar exige sesión interactiva y queda en la bitácora sin el secreto. Pruebas:
 `test/personal-access-tokens.int-spec.ts` (incluye barrido de toda la superficie HTTP).
 
+**Aplicaciones conectadas por OAuth (A-11 fase 2 / D-56).** Una aplicación autorizada por la persona en `/autorizar`
+(Claude.ai, ChatGPT) recibe una credencial `tlo_…` con **exactamente las mismas restricciones** que el token personal
+(`AuthUser.method = 'oauth'`; ambos son «credenciales delegadas», `isDelegated`), más audiencia: solo vale si su autorización
+se emitió para el `MCP_RESOURCE_URL` configurado y con `OAUTH_ENABLED=true`. Ver, decidir sobre una solicitud y revocar
+aplicaciones exige sesión interactiva; la decisión es de la persona titular y queda en la bitácora
+(`connected_app.authorize|deny|revoke`). Pruebas: `test/oauth-aplicaciones-conectadas.int-spec.ts`.
+

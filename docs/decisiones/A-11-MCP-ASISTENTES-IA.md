@@ -1,6 +1,6 @@
-# A-11 — Conector MCP para asistentes de IA (Claude / ChatGPT) · Decisión D-55
+# A-11 — Conector MCP para asistentes de IA (Claude / ChatGPT) · Decisiones D-55 y D-56
 
-Estado: **ADOPTADA por el propietario (2026-12-19)**. Fase 1 implementada y probada (`f7ee520`); `npm run validate` local pendiente — ver `docs/qa/EVIDENCIA_A11_MCP_ASISTENTES_IA_2026-12-19.md`. Ampliación posterior a la documentación
+Estado: D-55 **ADOPTADA por el propietario (2026-12-19)**; fase 1 implementada y probada (`f7ee520`). D-56 (fase 2, remoto con OAuth) **implementada con valores por omisión PROPUESTOS** y desactivada por defecto; la exposición pública queda a decisión del propietario (abajo). `npm run validate` local pendiente para ambas — ver `docs/qa/EVIDENCIA_A11_MCP_ASISTENTES_IA_2026-12-19.md`. Ampliación posterior a la documentación
 original: no sustituye ni amplía requisitos de las fuentes; no es una «IA decisora» (fuera del MVP, `docs/02`).
 
 ## Resultado esperado
@@ -55,3 +55,52 @@ persona puede ver en la web, y nunca modifica datos.
   autorizada. Lo desconocido sigue siendo desconocido en las respuestas.
 - Los datos que la persona decide consultar con su asistente salen de Terra Link hacia el proveedor de IA que ella usa;
   por eso se minimizan y el token es revocable.
+
+## Fase 2 — conector remoto con OAuth 2.1 (D-56, 2026-12-19)
+
+Pedido del propietario: «Continúa con la fase 2». Resultado: Claude.ai y ChatGPT (conectores personalizados en la web)
+pueden conectarse a Terra Link sin copiar tokens: la persona inicia sesión en Terra Link y autoriza.
+
+### Decisiones de diseño (D-56, propuestas e implementadas; el propietario puede cambiarlas)
+
+| # | Decisión | Adoptado | Alternativa descartada y por qué |
+| --- | --- | --- | --- |
+| 1 | Servidor de autorización | **La propia API** (Nest), perfil mínimo de la especificación de autorización de MCP: RFC 8414, 7591, 7636 (S256), 8707, 9207, 7009 | Keycloak/IdP externo: añade un servicio y su operación; el OIDC de P1-015 es *login federado*, no emite credenciales de API para terceros |
+| 2 | Consentimiento | **Página web `/autorizar` con la sesión de la persona**; muestra aplicación, dominio de retorno y alcance; una sola respuesta, vence en 10 min | Consentimiento implícito: inaceptable (la persona debe ver a quién da acceso) |
+| 3 | Clientes | **Registro dinámico solo de clientes públicos**, con destinos de retorno cuyo origen esté en `OAUTH_ALLOWED_REDIRECT_ORIGINS` (por omisión `claude.ai`, `claude.com`, `chatgpt.com`); 20 registros/h por IP | Registro abierto a cualquier destino: permitiría a una web ajena obtener acceso con un consentimiento engañoso |
+| 4 | Credenciales | **Opacas con huella SHA-256**: acceso `tlo_` 1 h; renovación `tlr_` 30 días **rotatoria con detección de reutilización** (revoca toda la autorización); código de 60 s de un solo uso (reutilizarlo revoca lo emitido) | JWT autocontenidos: no se pueden revocar al instante |
+| 5 | Alcance | **Idéntico al token personal**: `mcp:read`, lista cerrada de 18 rutas GET (`@TokenScope`), sin rol de plataforma; audiencia = `MCP_RESOURCE_URL` | Alcances más amplios: siguen en fase 3 con confirmación humana |
+| 6 | Conector remoto | **`apps/mcp` en modo HTTP sin estado** (Streamable HTTP), mismas herramientas y minimización; valida la credencial contra la API (caché 30 s por huella) y la API vuelve a aplicar audiencia y alcance en cada consulta; escucha en 127.0.0.1 por omisión, `Origin` permitido, cuerpo ≤ 1 MiB | Introspección con secreto compartido: un secreto más sin beneficio, al estar API y conector en el mismo dominio de confianza |
+| 7 | Activación | **`OAUTH_ENABLED=false` por omisión**: rutas OAuth en 404 y ninguna credencial `tlo_` vale | — |
+
+Sobre el reenvío de la credencial: la especificación de MCP desaconseja que un servidor MCP reenvíe a otra API el token
+que recibió («token passthrough»). Aquí la API **es** el servidor de autorización y el backend del recurso: la credencial
+se emite con audiencia `MCP_RESOURCE_URL` y la API solo la acepta si esa audiencia coincide con la suya configurada y
+para la lista cerrada de lectura. Es el mismo dominio de confianza, no un tercero. Si el conector se separase a otro
+dominio de confianza, habría que emitir credenciales distintas para la API (intercambio de credenciales).
+
+### Implementación
+
+- Migración aditiva `0095_a11_aplicaciones_conectadas`: `oauth_clients`, `oauth_authorization_requests`, `oauth_grants`,
+  `oauth_grant_credentials` (solo huellas; nada se borra: revocar/rotar/consumir son marcas con fecha).
+- API: `auth/oauth-core.ts` (autenticación `tlo_`), `auth/oauth.ts` (metadatos, registro, authorize, token, revoke;
+  consentimiento `api/v1/oauth/requests/:id`; `api/v1/me/connected-apps`). CORS de las rutas OAuth públicas solo para
+  los orígenes de retorno permitidos. Bitácora: `connected_app.authorize`, `connected_app.deny`, `connected_app.revoke`.
+- Web: `/autorizar` (inicio de sesión en la propia pestaña + consentimiento) y «Aplicaciones conectadas» en Mi cuenta.
+- Conector: `apps/mcp/src/http.ts` (`npm run start:http -w apps/mcp`), metadatos RFC 9728 y `401` con
+  `WWW-Authenticate: Bearer resource_metadata=…`.
+
+### Decisiones que quedan al propietario (no bloquean el código; sí el uso real con Claude.ai/ChatGPT)
+
+| Decisión | Opciones | Recomendación | Consecuencia |
+| --- | --- | --- | --- |
+| Publicar API, web y conector por HTTPS | (a) dominio propio + proxy con TLS en un servidor; (b) túnel temporal (p. ej. Cloudflare Tunnel) solo para un ensayo; (c) no publicar todavía | (b) para un ensayo acotado con una cuenta de prueba, luego (a) | Sin publicación, Claude.ai/ChatGPT no pueden conectarse (siguen valiendo Claude Desktop/Code) |
+| Orígenes de retorno permitidos | por omisión claude.ai, claude.com, chatgpt.com; ampliar o reducir | Mantener los tres; añadir otros solo con nombre y motivo | Un origen permitido puede obtener acceso **si la persona lo autoriza** |
+| Inicio de sesión corporativo (SSO) en `/autorizar` | hoy solo correo y contraseña en la pestaña de consentimiento | Añadirlo cuando una organización use SSO de verdad | Quien solo tenga SSO no puede autorizar desde la web todavía |
+
+### Límites de la fase 2
+
+- No acredita producción ni uso real con Claude.ai/ChatGPT: se probó con un **cliente OAuth simulado** y el cliente MCP
+  oficial del SDK contra la API real (E2E). La interoperabilidad con cada proveedor se comprueba al publicar.
+- El límite de registros es por IP: detrás de un proxy exige `TRUST_PROXY=true` para ver la IP real.
+- Clientes registrados sin uso no se purgan todavía (no contienen secretos).

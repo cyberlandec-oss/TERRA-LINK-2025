@@ -5,7 +5,7 @@ import { ApiError, api } from '../../lib/api';
 import { LanguageSwitcher, useI18n } from '../../lib/i18n';
 import { useWorkspace } from '../../lib/workspace';
 import { Alert, ErrorPanel, Loading, PageHeader, StatusBadge } from '../../lib/ui';
-import { AsistenteIaSection } from '../../lib/asistente-ia';
+import { AplicacionesConectadasSection, AsistenteIaSection } from '../../lib/asistente-ia';
 
 // Mi cuenta (P1-015 / D-54): idioma de la interfaz y vínculo de la identidad corporativa (OIDC).
 // A-11 / D-55: tokens personales de solo lectura para asistentes de IA (MCP), en `lib/asistente-ia.tsx`.
@@ -96,6 +96,7 @@ export default function CuentaPage() {
       </section>
 
       <AsistenteIaSection />
+      <AplicacionesConectadasSection />
 
       <section className="card" aria-labelledby="cta-sso">
         <h2 id="cta-sso">{t('Identidad corporativa (acceso federado)')}</h2>

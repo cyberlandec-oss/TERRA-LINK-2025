@@ -258,3 +258,10 @@ Clasificación de la identidad del productor: documento, teléfono y dirección 
 ## Tokens personales de acceso (migración 0094; A-11 / D-55; 2026-12-19)
 
 `personal_access_tokens`: `user_id` (titular), `name` (1–80), `token_prefix` (visible), `token_hash` (SHA-256 hex del secreto, único; el secreto no se guarda), `scope` (`mcp:read`), `user_token_version` (la `token_version` de la cuenta al crearlo: si cambia, el token deja de valer), `expires_at` (obligatorio, posterior a `created_at`), `last_used_at` (granularidad de 1 min), `revoked_at`/`revoked_by` (ambos o ninguno). Revocar es una marca: no se borran filas.
+
+## Aplicaciones conectadas por OAuth (migración 0095; A-11 fase 2 / D-56; 2026-12-19)
+
+- `oauth_clients`: `client_id` (`tlc_…`, público), `client_name` (declarado por la aplicación, 1–120), `redirect_uris` (1–5, orígenes permitidos). Sin secreto.
+- `oauth_authorization_requests`: solicitud pendiente de consentimiento (`redirect_uri`, `state`, `code_challenge` S256, `scope`, `resource`, `expires_at`), decisión (`decision` `APPROVED|DENIED`, `decided_at`, `decided_by`), código (`code_hash`, `code_expires_at`, `code_used_at`) y `grant_id` emitido.
+- `oauth_grants`: autorización concedida por `user_id` a `client_id` (`scope`, `resource` = audiencia, `user_token_version`, `last_used_at`, `revoked_at`/`revoked_reason` `USER|CLIENT|REUSE_DETECTED`/`revoked_by`).
+- `oauth_grant_credentials`: `kind` `ACCESS|REFRESH`, `secret_hash` (SHA-256, único), `expires_at`, `rotated_at` (renovación usada), `revoked_at`. Ninguna tabla guarda secretos; nada se borra.

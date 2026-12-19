@@ -144,3 +144,70 @@ export function AsistenteIaSection() {
     </section>
   );
 }
+
+// A-11 fase 2 / D-56 — Aplicaciones conectadas por OAuth (conector MCP remoto: Claude.ai, ChatGPT).
+// La persona autoriza cada aplicación en /autorizar con su sesión; aquí ve las suyas y las revoca. Mismo alcance de solo lectura.
+interface AppConectada {
+  id: string; client_name: string; redirect_origin: string; scope: string; status: 'ACTIVE' | 'REVOKED';
+  created_at: string; last_used_at: string | null; revoked_at: string | null; revoked_reason: 'USER' | 'CLIENT' | 'REUSE_DETECTED' | null;
+}
+const MOTIVO: Record<NonNullable<AppConectada['revoked_reason']>, string> = {
+  USER: 'Revocada por ti', CLIENT: 'Desconectada desde la aplicación', REUSE_DETECTED: 'Revocada por seguridad (credencial reutilizada)',
+};
+
+export function AplicacionesConectadasSection() {
+  const { t } = useI18n();
+  const [datos, setDatos] = useState<{ enabled: boolean; items: AppConectada[] } | null>(null);
+  const [error, setError] = useState<ApiError | null>(null);
+  const [errorAccion, setErrorAccion] = useState<ApiError | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const cargar = useCallback(async () => {
+    setError(null);
+    try { setDatos(await api<{ enabled: boolean; items: AppConectada[] }>('/api/v1/me/connected-apps')); } catch (err) { setError(err as ApiError); }
+  }, []);
+  useEffect(() => { void cargar(); }, [cargar]);
+
+  async function revocar(id: string) {
+    setBusy(true); setErrorAccion(null);
+    try { await api(`/api/v1/me/connected-apps/${id}/revoke`, { method: 'POST' }); await cargar(); }
+    catch (err) { setErrorAccion(err as ApiError); } finally { setBusy(false); }
+  }
+
+  return (
+    <section className="card" aria-labelledby="cta-apps">
+      <h2 id="cta-apps">{t('Aplicaciones conectadas')}</h2>
+      <p>{t('Asistentes de IA en la web (Claude.ai, ChatGPT) que autorizaste para consultar Terra Link en tu nombre, con el mismo acceso de solo lectura. Revoca una aplicación para cortar su acceso al instante.')}</p>
+      {datos && !datos.enabled && <Alert tone="info" title={t('Conexión remota no habilitada')}><p>{t('Este Terra Link no tiene habilitada la conexión de asistentes por la web. Puedes usar un token personal con Claude Desktop.')}</p></Alert>}
+      {errorAccion && <ErrorPanel error={errorAccion} />}
+      {error && <ErrorPanel error={error} onRetry={cargar} />}
+      {!datos && !error && <Loading label={t('Cargando…')} />}
+      {datos && datos.items.length === 0 && <p>{t('No has conectado ninguna aplicación.')}</p>}
+      {datos && datos.items.length > 0 && (
+        <div className="table-wrap"><table aria-label={t('Aplicaciones conectadas')}>
+          <thead><tr>
+            <th scope="col">{t('Aplicación')}</th><th scope="col">{t('Destino')}</th><th scope="col">{t('Estado')}</th>
+            <th scope="col">{t('Autorizada')}</th><th scope="col">{t('Último uso')}</th>
+            <th scope="col"><span className="visually-hidden">{t('Acciones')}</span></th>
+          </tr></thead>
+          <tbody>{datos.items.map((x) => (
+            <tr key={x.id}>
+              <td>{x.client_name}</td>
+              <td><code>{x.redirect_origin}</code></td>
+              <td>
+                <StatusBadge tone={x.status === 'ACTIVE' ? 'valid' : 'blocked'}>{x.status === 'ACTIVE' ? t('Activa') : t('Revocada')}</StatusBadge>
+                {x.revoked_reason && <span className="field-help"> {t(MOTIVO[x.revoked_reason])}</span>}
+              </td>
+              <td>{new Date(x.created_at).toLocaleString()}</td>
+              <td>{x.last_used_at ? new Date(x.last_used_at).toLocaleString() : t('Nunca')}</td>
+              <td>{x.status === 'ACTIVE' && (
+                <button type="button" className="secondary inline" disabled={busy} onClick={() => void revocar(x.id)}
+                  aria-label={t('Revocar {nombre}', { nombre: x.client_name })}>{t('Revocar')}</button>
+              )}</td>
+            </tr>
+          ))}</tbody>
+        </table></div>
+      )}
+    </section>
+  );
+}

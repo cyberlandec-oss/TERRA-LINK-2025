@@ -1000,6 +1000,59 @@ export interface ImportReferencesTable {
 }
 
 /** A-11 / D-55: token personal de acceso (solo la huella del secreto; alcance cerrado y vencimiento obligatorio). */
+// A-11 fase 2 / D-56: aplicaciones conectadas por OAuth 2.1 (migración 0095).
+export interface OAuthClientsTable {
+  id: string;
+  client_id: string;
+  client_name: string;
+  redirect_uris: string[];
+  created_at: Timestamp;
+}
+
+export interface OAuthGrantsTable {
+  id: string;
+  client_id: string;
+  user_id: string;
+  scope: string;
+  resource: string;
+  user_token_version: number;
+  created_at: Timestamp;
+  last_used_at: Timestamp | null;
+  revoked_at: Timestamp | null;
+  revoked_reason: 'USER' | 'CLIENT' | 'REUSE_DETECTED' | null;
+  revoked_by: string | null;
+}
+
+export interface OAuthAuthorizationRequestsTable {
+  id: string;
+  client_id: string;
+  redirect_uri: string;
+  state: string | null;
+  code_challenge: string;
+  scope: string;
+  resource: string;
+  created_at: Timestamp;
+  expires_at: Timestamp;
+  decision: 'APPROVED' | 'DENIED' | null;
+  decided_at: Timestamp | null;
+  decided_by: string | null;
+  code_hash: string | null;
+  code_expires_at: Timestamp | null;
+  code_used_at: Timestamp | null;
+  grant_id: string | null;
+}
+
+export interface OAuthGrantCredentialsTable {
+  id: string;
+  grant_id: string;
+  kind: 'ACCESS' | 'REFRESH';
+  secret_hash: string;
+  created_at: Timestamp;
+  expires_at: Timestamp;
+  rotated_at: Timestamp | null;
+  revoked_at: Timestamp | null;
+}
+
 export interface PersonalAccessTokensTable {
   id: string;
   user_id: string;
@@ -1101,6 +1154,10 @@ export interface Database {
   sso_flows: SsoFlowsTable;
   revoked_sessions: RevokedSessionsTable;
   personal_access_tokens: PersonalAccessTokensTable;
+  oauth_clients: OAuthClientsTable;
+  oauth_grants: OAuthGrantsTable;
+  oauth_authorization_requests: OAuthAuthorizationRequestsTable;
+  oauth_grant_credentials: OAuthGrantCredentialsTable;
   email_verifications: EmailVerificationsTable;
   document_extractions: DocumentExtractionsTable;
   document_extraction_fields: DocumentExtractionFieldsTable;

@@ -216,7 +216,7 @@ describeDb('A-11 tokens personales de acceso (solo lectura, PostgreSQL real)', (
     const publicas = alcanzadas.filter((c) => !ALCANZABLES.has(c));
     expect(anomalas).toEqual([]);
     expect([...ALCANZABLES].filter((c) => !alcanzadas.includes(c))).toEqual([]);
-    expect(publicas.every((c) => /^(get|post) \/(health|version|operations\/alerts|api\/v1\/(auth|invitations|public-references|catalog))/.test(c))).toBe(true);
+    expect(publicas.every((c) => /^(get|post) \/(health|version|operations\/alerts|api\/v1\/(auth|invitations|public-references|catalog)|\.well-known\/oauth-|oauth\/)/.test(c))).toBe(true);
     expect(alcanzadas.filter((c) => !c.startsWith('get ') && ALCANZABLES.has(c))).toEqual([]);
   }, 300_000);
 });

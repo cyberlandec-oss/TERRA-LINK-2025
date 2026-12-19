@@ -199,6 +199,18 @@ cobertura y limitaciones a la vista). **No es validación jurídica ni adopción
 cambia ninguna conclusión: `UNDETERMINED`, `RISK_CATALOG_APPROVED` (sigue `NOT_EVALUABLE`), `READY` y el despacho no
 cambian. Sigue pendiente D-07.5/D-07.6 y la revisión regulatoria. Contenido y opciones: `docs/decisiones/D-07-MATRIZ-CATALOGO.md` §5.
 
+### D-56 — Conector MCP remoto con OAuth 2.1 (A-11 fase 2) — **IMPLEMENTADA con valores PROPUESTOS, desactivada por defecto (2026-12-19)**
+
+A pedido del propietario («Continúa con la fase 2»). La API actúa como servidor de autorización OAuth 2.1 (metadatos
+RFC 8414, registro dinámico RFC 7591 solo de clientes públicos y con destinos de retorno de orígenes permitidos —por
+omisión claude.ai, claude.com, chatgpt.com—, PKCE S256 obligatorio, audiencia RFC 8707 fija = `MCP_RESOURCE_URL`, `iss`
+RFC 9207, revocación RFC 7009). La persona autoriza en `/autorizar` con su sesión y revoca en «Aplicaciones conectadas».
+Credenciales opacas con huella: acceso `tlo_` 1 h, renovación rotatoria con detección de reutilización. **Mismo alcance
+cerrado de solo lectura que el token personal.** `apps/mcp` añade un modo HTTP sin estado (RFC 9728). Con
+`OAUTH_ENABLED=false` (por omisión) nada de esto está activo. **Pendiente del propietario**: publicar API, web y conector
+por HTTPS (sin eso Claude.ai/ChatGPT no pueden conectarse), confirmar los orígenes de retorno y si se añade SSO en
+`/autorizar`. Detalle, alternativas y opciones: `docs/decisiones/A-11-MCP-ASISTENTES-IA.md` § Fase 2.
+
 ### D-55 — Conector MCP para asistentes de IA (A-11) — **ADOPTADA por el propietario (2026-12-19), fase 1**
 
 Cinco decisiones presentadas juntas y adoptadas con la recomendación: (1) primera entrega **local** (Claude Desktop /

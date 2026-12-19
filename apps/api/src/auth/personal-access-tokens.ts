@@ -7,7 +7,7 @@ import { AuditService } from '../audit/audit.service';
 import { conflict, forbidden, notFound } from '../common/errors';
 import { DB } from '../db/database';
 import type { Database } from '../db/schema';
-import { CurrentUser, type AuthedRequest, type AuthUser } from './auth';
+import { CurrentUser, isDelegated, type AuthedRequest, type AuthUser } from './auth';
 import { generatePat, PAT_DEFAULT_DAYS, PAT_MAX_ACTIVE_PER_USER, PAT_MAX_DAYS, PAT_SCOPE } from './pat';
 
 // A-11 / D-55: gestión de los tokens personales de acceso (crear, listar, revocar) por su titular con sesión
@@ -32,8 +32,8 @@ function view(t: TokenRow, now = Date.now()) {
 }
 
 /** Gestionar tokens exige una sesión interactiva: un token no crea, lista ni revoca tokens. */
-function requireInteractive(user: AuthUser) {
-  if (user.method === 'pat') throw forbidden('TOKEN_SCOPE_NOT_ALLOWED', 'Un token de acceso no puede gestionar tokens. Inicia sesión en Terra Link.');
+export function requireInteractive(user: AuthUser) {
+  if (isDelegated(user)) throw forbidden('TOKEN_SCOPE_NOT_ALLOWED', 'Un token de acceso no puede gestionar tokens. Inicia sesión en Terra Link.');
 }
 
 @ApiTags('me')
