@@ -18183,6 +18183,10 @@
             "type": "string",
             "description": "Fecha desde la que debe haber cobertura (AAAA-MM-DD), p. ej. el corte del Reglamento."
           },
+          "dataset_roles": {
+            "type": "object",
+            "description": "Rol de cada dataset exigido: CHANGE (por omisión; su periodo debe llegar hasta la fecha del análisis) o BASELINE (basta que contenga la fecha de corte)."
+          },
           "reason": {
             "type": "string"
           },

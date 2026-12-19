@@ -207,6 +207,30 @@ describeDb('SAT-08 F4 análisis propio sobre ráster', () => {
     expect((await lista(plotPt)).primary_comparison.status).toBe('NOT_COMPARABLE');
   });
 
+  it('cobertura calculada (criterio estricto): sin criterio no se calcula; con extensiones verificadas el dato que termina en 2024 da PARCIAL; con uno que llega a la fecha, FULL', async () => {
+    const lista = async (plot: string) => (await http().get(`${org()}/plots/${plot}/raster-analyses`).set(as(ADMIN)).expect(200)).body.items[0].computed_coverage;
+    await ask(plotPoly).expect(201);
+    expect(await lista(plotPoly)).toMatchObject({ computed_coverage: 'NOT_COMPUTABLE', criterion_version: null });
+    const ext = (dataset_key: string, over: Record<string, unknown> = {}) => http().post('/api/v1/platform/satellite/dataset-extents').set(as(SUPER)).send({
+      operation_id: randomUUID(), provider_code: 'TL_RASTER', dataset_key, dataset_name: `${dataset_key} (PRUEBA)`, extent_geojson: caja(-100, -10, -70, 10), period_start: '2001-01-01', period_end: '2024-12-31',
+      source_url: 'https://example.org/ficha-de-prueba', source_note: 'Envolvente de las teselas registradas, leída de los archivos (PRUEBA).', ...over });
+    const hansen = (await ext('HANSEN_GFC').expect(201)).body.extent.id;
+    await ext('JRC_GFC2020', { period_start: '2020-01-01', period_end: '2020-12-31' }).expect(201);
+    expect((await http().post('/api/v1/platform/satellite/coverage-criteria').set(as(SUPER)).send({ operation_id: randomUUID(), provider_code: 'TL_RASTER', version: '1.0.0', required_datasets: ['HANSEN_GFC', 'JRC_GFC2020'],
+      dataset_roles: { OTRO: 'BASELINE' }, period_from: '2020-12-31', reason: 'Rol sobre un dataset que el criterio no exige (PRUEBA).' }).expect(422)).body.error.code).toBe('CRITERION_ROLES_INVALID');
+    await http().post('/api/v1/platform/satellite/coverage-criteria').set(as(SUPER)).send({ operation_id: randomUUID(), provider_code: 'TL_RASTER', version: '1.0.0', required_datasets: ['HANSEN_GFC', 'JRC_GFC2020'],
+      dataset_roles: { JRC_GFC2020: 'BASELINE' }, period_from: '2020-12-31', reason: 'Criterio estricto D6 (PRUEBA): el cambio debe llegar a la fecha del análisis.' }).expect(201);
+    await ask(plotPoly).expect(201);
+    const parcial = await lista(plotPoly);
+    expect(parcial).toMatchObject({ computed_coverage: 'PARTIAL', criterion_version: '1.0.0' });
+    expect(parcial.datasets).toEqual(expect.arrayContaining([expect.objectContaining({ dataset_key: 'HANSEN_GFC', role: 'CHANGE', check: 'PERIOD_NOT_COVERED' }), expect.objectContaining({ dataset_key: 'JRC_GFC2020', role: 'BASELINE', check: 'OK' })]));
+    // Un dato de cambio posterior (verificado y registrado como corrección) completa la cobertura sin tocar el criterio.
+    await ext('HANSEN_GFC', { period_end: '2099-12-31', supersedes_id: hansen, source_note: 'Versión posterior del dato (PRUEBA).' }).expect(201);
+    expect(await lista(plotPoly)).toMatchObject({ computed_coverage: 'FULL' });
+    // Un análisis sin completar no es calculable.
+    expect((await ask(plotNoGeo).expect(201)).body.analysis.computed_coverage).toMatchObject({ computed_coverage: 'NOT_COMPUTABLE' });
+  });
+
   it('los registros son append-only', async () => {
     await expect(sql`UPDATE satellite_raster_analyses SET status = 'COMPLETED'`.execute(h.db)).rejects.toThrow(/append-only/);
     await expect(sql`DELETE FROM satellite_raster_analyses`.execute(h.db)).rejects.toThrow(/append-only/);

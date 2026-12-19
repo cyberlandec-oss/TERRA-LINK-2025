@@ -18,14 +18,15 @@ import { PlotsService } from '../plots/plots';
 export type ComputedCoverage = 'FULL' | 'PARTIAL' | 'NONE' | 'NOT_COMPUTABLE';
 export type DatasetCheck = 'OK' | 'NO_EXTENT' | 'OUTSIDE_EXTENT' | 'PERIOD_NOT_COVERED' | 'NOT_REPORTED' | 'NO_ANALYSIS_DATE';
 
-export interface CriterionInput { version: string; required_datasets: string[]; period_from: string }
+export type DatasetRole = 'CHANGE' | 'BASELINE';
+export interface CriterionInput { version: string; required_datasets: string[]; period_from: string; dataset_roles?: Record<string, DatasetRole> }
 export interface ExtentInput { id: string; period_start: string; period_end: string; contains_geometry: boolean }
 export interface CoverageComputation {
   computed_coverage: ComputedCoverage;
   basis: string | null;
   reason: string;
   criterion_version: string | null;
-  datasets: Array<{ dataset_key: string; check: DatasetCheck; extent_id: string | null }>;
+  datasets: Array<{ dataset_key: string; role: DatasetRole; check: DatasetCheck; extent_id: string | null }>;
 }
 
 /** Función pura: sin acceso a datos. `indicatorKeys` son las propiedades NO nulas que devolvió el proveedor. */
@@ -34,14 +35,16 @@ export function computeCoverage(input: { criterion: CriterionInput | null; exten
   if (!criterion) return { computed_coverage: 'NOT_COMPUTABLE', basis: null, reason: 'No hay un criterio de cobertura vigente para este proveedor: no se calcula.', criterion_version: null, datasets: [] };
   const datasets = criterion.required_datasets.map((key) => {
     const e = extents[key];
+    const role: DatasetRole = criterion.dataset_roles?.[key] === 'BASELINE' ? 'BASELINE' : 'CHANGE';
     let check: DatasetCheck;
     if (!e) check = 'NO_EXTENT';
     else if (!analysisDate) check = 'NO_ANALYSIS_DATE';
     else if (!e.contains_geometry) check = 'OUTSIDE_EXTENT';
-    else if (e.period_start > criterion.period_from || e.period_end < analysisDate.slice(0, 10)) check = 'PERIOD_NOT_COVERED';
+    // CHANGE: el periodo debe llegar hasta la fecha del análisis (criterio estricto). BASELINE: basta que contenga la fecha de corte.
+    else if (e.period_start > criterion.period_from || e.period_end < (role === 'BASELINE' ? criterion.period_from : analysisDate.slice(0, 10))) check = 'PERIOD_NOT_COVERED';
     else if (!indicatorKeys.some((k) => k.startsWith(key))) check = 'NOT_REPORTED';
     else check = 'OK';
-    return { dataset_key: key, check, extent_id: e?.id ?? null };
+    return { dataset_key: key, role, check, extent_id: e?.id ?? null };
   });
   // Si de algún dataset exigido no se sabe nada verificable, no se juzga: ni cubierto ni descubierto.
   const sinBase = datasets.filter((d) => d.check === 'NO_EXTENT' || d.check === 'NO_ANALYSIS_DATE').map((d) => d.dataset_key);
@@ -57,6 +60,34 @@ export function computeCoverage(input: { criterion: CriterionInput | null; exten
     reason: cov === 'FULL' ? 'Todos los datasets exigidos cubren la parcela y el periodo, y el proveedor informó valores para ellos. No prueba ausencia de deforestación.' : `Cobertura ${cov === 'NONE' ? 'ausente' : 'parcial'}: ${fallos.join('; ')}.` };
 }
 
+/** Criterio vigente del proveedor y sus extensiones vigentes (no retiradas), con la contención de la geometría de la versión de parcela. Solo lectura. */
+export async function criterionAndExtents(db: Kysely<Database>, orgId: string, providerCode: string, plotVersionId: string) {
+  const criterion = (await sql<{ version: string; required_datasets: string[]; period_from: string; dataset_roles: Record<string, DatasetRole> }>`
+    SELECT c.version, c.required_datasets, c.period_from::text AS period_from, c.dataset_roles FROM satellite_coverage_criteria c
+     WHERE c.provider_code = ${providerCode} AND NOT EXISTS (SELECT 1 FROM satellite_coverage_criteria n WHERE n.supersedes_id = c.id)`.execute(db)).rows[0] ?? null;
+  const extents: Record<string, ExtentInput> = {};
+  if (criterion) {
+    const rows = await sql<{ id: string; dataset_key: string; period_start: string; period_end: string; contains_geometry: boolean }>`
+      SELECT e.id, e.dataset_key, e.period_start::text AS period_start, e.period_end::text AS period_end,
+             COALESCE((SELECT ST_Covers(e.extent, v.geometry) FROM plot_versions v WHERE v.organization_id = ${orgId} AND v.id = ${plotVersionId}), false) AS contains_geometry
+        FROM satellite_dataset_extents e
+       WHERE e.provider_code = ${providerCode} AND e.dataset_key = ANY(${criterion.required_datasets}::text[]) AND NOT e.retired
+         AND NOT EXISTS (SELECT 1 FROM satellite_dataset_extents n WHERE n.supersedes_id = e.id)`.execute(db);
+    for (const e of rows.rows) extents[e.dataset_key] = e;
+  }
+  return { criterion, extents };
+}
+
+/** Cobertura calculada de un análisis PROPIO sobre ráster (TL_RASTER). Los datasets «reportados» son los de los productos cuyas teselas usó el análisis; solo un análisis completo es calculable. */
+export async function computeForRasterAnalysis(db: Kysely<Database>, orgId: string, a: { plot_version_id: string; status: string; requested_at: string | Date; tiles: unknown }): Promise<CoverageComputation> {
+  if (a.status !== 'COMPLETED') return { computed_coverage: 'NOT_COMPUTABLE', basis: null, reason: 'El análisis propio no se completó: no se calcula cobertura.', criterion_version: null, datasets: [] };
+  const productIds = [...new Set((Array.isArray(a.tiles) ? a.tiles : []).map((t) => (t as { product_id?: string }).product_id).filter((x): x is string => !!x))];
+  const used = productIds.length ? (await sql<{ dataset_key: string }>`SELECT DISTINCT dataset_key FROM satellite_raster_products WHERE id = ANY(${productIds}::uuid[])`.execute(db)).rows.map((r) => r.dataset_key) : [];
+  const { criterion, extents } = await criterionAndExtents(db, orgId, 'TL_RASTER', a.plot_version_id);
+  const date = a.requested_at instanceof Date ? a.requested_at.toISOString() : String(a.requested_at);
+  return computeCoverage({ criterion, extents, indicatorKeys: used, analysisDate: date });
+}
+
 /** Carga criterio, extensiones vigentes y contención geométrica para un resultado, y calcula. Solo lectura. */
 export async function computeForResult(db: Kysely<Database>, orgId: string, resultId: string): Promise<CoverageComputation & { result_id: string; plot_id: string }> {
   const r = (await sql<{ plot_id: string; plot_version_id: string; provider_code: string; analysis_date: string | null; indicators: Record<string, unknown> }>`
@@ -64,19 +95,7 @@ export async function computeForResult(db: Kysely<Database>, orgId: string, resu
       FROM satellite_results r JOIN satellite_jobs j ON j.organization_id = r.organization_id AND j.id = r.job_id
      WHERE r.organization_id = ${orgId} AND r.id = ${resultId}`.execute(db)).rows[0];
   if (!r) throw notFound();
-  const criterion = (await sql<{ version: string; required_datasets: string[]; period_from: string }>`
-    SELECT c.version, c.required_datasets, c.period_from::text AS period_from FROM satellite_coverage_criteria c
-     WHERE c.provider_code = ${r.provider_code} AND NOT EXISTS (SELECT 1 FROM satellite_coverage_criteria n WHERE n.supersedes_id = c.id)`.execute(db)).rows[0] ?? null;
-  const extents: Record<string, ExtentInput> = {};
-  if (criterion) {
-    const rows = await sql<{ id: string; dataset_key: string; period_start: string; period_end: string; contains_geometry: boolean }>`
-      SELECT e.id, e.dataset_key, e.period_start::text AS period_start, e.period_end::text AS period_end,
-             COALESCE((SELECT ST_Covers(e.extent, v.geometry) FROM plot_versions v WHERE v.organization_id = ${orgId} AND v.id = ${r.plot_version_id}), false) AS contains_geometry
-        FROM satellite_dataset_extents e
-       WHERE e.provider_code = ${r.provider_code} AND e.dataset_key = ANY(${criterion.required_datasets}::text[]) AND NOT e.retired
-         AND NOT EXISTS (SELECT 1 FROM satellite_dataset_extents n WHERE n.supersedes_id = e.id)`.execute(db);
-    for (const e of rows.rows) extents[e.dataset_key] = e;
-  }
+  const { criterion, extents } = await criterionAndExtents(db, orgId, r.provider_code, r.plot_version_id);
   const indicatorKeys = Object.entries(r.indicators ?? {}).filter(([, v]) => v !== null && v !== undefined).map(([k]) => k);
   return { ...computeCoverage({ criterion, extents, indicatorKeys, analysisDate: r.analysis_date }), result_id: resultId, plot_id: r.plot_id };
 }
@@ -105,6 +124,7 @@ export class DefineCriterionDto {
   @ApiProperty({ description: 'Versión del criterio (x.y.z).' }) @IsString() @Matches(/^[0-9]+\.[0-9]+\.[0-9]+$/) version!: string;
   @ApiProperty({ type: [String], description: 'Datasets (dataset_key) cuya cobertura exige el criterio.' }) @IsArray() @ArrayMinSize(1) @ArrayMaxSize(40) @IsString({ each: true }) @Matches(/^[A-Za-z0-9_.-]{2,60}$/, { each: true }) required_datasets!: string[];
   @ApiProperty({ description: 'Fecha desde la que debe haber cobertura (AAAA-MM-DD), p. ej. el corte del Reglamento.' }) @IsISO8601() period_from!: string;
+  @ApiPropertyOptional({ description: 'Rol de cada dataset exigido: CHANGE (por omisión; su periodo debe llegar hasta la fecha del análisis) o BASELINE (basta que contenga la fecha de corte).' }) @IsOptional() @IsObject() dataset_roles?: Record<string, 'CHANGE' | 'BASELINE'>;
   @ApiProperty() @IsString() @Length(3, 500) reason!: string;
   @ApiPropertyOptional({ description: 'Criterio vigente que sustituye.' }) @IsOptional() @IsUUID() supersedes_id?: string;
 }
@@ -166,6 +186,8 @@ export class CoverageService {
     }
     if (!(await sql`SELECT 1 FROM satellite_providers WHERE code = ${dto.provider_code}`.execute(this.db)).rows[0]) throw new AppError(422, 'PROVIDER_UNKNOWN', 'El proveedor no figura en el registro.', [{ field: 'provider_code', reason: 'UNKNOWN' }]);
     if (new Set(dto.required_datasets).size !== dto.required_datasets.length) throw new AppError(422, 'CRITERION_DATASETS_DUPLICATED', 'Hay datasets repetidos en el criterio.');
+    const roles = dto.dataset_roles ?? {};
+    if (Object.entries(roles).some(([k, v]) => !dto.required_datasets.includes(k) || (v !== 'CHANGE' && v !== 'BASELINE'))) throw new AppError(422, 'CRITERION_ROLES_INVALID', 'Cada rol debe ser CHANGE o BASELINE y referirse a un dataset exigido por el criterio.', [{ field: 'dataset_roles', reason: 'INVALID' }]);
     if ((await sql`SELECT 1 FROM satellite_coverage_criteria WHERE provider_code = ${dto.provider_code} AND version = ${dto.version}`.execute(this.db)).rows[0]) throw conflict('CRITERION_VERSION_EXISTS', 'Esa versión del criterio ya existe: no se edita, se publica otra.');
     const latest = (await sql<{ id: string }>`SELECT c.id FROM satellite_coverage_criteria c WHERE c.provider_code = ${dto.provider_code} AND NOT EXISTS (SELECT 1 FROM satellite_coverage_criteria n WHERE n.supersedes_id = c.id)`.execute(this.db)).rows[0];
     if (latest && dto.supersedes_id !== latest.id) throw conflict('CRITERION_SUPERSEDES_REQUIRED', 'Ya hay un criterio vigente para ese proveedor; indica cuál sustituyes con supersedes_id.');
@@ -173,17 +195,17 @@ export class CoverageService {
     const id = randomUUID();
     await this.db.transaction().execute(async (trx) => {
       await sql`
-        INSERT INTO satellite_coverage_criteria (id, provider_code, version, required_datasets, period_from, reason, decided_by, supersedes_id, operation_id)
-        VALUES (${id}, ${dto.provider_code}, ${dto.version}, ${dto.required_datasets}::text[], ${dto.period_from}::date, ${dto.reason.trim()}, ${user.id}, ${dto.supersedes_id ?? null}, ${dto.operation_id})`.execute(trx);
+        INSERT INTO satellite_coverage_criteria (id, provider_code, version, required_datasets, dataset_roles, period_from, reason, decided_by, supersedes_id, operation_id)
+        VALUES (${id}, ${dto.provider_code}, ${dto.version}, ${dto.required_datasets}::text[], ${JSON.stringify(roles)}::jsonb, ${dto.period_from}::date, ${dto.reason.trim()}, ${user.id}, ${dto.supersedes_id ?? null}, ${dto.operation_id})`.execute(trx);
       await this.audit.record(trx, { organizationId: null, actorUserId: user.id, action: 'satellite.coverage_criterion_defined', entityType: 'satellite_coverage_criterion', entityId: id, requestId, result: 'SUCCESS',
-        reason: dto.reason.trim(), after: { provider_code: dto.provider_code, version: dto.version, required_datasets: dto.required_datasets, period_from: dto.period_from, supersedes_id: dto.supersedes_id ?? null } });
+        reason: dto.reason.trim(), after: { provider_code: dto.provider_code, version: dto.version, required_datasets: dto.required_datasets, dataset_roles: roles, period_from: dto.period_from, supersedes_id: dto.supersedes_id ?? null } });
     });
     return { replayed: false, criterion: { id, version: dto.version }, note: 'El criterio define qué datasets exige el cálculo; no declara ninguna cobertura por sí solo.' };
   }
 
   async listCriteria(user: AuthUser) {
     this.authz.requirePlatform(user, SATELLITE_COVERAGE_MANAGE as never);
-    const rows = await sql`SELECT c.id, c.provider_code, c.version, c.required_datasets, c.period_from::text, c.reason, c.decided_at, c.supersedes_id,
+    const rows = await sql`SELECT c.id, c.provider_code, c.version, c.required_datasets, c.dataset_roles, c.period_from::text, c.reason, c.decided_at, c.supersedes_id,
         NOT EXISTS (SELECT 1 FROM satellite_coverage_criteria n WHERE n.supersedes_id = c.id) AS current FROM satellite_coverage_criteria c ORDER BY c.provider_code, c.decided_at DESC`.execute(this.db);
     return { criteria: rows.rows };
   }

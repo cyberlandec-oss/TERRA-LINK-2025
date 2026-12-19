@@ -12,6 +12,7 @@ import { CurrentUser, type AuthUser, type AuthedRequest } from '../auth/auth';
 import { PlotsService } from '../plots/plots';
 import { analyzeRaster, type RasterAnalysisResult, type RasterEdgeRule } from './raster-client';
 import { RASTER_PROVIDER_CODE } from './raster';
+import { computeForRasterAnalysis } from './coverage';
 import { SATELLITE_READ, SATELLITE_REQUEST } from './satellite';
 
 // SAT-08 F4 · análisis propio (TL_RASTER, rol CROSS_CHECK) de una versión de parcela contra ráster abierto. Especificación y decisiones D1–D6 (aprobadas 2026-12-18):
@@ -240,7 +241,8 @@ export class RasterAnalysisService {
   private async viewWithComparison(r: Row, currentVersionId: string | null, orgId: string, db: Kysely<Database> = this.db) {
     const result = r.result as { summary?: unknown; precautionary_upper_bound?: unknown } | null;
     const primary_comparison = await comparisonForRow(db, orgId, { plot_version_id: String(r.plot_version_id), status: String(r.status), geometry_mode: String(r.geometry_mode), parameters: r.parameters, summary: result?.summary, upper_bound: result?.precautionary_upper_bound });
-    return { ...this.view(r, currentVersionId), primary_comparison };
+    const computed_coverage = await computeForRasterAnalysis(db, orgId, { plot_version_id: String(r.plot_version_id), status: String(r.status), requested_at: r.requested_at as string | Date, tiles: r.tiles });
+    return { ...this.view(r, currentVersionId), primary_comparison, computed_coverage };
   }
 
   /** Vista del registro: sin geometría. `applies_to_current_version` evita presentar como vigente un análisis de una versión anterior. */

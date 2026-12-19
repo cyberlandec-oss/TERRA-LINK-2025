@@ -37,4 +37,29 @@ describe('computeCoverage', () => {
     expect(r.computed_coverage).toBe('PARTIAL');
     expect(r.datasets.find((d) => d.dataset_key === 'TMF')?.check).toBe('NOT_REPORTED');
   });
+
+  // SAT-08 D6 (criterio ESTRICTO): un dataset de CAMBIO debe llegar hasta la fecha del análisis; uno de LÍNEA BASE basta que contenga la fecha de corte.
+  describe('roles de dataset (criterio estricto)', () => {
+    const critRoles = { version: '1.0.0', required_datasets: ['HANSEN', 'JRC'], period_from: '2020-12-31', dataset_roles: { JRC: 'BASELINE' as const } };
+    const hansen = (end: string) => ({ id: 'h', period_start: '2001-01-01', period_end: end, contains_geometry: true });
+    const jrc = { id: 'j', period_start: '2020-01-01', period_end: '2020-12-31', contains_geometry: true };
+    const run2 = (hEnd: string, date = '2026-12-18') => computeCoverage({ criterion: critRoles, extents: { HANSEN: hansen(hEnd), JRC: jrc }, indicatorKeys: ['HANSEN', 'JRC'], analysisDate: date });
+
+    it('Hansen termina en 2024 y el análisis es de 2026 → PARCIAL: la línea base basta, el cambio no llega a la fecha', () => {
+      const r = run2('2024-12-31');
+      expect(r.computed_coverage).toBe('PARTIAL');
+      expect(r.datasets).toEqual([{ dataset_key: 'HANSEN', role: 'CHANGE', check: 'PERIOD_NOT_COVERED', extent_id: 'h' }, { dataset_key: 'JRC', role: 'BASELINE', check: 'OK', extent_id: 'j' }]);
+      expect(r.reason).toMatch(/HANSEN: PERIOD_NOT_COVERED/);
+    });
+    it('al registrar un dato de cambio que llega a la fecha del análisis → FULL (sin tocar el criterio)', () => {
+      expect(run2('2026-12-31').computed_coverage).toBe('FULL');
+    });
+    it('la línea base que no contiene la fecha de corte no cuenta; sin rol declarado todos son CAMBIO (criterios anteriores intactos)', () => {
+      const r = computeCoverage({ criterion: critRoles, extents: { HANSEN: hansen('2026-12-31'), JRC: { ...jrc, period_end: '2020-06-30' } }, indicatorKeys: ['HANSEN', 'JRC'], analysisDate: '2026-12-18' });
+      expect(r.datasets.find((d) => d.dataset_key === 'JRC')?.check).toBe('PERIOD_NOT_COVERED');
+      const sinRoles = computeCoverage({ criterion: { ...critRoles, dataset_roles: undefined }, extents: { HANSEN: hansen('2026-12-31'), JRC: jrc }, indicatorKeys: ['HANSEN', 'JRC'], analysisDate: '2026-12-18' });
+      expect(sinRoles.datasets.every((d) => d.role === 'CHANGE')).toBe(true);
+      expect(sinRoles.computed_coverage).toBe('PARTIAL');
+    });
+  });
 });
