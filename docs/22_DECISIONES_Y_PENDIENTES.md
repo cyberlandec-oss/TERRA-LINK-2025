@@ -199,6 +199,18 @@ cobertura y limitaciones a la vista). **No es validación jurídica ni adopción
 cambia ninguna conclusión: `UNDETERMINED`, `RISK_CATALOG_APPROVED` (sigue `NOT_EVALUABLE`), `READY` y el despacho no
 cambian. Sigue pendiente D-07.5/D-07.6 y la revisión regulatoria. Contenido y opciones: `docs/decisiones/D-07-MATRIZ-CATALOGO.md` §5.
 
+### D-57 — Demo de autoservicio de 3 a 5 días provisionada desde el CRM — **PROPUESTA, pendiente del propietario (2026-12-24)**
+
+Pedido del propietario: quien solicita una demo en el sitio completa el diagnóstico; el CRM lo puntúa y, según la
+regla de otorgamiento, Terra Link crea una organización de demo con el rol de su tipo de empresa
+(exportador/procesador, acopiador/cooperativa o comprador), por 3 o 5 días, con vencimiento y suspensión automáticos.
+Decisión técnica: `docs/adr/0010-demo-autoservicio.md`. Proceso comercial: `docs/marketing/MKT-16-DEMO-AUTOSERVICIO.md`
+del repositorio del sitio y CRM. **Decisiones pendientes, presentadas juntas** (MKT-16 §11): (1) servidor del entorno
+de demo —bloquea solo la entrega E4—; (2) diagnóstico obligatorio; (3) umbrales y duración; (4) acceso por enlace
+para crear contraseña; (5) productor individual; (6) retención de 30 días; (7) **excepción a «sin nuevas cuentas
+DEMO/ENSAYO» solo para el entorno de demo**; (8) condiciones de la demo con revisión legal. Sin la decisión 7 no se
+crea ninguna demo; la instalación local conserva la regla vigente.
+
 ### D-56 — Conector MCP remoto con OAuth 2.1 (A-11 fase 2) — **IMPLEMENTADA con valores PROPUESTOS, desactivada por defecto (2026-12-19)**
 
 A pedido del propietario («Continúa con la fase 2»). La API actúa como servidor de autorización OAuth 2.1 (metadatos

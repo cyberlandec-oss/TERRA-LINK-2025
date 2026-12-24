@@ -1,5 +1,10 @@
 # Estado compartido de desarrollo
 
+## D-57 — Demo de autoservicio (3–5 días) desde el CRM — PROPUESTA, sin implementar (2026-12-24)
+- Diseño del flujo: solicitud → diagnóstico obligatorio → puntaje del CRM → regla A (5 días) / B (3 días) / ABM (un clic) / C (revisión) → organización `DEMO · <Empresa>` con el rol del perfil → correos WF-04T → vencimiento y suspensión → eliminación a los 30 días. Documentos: `docs/adr/0010-demo-autoservicio.md` y, en el repositorio del sitio y CRM, `docs/marketing/MKT-16-DEMO-AUTOSERVICIO.md`.
+- **Pendiente:** las 8 decisiones del propietario (D-57); entregas E1 (plataforma) y E2 (CRM) pueden avanzar en local cuando se aprueben; E4 necesita el servidor del entorno de demo.
+- Sitio (`main` del repositorio del sitio, `c69747a`): franja «Nuevo» tras la portada con descarga directa del conector `.mcpb`; artefacto público regenerado (versión `1797698509-6979`; el visor no sirve `.mcpb`, la descarga funciona en el sitio desplegado).
+
 ## Marca AGRODEVEC y publicación en el sitio comercial (2026-12-19)
 - **Decisión del propietario:** la empresa se llama **AGRODEVEC**; «AG TECH EC» ya no se usa. Sustituido en CLAUDE.md/AGENTS.md, `package.json`, el autor de la extensión `.mcpb` y las copias S2/S4 de `docs/sources` (nota y hashes nuevos en `docs/sources/README.md`). Se conserva el identificador Android `agtech.terralink.campo` (cambiarlo rompe la actualización de la app instalada).
 - **Sitio y CRM (`cyberlandec-oss/CRM-INTERNO-TERRA-LINK`, `main` en `3a664df`):** marca AGRODEVEC en sitio, CRM, correos, documentos y PDF de recursos; cookies con prefijo `agrodevec` que respetan las anteriores. Se publicaron, con texto que no promete conformidad, los asistentes de IA por MCP (Claude Desktop; Claude.ai/ChatGPT web «en piloto»), la doble lectura satelital, los traspasos con origen consentido y la importación de archivos de mapas. El dominio `agtech.ec` y sus correos se mantienen hasta comprar el dominio nuevo.
