@@ -254,7 +254,7 @@ describeDb('Recorrido integral de la cadena (preparación P0-031, datos sintéti
     const rechazo = await http().post(`${A()}/mitigations`).set(as(EUDR)).send({
       operation_id: op(), evaluation_id: ctx.evaluacion, factor_code: 'MITIGATION_UNVERIFIED',   // sin hallazgo ni dato faltante (GEOLOCATION_PROFILE es accionable desde 1.0.3); SATELLITE_COVERAGE_UNKNOWN ya es accionable desde SAT-07 (se resuelve con un análisis operativo y su suficiencia)
       title: 'Intento sobre una causa no accionable', acceptance_criteria: 'No procede',
-      assignee_membership_id: mid, due_date: '2026-12-31',
+      assignee_membership_id: mid, due_date: new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10),
     });
     expect(rechazo.status).toBe(422);
     expect(rechazo.body.error.code).toBe('CAUSE_NOT_ACTIONABLE');

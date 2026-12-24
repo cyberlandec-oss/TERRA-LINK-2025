@@ -700,7 +700,7 @@ test('P0-021 mitigación: crear desde la causa, aportar soporte por versión, en
   await expect(form.getByText(/Evidencia requerida por la regla/)).toBeVisible();
   await form.getByLabel('Responsable').selectOption({ index: 1 });
   await form.getByLabel('Acción').fill('Aportar soporte documental vigente (E2E)');
-  await form.getByLabel('Plazo').fill('2026-12-31');
+  await form.getByLabel('Plazo').fill(new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10));
   await form.getByLabel('Criterio de aceptación').fill('Soporte de entrega vigente y disponible (E2E)');
   await form.getByRole('button', { name: 'Crear mitigación' }).focus();
   await page.keyboard.press('Enter');
