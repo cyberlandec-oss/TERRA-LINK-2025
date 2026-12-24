@@ -205,7 +205,7 @@ Pedido del propietario: quien solicita una demo en el sitio completa el diagnós
 regla de otorgamiento, Terra Link crea una organización de demo con el rol de su tipo de empresa
 (exportador/procesador, acopiador/cooperativa o comprador), por 3 o 5 días, con vencimiento y suspensión automáticos.
 Decisión técnica: `docs/adr/0010-demo-autoservicio.md`. Proceso comercial: `docs/marketing/MKT-16-DEMO-AUTOSERVICIO.md`
-del repositorio del sitio y CRM. **Decisiones pendientes, presentadas juntas** (MKT-16 §11): (1) servidor del entorno
+del repositorio del sitio y CRM. **Análisis del súper administrador (2026-12-24, ADR-0010):** no existe aún un apartado de demos; se propone una cuenta de servicio `DEMO_PROVISIONER` (subconjunto del SUPER_ADMIN limitado a organizaciones de demo) y un apartado «Demos» en `/plataforma`; el prospecto recibe `ORG_ADMIN` y el enlace de invitación lo envía el CRM. **Decisiones pendientes, presentadas juntas** (MKT-16 §11): (1) servidor del entorno
 de demo —bloquea solo la entrega E4—; (2) diagnóstico obligatorio; (3) umbrales y duración; (4) acceso por enlace
 para crear contraseña; (5) productor individual; (6) retención de 30 días; (7) **excepción a «sin nuevas cuentas
 DEMO/ENSAYO» solo para el entorno de demo**; (8) condiciones de la demo con revisión legal. Sin la decisión 7 no se

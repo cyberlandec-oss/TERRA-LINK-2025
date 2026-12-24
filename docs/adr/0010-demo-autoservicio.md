@@ -33,6 +33,48 @@ puntaje, el prospecto reciba **una demo propia con el rol de su tipo de empresa*
 6. eventos de uso agregados hacia el CRM;
 7. restricciones propias de una demo.
 
+## Análisis del rol SUPER_ADMIN (2026-12-24)
+
+El propietario pidió que el CRM se conecte al **súper administrador** para otorgar las demos. Revisé el rol en el código:
+`authz/catalog.ts`, `organizations/organizations.ts`, `members/members.ts`, `authz/platform-elevation.ts`, `auth/*`, y las
+pantallas `/organizaciones` y `/plataforma/*`. También revisé las ramas de este repositorio y de `cyberlandec-oss/TERRA-LINK-EUDR-2026`
+(`main`, `fix/next-seguridad-16-4-2`, `claude/sharp-allen-plxbmq`). **En ninguna existe todavía un apartado de demos.**
+Lo más cercano es **Organizaciones**: alta, estado e incorporación del administrador de cada organización.
+
+**Qué puede hacer hoy el súper administrador** (`PLATFORM_PERMISSIONS.SUPER_ADMIN`). No hay bypass global:
+
+| Permiso | Endpoint / pantalla | Sirve para demos |
+|---|---|---|
+| `organization:create` | `POST /api/v1/organizations` · Organizaciones → «Crear organización» | **Sí:** crea `DEMO · <Empresa>` con su tipo. `initial_admin_email` solo acepta un usuario **ya existente y activo**; para un prospecto nuevo hace falta la invitación |
+| `organization:onboard_admin` | `POST /api/v1/organizations/:id/invitations` (solo `ORG_ADMIN`), listar y revocar invitaciones · Organización → Miembros | **Sí:** invita al prospecto como `ORG_ADMIN`. El token sale **una sola vez** en la respuesta y dura 72 h (`INVITATION_TTL_HOURS`). **Terra Link no envía el correo** (mecanismo provisional ADR-0005, `MAIL_TRANSPORT`) |
+| `organization:suspend` | `POST /api/v1/organizations/:id/suspend` y `/reactivate`, con motivo obligatorio y auditoría | **Sí:** vencimiento y extensión |
+| `organization:list_all` | `GET /api/v1/organizations?scope=all` | Seguimiento |
+| `user:deactivate` | `GET /api/v1/users` (listado mínimo), `POST /api/v1/users/:id/deactivate` / `reactivate` (invalida sesiones) | Cerrar la cuenta del prospecto al eliminar la demo |
+| `observability:read`, `satellite_coverage:manage`, `exchange:verify`, `risk_catalog:link_profile`, `legal_profile:record_review`, `geo_config:manage` | `/plataforma/*` | **No.** Sería privilegio de más para una credencial guardada en el CRM |
+
+**Qué NO puede hacer** y la demo necesita:
+
+1. **Cargar datos de ejemplo.** Sin membresía no lee ni escribe en una organización (D-04). La elevación supervisada solo permite `members:read`, durante 15 min y con la aprobación de un ORG_ADMIN distinto.
+2. **Dar roles distintos de `ORG_ADMIN`.** Tampoco puede hacerlo el propio prospecto: `SELF_ROLE_CHANGE` impide cambiarse los roles a uno mismo.
+3. **Marcar vencimiento.** No existe el campo; la suspensión es manual.
+4. **Eliminar** una organización: no hay endpoint.
+5. **Enviar el correo** de acceso.
+6. **Autenticarse como máquina.** El rol de plataforma solo vale con **sesión por contraseña**: los tokens personales (`tlp_`) y OAuth (`tlo_`) fijan `platformRole: null`. El login tiene límite de intentos (fail-closed) y no encontré segundo factor.
+
+**Consecuencias para el diseño:**
+
+- **El rol del prospecto es `ORG_ADMIN`.** Cubre la operación completa de su organización, salvo `risk:conclude`, que exige `EUDR_MANAGER` en otra persona. El «rol» de la demo se expresa con el **tipo de organización, los datos de ejemplo y el recorrido guiado**, no con roles adicionales.
+- **El comprador** recibe una **concesión externa** (`access-grants`) que el proveedor sintético emite a su **correo exacto**, con vencimiento igual al de la demo. La consulta por `/api/v1/granted/...` y el portal compartido. No se crean permisos para `BUYER`.
+- **El enlace de acceso lo envía el CRM**, que ya tiene SMTP, en el correo T0, enmascarado en su bandeja como hace con vf1. Ninguna contraseña viaja: la crea la persona al aceptar.
+
+**Tres maneras de «conectar el CRM al súper administrador»:**
+
+| Opción | Cómo | A favor | En contra |
+|---|---|---|---|
+| **1 · Usuario súper administrador guardado en el CRM** | El CRM inicia sesión con correo y contraseña de un SUPER_ADMIN y llama a los endpoints de hoy | Casi sin cambios en Terra Link | Credencial humana con **todos** los permisos de plataforma guardada en otro sistema; sesiones que vencen y límite de login; **sin datos de ejemplo**; el vencimiento depende del cron del CRM; la auditoría no distingue al CRM de una persona |
+| **2 · Cuenta de servicio de plataforma (recomendada)** | Principal de máquina `DEMO_PROVISIONER` con un **subconjunto** del súper administrador: crear, invitar ORG_ADMIN, suspender y reactivar, **solo en organizaciones `is_demo`**, más `demo:provision` (datos de ejemplo del lado del servidor). Firma HMAC; nunca contraseña. **Nuevo apartado «Demos» en `/plataforma`** para que el súper administrador vea, apruebe, extienda, suspenda u otorgue demos a mano, con el mismo servicio | Mínimo privilegio; la auditoría distingue «CRM» de una persona; Terra Link vence solo aunque el CRM caiga; el súper administrador gobierna todas las demos | Hay que construir el apartado y el principal de servicio (E1) |
+| **3 · Elevación del súper administrador** | Usar `platform-elevation` para entrar a cada demo | — | Diseñada para soporte de solo lectura, con aprobación de un ORG_ADMIN distinto: **no aplica** |
+
 ## Decisión propuesta
 
 1. **Entorno separado.** Una instancia propia de Terra Link solo para demos, con su base y su almacenamiento. No es producción ni la base local de desarrollo. La provisión solo existe con `DEMO_PROVISIONING_ENABLED=true`, que vale `false` por defecto. Si se activa con `NODE_ENV=production` sin la marca de entorno de demo, la API **no arranca**.
@@ -42,13 +84,11 @@ puntaje, el prospecto reciba **una demo propia con el rol de su tipo de empresa*
    - `Idempotency-Key` = id del trial: repetir la petición devuelve la misma demo;
    - cupo diario y límite de peticiones;
    - el endpoint solo crea organizaciones **marcadas como demo**; no puede tocar otras.
-   - Actúa una **cuenta de servicio de plataforma** con un permiso nuevo y único, `platform:provision_demo`, que no concede lectura de datos operativos (coherente con D-04).
-4. **Acceso.** Se invita a la persona como `ORG_ADMIN` más los roles de su perfil:
-   - exportador o procesador: `EXPORT_MANAGER` y `EUDR_MANAGER`;
-   - acopiador o cooperativa: `TRACEABILITY_MANAGER` y `MANAGER`;
-   - comprador: `BUYER`.
-
-   La contraseña la crea ella con el enlace de la invitación, que vence en 72 h. Ninguna contraseña viaja por correo ni pasa por el CRM.
+   - Actúa una **cuenta de servicio de plataforma** (`DEMO_PROVISIONER`, opción 2 del análisis) con un subconjunto del súper administrador limitado a organizaciones `is_demo`, más `demo:provision`. No concede lectura de datos operativos (coherente con D-04).
+   - **Apartado «Demos» en `/plataforma`** para el súper administrador: lista, estado, vencimiento, origen (CRM o manual), aprobar, extender, suspender y «Otorgar demo» a mano. Usa el mismo servicio.
+4. **Acceso.** Se invita a la persona como **`ORG_ADMIN`** de su organización de demo. Es el único rol que la plataforma puede invitar, y ella no puede cambiarse sus roles. El perfil se expresa con el tipo de organización, los datos y el recorrido. El comprador recibe además la concesión externa del proveedor sintético.
+   - La API devuelve el enlace de un solo uso (72 h) y **el CRM lo envía** en T0.
+   - La contraseña la crea la persona al aceptar. Ninguna contraseña viaja por correo ni pasa por el CRM.
 5. **Datos de ejemplo por perfil.** Se reutiliza la lógica de `seed-demo.ts`, extraída a un servicio que recibe la organización de destino y usa los flujos reales de la API. Todo queda auditado y rotulado «DEMO», y es sintético. La carga ocurre en la misma transacción lógica que la creación; si falla, la demo queda en `ERROR_PROVISION` y se reintenta.
 6. **Vencimiento.** Columnas nuevas en `organizations`, con una migración aditiva: `is_demo boolean NOT NULL DEFAULT false`, `demo_expires_at`, `demo_trial_ref`. Un trabajo del worker:
    - **suspende** al vencer, con el flujo existente y el motivo «Demo vencida»;
