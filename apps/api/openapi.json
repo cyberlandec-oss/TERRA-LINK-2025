@@ -1189,6 +1189,302 @@
         ]
       }
     },
+    "/api/v1/provisioning/demo-trials": {
+      "post": {
+        "operationId": "DemoProvisioningController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProvisionDemoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "D-57: crea una demo (organización is_demo, invitación ORG_ADMIN, datos de ejemplo). Idempotente por trial_ref. Firma HMAC en X-TL-Timestamp / X-TL-Signature.",
+        "tags": [
+          "demo-provisioning"
+        ]
+      }
+    },
+    "/api/v1/provisioning/demo-trials/{ref}/status": {
+      "post": {
+        "operationId": "DemoProvisioningController_status",
+        "parameters": [
+          {
+            "name": "ref",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "demo-provisioning"
+        ]
+      }
+    },
+    "/api/v1/provisioning/demo-trials/{ref}/extend": {
+      "post": {
+        "operationId": "DemoProvisioningController_extend",
+        "parameters": [
+          {
+            "name": "ref",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoExtendDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "demo-provisioning"
+        ]
+      }
+    },
+    "/api/v1/provisioning/demo-trials/{ref}/suspend": {
+      "post": {
+        "operationId": "DemoProvisioningController_suspend",
+        "parameters": [
+          {
+            "name": "ref",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "demo-provisioning"
+        ]
+      }
+    },
+    "/api/v1/provisioning/demo-trials/{ref}/reissue-invitation": {
+      "post": {
+        "operationId": "DemoProvisioningController_reissue",
+        "parameters": [
+          {
+            "name": "ref",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "demo-provisioning"
+        ]
+      }
+    },
+    "/api/v1/platform/demo-trials": {
+      "get": {
+        "operationId": "DemoTrialsPlatformController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "demo-trials"
+        ]
+      },
+      "post": {
+        "operationId": "DemoTrialsPlatformController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualDemoTrialDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "D-57: el súper administrador otorga una demo a mano (mismo servicio que el CRM, origen MANUAL).",
+        "tags": [
+          "demo-trials"
+        ]
+      }
+    },
+    "/api/v1/platform/demo-trials/{id}/extend": {
+      "post": {
+        "operationId": "DemoTrialsPlatformController_extend",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoExtendDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "demo-trials"
+        ]
+      }
+    },
+    "/api/v1/platform/demo-trials/{id}/suspend": {
+      "post": {
+        "operationId": "DemoTrialsPlatformController_suspend",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "demo-trials"
+        ]
+      }
+    },
+    "/api/v1/platform/demo-trials/{id}/reactivate": {
+      "post": {
+        "operationId": "DemoTrialsPlatformController_reactivate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "demo-trials"
+        ]
+      }
+    },
+    "/api/v1/platform/demo-trials/{id}/reissue-invitation": {
+      "post": {
+        "operationId": "DemoTrialsPlatformController_reissue",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "demo-trials"
+        ]
+      }
+    },
     "/.well-known/oauth-authorization-server": {
       "get": {
         "operationId": "OAuthServerController_metadata",
@@ -15246,6 +15542,147 @@
         },
         "required": [
           "name"
+        ]
+      },
+      "DemoContactDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "first_name",
+          "last_name"
+        ]
+      },
+      "ProvisionDemoDto": {
+        "type": "object",
+        "properties": {
+          "trial_ref": {
+            "type": "string",
+            "description": "Referencia del CRM; clave de idempotencia.",
+            "example": "trl_8f2c1a"
+          },
+          "company": {
+            "type": "string"
+          },
+          "contact": {
+            "$ref": "#/components/schemas/DemoContactDto"
+          },
+          "profile": {
+            "type": "string",
+            "enum": [
+              "EXPORTER",
+              "COOP",
+              "BUYER"
+            ]
+          },
+          "duration_days": {
+            "type": "number",
+            "enum": [
+              3,
+              5
+            ]
+          },
+          "focus_blocks": {
+            "description": "Bloques más débiles del diagnóstico (B–E): orientan el recorrido guiado.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "country": {
+            "type": "string",
+            "example": "EC"
+          }
+        },
+        "required": [
+          "trial_ref",
+          "company",
+          "contact",
+          "profile",
+          "duration_days"
+        ]
+      },
+      "DemoExtendDto": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5
+          }
+        },
+        "required": [
+          "days"
+        ]
+      },
+      "DemoReasonDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "ManualDemoTrialDto": {
+        "type": "object",
+        "properties": {
+          "trial_ref": {
+            "type": "string",
+            "description": "Referencia del CRM; clave de idempotencia.",
+            "example": "trl_8f2c1a"
+          },
+          "company": {
+            "type": "string"
+          },
+          "contact": {
+            "$ref": "#/components/schemas/DemoContactDto"
+          },
+          "profile": {
+            "type": "string",
+            "enum": [
+              "EXPORTER",
+              "COOP",
+              "BUYER"
+            ]
+          },
+          "duration_days": {
+            "type": "number",
+            "enum": [
+              3,
+              5
+            ]
+          },
+          "focus_blocks": {
+            "description": "Bloques más débiles del diagnóstico (B–E): orientan el recorrido guiado.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "country": {
+            "type": "string",
+            "example": "EC"
+          }
+        },
+        "required": [
+          "trial_ref",
+          "company",
+          "contact",
+          "profile",
+          "duration_days"
         ]
       },
       "OAuthDecisionDto": {

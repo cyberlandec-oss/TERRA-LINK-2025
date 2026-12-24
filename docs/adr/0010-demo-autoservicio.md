@@ -1,6 +1,6 @@
 # ADR-0010 — Demo de autoservicio de 3 a 5 días provisionada desde el CRM
 
-- **Estado:** **PROPUESTA (2026-12-24)**, pendiente de las decisiones del propietario (D-57). **No implementada.**
+- **Estado:** **ACEPTADA (2026-12-24)** por el propietario («Puedes empezar»: opción 2 y recomendaciones de las 8 decisiones de D-57). **E1 implementada en Terra Link** (API, migración 0096, pantalla Plataforma → Demos, pruebas); ver «Implementación E1». El entorno de demos en servidor sigue pendiente.
 - **Origen:** pedido del propietario: entregar automáticamente una demo de 3 a 5 días, con usuario y clave, a quien la solicita en el sitio y completa el diagnóstico.
 - **Especificación del proceso comercial:** repositorio del sitio y CRM, `docs/marketing/MKT-16-DEMO-AUTOSERVICIO.md`. Contiene recorrido, regla de otorgamiento por puntaje, correos, eventos y contrato.
 - **Límites:** una demo no acredita implementación en un cliente, conformidad EUDR ni presentación oficial DDS. `READY` y `EXPORTED` mantienen su significado.
@@ -101,6 +101,21 @@ Lo más cercano es **Organizaciones**: alta, estado e incorporación del adminis
    - sin concesiones hacia organizaciones que no sean de demo;
    - el conector MCP sí está disponible, porque es parte de lo que se muestra.
 8. **Eventos de uso hacia el CRM.** Son solo agregados y sin datos personales ni operativos: inicio, día activo, hitos, vencimiento. Se envían por el outbox, firmados, con reintentos.
+
+## Implementación E1 (2026-12-24) — diferencias con la propuesta
+
+Lo implementado ajusta la propuesta en estos puntos (prevalece esta sección):
+
+- **Actor.** No se creó un rol de plataforma nuevo. El CRM actúa con la cuenta de sistema «Servicio de demos (CRM)» (`servicio.demos@sistema.terralink.invalid`), **sin contraseña ni rol de plataforma**: no puede iniciar sesión y su único medio es la firma HMAC. El súper administrador usa el permiso nuevo **`demo_trial:manage`** (catálogo `2026-12-24.25`). Ninguno lee datos operativos de otras organizaciones.
+- **Rutas.** CRM: `POST /api/v1/provisioning/demo-trials` y `…/:trial_ref/{status|extend|suspend|reissue-invitation}`, firma `X-TL-Timestamp` + `X-TL-Signature` = hex(HMAC-SHA256(secreto, `timestamp.cuerpo`)) sobre el cuerpo crudo, ventana 300 s. La idempotencia es por `trial_ref` (no hay cabecera aparte). Plataforma: `GET/POST /api/v1/platform/demo-trials` y `…/:id/{extend|suspend|reactivate|reissue-invitation}`. Deshabilitada → **404 antes de validar** nada.
+- **Datos.** Migración aditiva `0096`: `organizations.is_demo` y `demo_expires_at` (restricción: solo una demo tiene vencimiento), tablas `demo_trials` y `demo_trial_notifications`. Un correo solo puede tener una demo viva.
+- **Datos de ejemplo.** Los carga `demo/demo-sample-data.ts` llamando a la **propia API por HTTP**, como la cuenta de sistema «Datos de ejemplo (DEMO)», miembro ORG_ADMIN temporal (se desactiva al terminar; queda su autoría en la auditoría). 3 productos, 1 centro, 4 productores, 4 parcelas (una sin geometría, a propósito), 2 lotes. Si falla, la demo queda con `sample_data_status = FAILED` y se reintenta hasta 3 veces; una carga parcial **no** se repite a ciegas.
+- **Comprador.** Proveedor sintético `is_demo` con los datos; la concesión real del lote (`access-grants`, lectura y descarga, vence con la demo) se emite cuando la persona acepta la invitación.
+- **Tarea programada.** Dentro del proceso de la API (no del worker del outbox), con candado consultivo de PostgreSQL: vincula la cuenta, concede al comprador, registra uso desde la auditoría y `last_login_at`, vence, cierra y envía eventos al CRM (firmados, con reintentos y retroceso). Sin `DEMO_CRM_EVENTS_URL` los eventos quedan `SKIPPED`.
+- **Vencimiento = solo lectura.** Se usa la suspensión existente: la plataforma **bloquea escrituras y conserva la lectura del historial** de una organización suspendida. El prospecto puede revisar lo que hizo hasta el cierre.
+- **Cierre en lugar de eliminación.** A los `DEMO_RETENTION_DAYS` tras vencer: invitaciones pendientes revocadas, membresía desactivada, cuenta del prospecto desactivada si no pertenece a ninguna organización real, y datos de contacto borrados del registro de la demo (`PURGED`). La organización queda suspendida. **La eliminación física no se hace**: choca con los registros append-only (eventos, ledgers, evidencias, auditoría). Queda como decisión pendiente si el entorno de demo la necesita.
+- **Restricciones de la demo** (`demo/demo-guard.ts`): sin destinos de webhook, sin solicitudes a proveedores satelitales ni credenciales de proveedor, y concesiones solo hacia cuentas que no pertenezcan a una organización real ni a la plataforma. El conector MCP sigue disponible. No se redujo la cuota de almacenamiento (pendiente si hace falta).
+- **No se otorga** demo a una cuenta de plataforma ni a una cuenta de sistema. Cupo diario configurable (429).
 
 ## Alternativas descartadas
 

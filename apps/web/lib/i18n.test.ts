@@ -40,6 +40,8 @@ const PANTALLAS = [
   'app/organizaciones/[id]/riesgo/[lotId]/conclusion/page.tsx',
   // A-11 / D-55: acceso para asistentes de IA (MCP)
   'lib/asistente-ia.tsx',
+  // D-57: Plataforma → Demos
+  'app/plataforma/demos/page.tsx',
 ];
 
 describe('internacionalización', () => {

@@ -3,6 +3,7 @@ import { EN_GIS } from './i18n-en-gis';
 import { EN_CONCESIONES } from './i18n-en-concesiones';
 import { EN_DOCUMENTOS_EXPORTACION } from './i18n-en-documentos-exportacion';
 import { EN_ACCESO, EN_OBSERVABILIDAD, EN_USUARIOS } from './i18n-en-acceso';
+import { EN_DEMOS } from './i18n-en-demos';
 import { EN_TRASPASOS } from './i18n-en-traspasos';
 import { EN_SAT_AUTORIZACION } from './i18n-en-satelite-autorizacion';
 import { EN_RASTER } from './i18n-en-raster';
@@ -301,6 +302,8 @@ Object.assign(EN, EN_DOCUMENTOS_EXPORTACION); // 2026-12-14: documentos de la or
 Object.assign(EN, EN_CONCESIONES); // A-02: administración de concesiones
 Object.assign(EN, EN_ACCESO); // D-04: acceso de plataforma
 Object.assign(EN, EN_USUARIOS);
+// Las entradas ya existentes conservan su traducción: Demos solo añade las que faltan.
+for (const [k, v] of Object.entries(EN_DEMOS)) if (!(k in EN)) EN[k] = v;
 Object.assign(EN, EN_OBSERVABILIDAD); // RNF-13: observabilidad de plataforma
 Object.assign(EN, EN_PAIS_PRODUCCION); // país de producción por parcela
 Object.assign(EN, EN_RASTER); // SAT-08 F4: verificación propia sobre ráster abierto

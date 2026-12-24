@@ -101,6 +101,7 @@ BUYER y PRODUCER no ven la ficha de la organización: su acceso será por conces
 | Permiso | Alcance |
 | --- | --- |
 | organization:create, organization:suspend, organization:list_all | Metadatos de organizaciones (nombre, tipo, estado) |
+| demo_trial:manage | D-57: ver y gobernar las demos de autoservicio (otorgar a mano, extender, suspender, reactivar, reemitir enlace). Solo organizaciones `is_demo`; no concede lectura de datos operativos |
 | organization:onboard_admin | Solo en una org donde **no** es miembro: invitar ORG_ADMIN y ver o revocar invitaciones ORG_ADMIN |
 | user:deactivate | Desactivar o reactivar cuentas globales (invalida sesiones) |
 

@@ -16,6 +16,7 @@ import { DdService } from '../dd/dd';
 import { evaluateRequirements } from '../dd/requirements';
 import { indicadoresDe, periodoDeProduccion, produccionDeContenido } from '../sharing/indicadores';
 import { OBJECT_STORE, sha256 as sha256Bytes, type ObjectStore } from '../storage/object-store';
+import { assertDemoGrantee } from '../demo/demo-guard';
 
 // P0-003 / D-P0003.1 opción A — Concesiones externas de LECTURA y DESCARGA, sin portal comprador.
 //
@@ -157,6 +158,7 @@ export class AccessGrantsService {
     const destinatario = await this.db.selectFrom('users').select(['id', 'status']).where('id', '=', granteeId).executeTakeFirst();
     if (!destinatario) throw new AppError(422, 'REFERENCE_NOT_FOUND', 'La cuenta destinataria no existe.', [{ field: 'grantee_user_id', reason: 'no existe' }]);
     if (destinatario.status !== 'ACTIVE') throw new AppError(422, 'GRANTEE_NOT_ACTIVE', 'La cuenta destinataria no está activa.', [{ field: 'grantee_user_id', reason: destinatario.status }]);
+    await assertDemoGrantee(this.db, orgId, destinatario.id);
     if (destinatario.id === user.id) throw new AppError(422, 'GRANT_TO_SELF', 'No tiene sentido concederte acceso a ti mismo.', [{ field: 'grantee_user_id', reason: 'es quien concede' }]);
 
     const id = randomUUID();

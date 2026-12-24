@@ -1,6 +1,6 @@
 // Catálogo RBAC versionado (docs/07_RBAC_Y_GOBERNANZA.md). Se amplía por historia; no inferir
 // privilegios comparando nombres de rol fuera de este módulo.
-export const RBAC_CATALOG_VERSION = '2026-10-17.24';
+export const RBAC_CATALOG_VERSION = '2026-12-24.25';
 
 export type Permission =
   | 'organization:read'
@@ -194,6 +194,9 @@ export type PlatformPermission =
   // SAT-07 F4: verificar extensiones de datasets satelitales y definir el criterio de cobertura calculada (acto de plataforma, con fuente oficial).
   | 'satellite_coverage:manage'
   | 'organization:create'
+  // D-57 / ADR-0010: ver y gobernar las demos de autoservicio (otorgar a mano, extender, suspender, reactivar). Solo
+  // organizaciones marcadas como demo; no concede lectura de datos operativos de ninguna organización.
+  | 'demo_trial:manage'
   | 'organization:suspend'
   | 'organization:list_all'
   | 'organization:onboard_admin'
@@ -253,7 +256,7 @@ export const PLATFORM_PERMISSIONS: Record<'SUPER_ADMIN', PlatformPermission[]> =
   // organization:onboard_admin: solo invitar (y ver/revocar invitaciones de) ORG_ADMIN en una organización
   // donde no es miembro. NO da acceso a miembros, datos personales ni operación: eso requiere la
   // política de elevación auditada (D-04, pendiente). No hay bypass global de SUPER_ADMIN.
-  SUPER_ADMIN: ['satellite_coverage:manage', 'organization:create', 'organization:suspend', 'organization:list_all', 'organization:onboard_admin', 'user:deactivate', 'observability:read', 'exchange:verify', 'risk_catalog:link_profile', 'legal_profile:record_review', 'geo_config:manage'],
+  SUPER_ADMIN: ['satellite_coverage:manage', 'organization:create', 'demo_trial:manage', 'organization:suspend', 'organization:list_all', 'organization:onboard_admin', 'user:deactivate', 'observability:read', 'exchange:verify', 'risk_catalog:link_profile', 'legal_profile:record_review', 'geo_config:manage'],
 };
 
 export function permissionsForRoles(roles: string[]): Permission[] {

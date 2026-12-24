@@ -1,6 +1,12 @@
 # Estado compartido de desarrollo
 
-## D-57 — Demo de autoservicio (3–5 días) desde el CRM — PROPUESTA, sin implementar (2026-12-24)
+## D-57 E1 — Demo de autoservicio implementada en Terra Link (local, 2026-12-24)
+- **Hecho:** migración aditiva `0096`; servicio y rutas `apps/api/src/demo/` (provisión firmada para el CRM, gestión del súper administrador con `demo_trial:manage`, datos de ejemplo por la API real, tarea de vencimiento, cierre y eventos); límites de demo (webhooks, satélite, concesiones); pantalla **Plataforma → Demos de autoservicio**; OpenAPI regenerado; docs 06/07/09, ADR-0010 aceptada.
+- **Pruebas dirigidas:** `test/demo-trials.int-spec.ts` 13/13; regresiones `access-grants`, `webhooks`, `organizations`, `members`, `satellite`, `authz` en verde; web `lib/` 27/27. **`npm run validate` completa: pendiente** (se ejecuta una vez sobre el SHA candidato).
+- **Comprobado en la app local (contenedor):** el súper administrador otorgó una demo desde la pantalla, la persona aceptó el enlace, entró como administradora de `DEMO · <Empresa>` con 4 productores y 2 lotes de ejemplo, y la tarea registró primer ingreso y día activo.
+- **Siguiente:** E2 en el CRM (evaluación, cola de revisión, cliente de provisión, correos T0–T4, `/api/ingest/trial`).
+
+## D-57 — Demo de autoservicio (3–5 días) desde el CRM — diseño (2026-12-24)
 - Diseño del flujo: solicitud → diagnóstico obligatorio → puntaje del CRM → regla A (5 días) / B (3 días) / ABM (un clic) / C (revisión) → organización `DEMO · <Empresa>` con el rol del perfil → correos WF-04T → vencimiento y suspensión → eliminación a los 30 días. Documentos: `docs/adr/0010-demo-autoservicio.md` y, en el repositorio del sitio y CRM, `docs/marketing/MKT-16-DEMO-AUTOSERVICIO.md`.
 - **Pendiente:** las 8 decisiones del propietario (D-57); entregas E1 (plataforma) y E2 (CRM) pueden avanzar en local cuando se aprueben; E4 necesita el servidor del entorno de demo.
 - Sitio (`main` del repositorio del sitio, `c69747a`): franja «Nuevo» tras la portada con descarga directa del conector `.mcpb`; artefacto público regenerado (versión `1797698509-6979`; el visor no sirve `.mcpb`, la descarga funciona en el sitio desplegado).

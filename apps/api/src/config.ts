@@ -86,6 +86,48 @@ export interface AppConfig {
   documents: { maxBytes: number; orgQuotaBytes: number };
   sso: SsoConfig;
   oauth: OAuthConfig;
+  demo: DemoConfig;
+}
+
+/**
+ * D-57 / ADR-0010: demo de autoservicio. Deshabilitada por omisión: sin `DEMO_PROVISIONING_ENABLED=true` las rutas de
+ * provisión responden 404 y la tarea programada no corre. En producción solo se admite con `DEMO_ENVIRONMENT=demo`
+ * (instancia propia de demos): una instalación real no puede crear demos por descuido.
+ */
+export interface DemoConfig {
+  enabled: boolean;
+  /** Secreto HMAC compartido con el CRM (≥ 32 caracteres). */
+  secret: string | null;
+  /** Destino de los eventos de uso agregados (`/api/ingest/trial` del CRM); sin él, los eventos se marcan SKIPPED. */
+  crmEventsUrl: string | null;
+  dailyQuota: number;
+  retentionDays: number;
+  maxExtensions: number;
+  /** Ventana de validez de la firma, en segundos. */
+  signatureWindowSeconds: number;
+  /** Intervalo de la tarea programada (vencimientos, eventos, concesión del comprador), en milisegundos. */
+  jobIntervalMs: number;
+}
+
+export function loadDemoConfig(env: NodeJS.ProcessEnv): DemoConfig {
+  const enabled = env.DEMO_PROVISIONING_ENABLED === 'true';
+  const secret = env.DEMO_PROVISIONING_SECRET ?? null;
+  if (enabled) {
+    if (!secret || secret.length < 32) throw new Error('DEMO_PROVISIONING_SECRET debe tener al menos 32 caracteres cuando DEMO_PROVISIONING_ENABLED=true');
+    if (env.NODE_ENV === 'production' && env.DEMO_ENVIRONMENT !== 'demo') {
+      throw new Error('DEMO_PROVISIONING_ENABLED solo se admite en producción con DEMO_ENVIRONMENT=demo (instancia propia de demos)');
+    }
+  }
+  return {
+    enabled,
+    secret: enabled ? secret : null,
+    crmEventsUrl: env.DEMO_CRM_EVENTS_URL ?? null,
+    dailyQuota: positiveInt('DEMO_DAILY_QUOTA', env, 20),
+    retentionDays: positiveInt('DEMO_RETENTION_DAYS', env, 30),
+    maxExtensions: positiveInt('DEMO_MAX_EXTENSIONS', env, 1),
+    signatureWindowSeconds: positiveInt('DEMO_SIGNATURE_WINDOW_SECONDS', env, 300),
+    jobIntervalMs: positiveInt('DEMO_JOB_INTERVAL_MS', env, 60_000),
+  };
 }
 
 export interface GeoJsonLimits {
@@ -218,6 +260,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     documents: { maxBytes: positiveInt('DOCUMENT_MAX_BYTES', env, 10 * 1024 * 1024), orgQuotaBytes: positiveInt('DOCUMENT_ORG_QUOTA_BYTES', env, 1024 * 1024 * 1024) },
     sso: loadSsoConfig(env),
     oauth: loadOAuthConfig(env, env.WEB_ORIGIN ?? 'http://localhost:3000'),
+    demo: loadDemoConfig(env),
     pii: (() => {
       const pii = parsePiiConfig(env);
       if (!pii) throw new Error('Variables requeridas no definidas: PII_KEYS, PII_ACTIVE_KEY_ID, PII_INDEX_KEY');

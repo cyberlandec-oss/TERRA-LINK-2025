@@ -35,6 +35,9 @@ export interface OrganizationsTable {
   parish: string | null;
   status: OrganizationStatus;
   status_reason: string | null;
+  /** D-57: organización de demo de autoservicio y su vencimiento (migración 0096). */
+  is_demo: Generated<boolean>;
+  demo_expires_at: Timestamp | null;
   row_version: Generated<string>;
   created_at: Timestamp;
   created_by: string;
@@ -1116,6 +1119,8 @@ export interface Database {
   roles: RolesTable;
   role_assignments: RoleAssignmentsTable;
   audit_logs: AuditLogsTable;
+  demo_trials: DemoTrialsTable;
+  demo_trial_notifications: DemoTrialNotificationsTable;
   locations: LocationsTable;
   deliveries: DeliveriesTable;
   delivery_origins: DeliveryOriginsTable;
@@ -1213,4 +1218,52 @@ export interface Database {
   satellite_results: SatelliteResultsTable;
   satellite_credentials: SatelliteCredentialsTable;
   satellite_evidence_assessments: SatelliteEvidenceAssessmentsTable;
+}
+
+// D-57 / ADR-0010: demo de autoservicio (migración 0096).
+export type DemoTrialStatus = 'ACTIVE' | 'SUSPENDED' | 'EXPIRED' | 'PURGED';
+export type DemoProfile = 'EXPORTER' | 'COOP' | 'BUYER';
+export interface DemoTrialsTable {
+  id: string;
+  trial_ref: string;
+  source: 'CRM' | 'MANUAL';
+  profile: DemoProfile;
+  organization_id: string;
+  supplier_organization_id: string | null;
+  company: string;
+  contact_email: string | null;
+  contact_first_name: string | null;
+  contact_last_name: string | null;
+  focus_blocks: Generated<string[]>;
+  duration_days: number;
+  status: DemoTrialStatus;
+  sample_data_status: Generated<'PENDING' | 'LOADED' | 'FAILED'>;
+  sample_data_error: string | null;
+  sample_data_attempts: Generated<number>;
+  grant_status: Generated<'NOT_APPLICABLE' | 'WAITING_USER' | 'GRANTED'>;
+  invitation_id: string | null;
+  prospect_user_id: string | null;
+  expires_at: Timestamp;
+  extensions: Generated<number>;
+  first_login_at: Timestamp | null;
+  last_active_day: string | null;
+  active_days: Generated<number>;
+  milestones: Generated<string[]>;
+  expired_at: Timestamp | null;
+  purged_at: Timestamp | null;
+  created_by: string;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+export interface DemoTrialNotificationsTable {
+  id: string;
+  trial_id: string;
+  event: string;
+  milestone: string | null;
+  occurred_at: Timestamp;
+  status: Generated<'PENDING' | 'SENT' | 'FAILED' | 'SKIPPED'>;
+  attempts: Generated<number>;
+  next_attempt_at: Timestamp;
+  last_error: string | null;
+  sent_at: Timestamp | null;
 }

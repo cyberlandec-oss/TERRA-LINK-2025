@@ -10,7 +10,11 @@ import { corsOrigins } from './cors-origins';
 import type { Database } from './db/schema';
 
 export async function createApp(config: AppConfig, db: Kysely<Database>): Promise<INestApplication> {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule.forRoot(config, db), { logger: ['error', 'warn', 'log'] });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule.forRoot(config, db), {
+    logger: ['error', 'warn', 'log'],
+    // D-57: el cuerpo crudo queda en `req.rawBody` para verificar la firma HMAC de la provisión de demos tal como llegó.
+    rawBody: true,
+  });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
   const webOrigins = corsOrigins(config.webOrigin);
   // A-11 fase 2 / D-56: los metadatos y los puntos OAuth públicos (registro, credenciales, revocación) también los llaman

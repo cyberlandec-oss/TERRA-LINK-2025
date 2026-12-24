@@ -57,6 +57,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
       enabled: false, issuer: '', mcpResourceUrl: '', allowedRedirectOrigins: [], consentUrl: 'http://localhost:3000/autorizar',
       accessTtlSeconds: 3600, refreshTtlDays: 30, requestTtlSeconds: 600, codeTtlSeconds: 60, registrationsPerHourPerIp: 20,
     },
+    demo: { enabled: false, secret: null, crmEventsUrl: null, dailyQuota: 20, retentionDays: 30, maxExtensions: 1, signatureWindowSeconds: 300, jobIntervalMs: 3_600_000 },
     ...overrides,
   };
 }

@@ -199,7 +199,9 @@ cobertura y limitaciones a la vista). **No es validación jurídica ni adopción
 cambia ninguna conclusión: `UNDETERMINED`, `RISK_CATALOG_APPROVED` (sigue `NOT_EVALUABLE`), `READY` y el despacho no
 cambian. Sigue pendiente D-07.5/D-07.6 y la revisión regulatoria. Contenido y opciones: `docs/decisiones/D-07-MATRIZ-CATALOGO.md` §5.
 
-### D-57 — Demo de autoservicio de 3 a 5 días provisionada desde el CRM — **PROPUESTA, pendiente del propietario (2026-12-24)**
+### D-57 — Demo de autoservicio de 3 a 5 días provisionada desde el CRM — **ACEPTADA (2026-12-24); E1 implementada en local**
+
+**Adopción (2026-12-24):** el propietario respondió «Puedes empezar». Se adoptan la opción 2 del análisis del súper administrador (cuenta de servicio + apartado «Demos» en `/plataforma`) y las recomendaciones de las 8 decisiones: entorno de demos en servidor, diagnóstico obligatorio, umbrales de MKT-16 §4, acceso por enlace para definir contraseña, productor → demo guiada, retención de 30 días, excepción a «sin cuentas DEMO» **solo** en el entorno de demos, y condiciones de demo con revisión legal. Diferencias de la implementación (cierre en lugar de eliminación física; vencimiento = solo lectura): ADR-0010, «Implementación E1». **Pendiente:** eliminación física (decisión aparte), servidor del entorno de demos (E4), revisión legal de las condiciones.
 
 Pedido del propietario: quien solicita una demo en el sitio completa el diagnóstico; el CRM lo puntúa y, según la
 regla de otorgamiento, Terra Link crea una organización de demo con el rol de su tipo de empresa
