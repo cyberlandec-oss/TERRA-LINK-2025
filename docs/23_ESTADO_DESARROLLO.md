@@ -1,6 +1,13 @@
 # Estado compartido de desarrollo
 
 
+## SAT-08 — contraste con Whisp visible en el panel y comprobación en sesión real — DONE_LOCAL (validado sobre f79cdcc, 2026-12-24)
+- **Panel:** «Contraste con el proveedor principal» muestra año por año lo que informó Whisp (solo presencia o ausencia), la fecha de su resultado y la pérdida del análisis propio; cuando no es comparable (parcela de un punto) lo dice y muestra igualmente el lado de Whisp. No se comparan magnitudes.
+- **Clave de Whisp nueva** (en `.env`) probada con una llamada real sobre la parcela ficticia CAD-1027213440: `COMPLETED / RESULT_AVAILABLE`, 254 indicadores, cobertura `UNKNOWN` sin modificar.
+- **Sesión real comprobada** (rol administrador de cooperativa del DEMO, web desplegada): se ve cobertura `Parcial` (criterio 1.0.0; Hansen «el periodo no alcanza», JRC «cubre»), contraste con WHISP 2021–2024 «sin pérdida» y «no comparable» por el buffer del punto; 0 errores de página.
+- **Validación:** `npm run validate` APROBADA sobre `f79cdcc` (`validation-results/2026-12-25T00-45-33-107Z`; unitarias+integración 1691,5 s, e2e 615 s). Servicios reconstruidos.
+- **Corridas FALLIDAS previas (conservadas):** `2026-12-19T04-42-33-115Z` (hook de 60 s agotado por una pausa de la base en `plot-declared-area`); `2026-12-24T21-07-31-928Z` (fecha fija `2026-12-31` caducada en pruebas de mitigaciones: corregida a plazos relativos en `f79cdcc`); `2026-12-24T21-46-38-108Z` (el equipo entró en suspensión; una consulta quedó detenida 58 min). La aprobada se ejecutó con el equipo mantenido despierto.
+
 ## SAT-08 D6 (continuación) — cobertura calculada visible en el panel web — DONE_LOCAL (validado sobre 57e55f5, 2026-12-19)
 - El panel «Verificación propia sobre ráster abierto» muestra **Cobertura de los datos usados**: estado (Completa/Parcial/Ausente/No calculable), versión del criterio, cada dataset con su rol (cambio o línea base) y el resultado de la comprobación, y el límite: «Parcial» = el dato no cubre todo el periodo hasta la fecha del análisis; no equivale a cumplimiento ni a ausencia de deforestación. Traducido al inglés.
 - Prueba e2e del panel ampliada (6 pruebas; presentación con API simulada).
