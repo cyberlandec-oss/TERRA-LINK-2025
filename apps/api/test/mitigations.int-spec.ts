@@ -17,6 +17,8 @@ describeDb('P0-021 mitigaciones: causa, soportes por versión, separación de fu
   const as = (e: string) => h.as(e);
   const base = (o: string) => `/api/v1/organizations/${o}`;
   const today = new Date().toISOString().slice(0, 10);
+  // Vencimiento relativo: con una fecha fija la prueba cambia de SCHEDULED a DUE_SOON/OVERDUE con el calendario.
+  const DUE = new Date(Date.now() + 120 * 86_400_000).toISOString().slice(0, 10);
   const ADMIN = 'admin-a@test.local';
   const E1 = 'eudr1@test.local';
   const E2 = 'eudr2@test.local';
@@ -43,7 +45,7 @@ describeDb('P0-021 mitigaciones: causa, soportes por versión, separación de fu
     return (await r.attach('file', Buffer.from(`%PDF-1.4\n% mitigación ${randomUUID()}\n%%EOF\n`), { filename: 's.pdf', contentType: 'application/pdf' }).expect(201)).body.document;
   };
   const create = (evaluation: string, extra: Record<string, unknown> = {}, actor = E2) => http().post(`${base(orgA)}/mitigations`).set(as(actor)).send({
-    operation_id: randomUUID(), evaluation_id: evaluation, factor_code: 'DATA_MISSING_ORIGIN', title: 'Completar el origen de la entrega', acceptance_criteria: 'Parcela de origen declarada con soporte documental vigente', assignee_membership_id: mids[E1], due_date: '2026-12-31', ...extra });
+    operation_id: randomUUID(), evaluation_id: evaluation, factor_code: 'DATA_MISSING_ORIGIN', title: 'Completar el origen de la entrega', acceptance_criteria: 'Parcela de origen declarada con soporte documental vigente', assignee_membership_id: mids[E1], due_date: DUE, ...extra });
   const support = (id: string, body: Record<string, unknown>, actor = E1) => http().post(`${base(orgA)}/mitigations/${id}/supports`).set(as(actor)).send({ operation_id: randomUUID(), ...body });
   const get = async (id: string, actor = E2) => (await http().get(`${base(orgA)}/mitigations/${id}`).set(as(actor)).expect(200)).body;
   const submit = async (id: string, actor = E1) => http().post(`${base(orgA)}/mitigations/${id}/submit`).set(as(actor)).send({ operation_id: randomUUID(), expected_version: (await get(id)).row_version, note: 'Soporte aportado' });
@@ -78,7 +80,7 @@ describeDb('P0-021 mitigaciones: causa, soportes por versión, separación de fu
     await create(evaluation.id, {}, 'auditor@test.local').expect(403);
     await create(evaluation.id, {}, TRAZ).expect(403);
     const m = (await create(evaluation.id).expect(201)).body.mitigation;
-    expect(m).toMatchObject({ status: 'OPEN', cause: { evaluation_id: evaluation.id, factor_code: 'DATA_MISSING_ORIGIN', subject: { id: lot }, factor: { result: 'HIT' } }, assignee: { membership_id: mids[E1] }, due_date: '2026-12-31',
+    expect(m).toMatchObject({ status: 'OPEN', cause: { evaluation_id: evaluation.id, factor_code: 'DATA_MISSING_ORIGIN', subject: { id: lot }, factor: { result: 'HIT' } }, assignee: { membership_id: mids[E1] }, due_date: DUE,
       evidence_required: 'Origen declarado de cada entrega' }); // texto del catálogo 1.0.0 (D-07, migración 0043)
     expect(JSON.stringify(m)).not.toMatch(/Finca Mitigación|latitude|coordinates/);
     await http().get(`${base(orgA)}/mitigations/${m.id}`).set(as('auditor@test.local')).expect(200);
@@ -238,9 +240,9 @@ describeDb('P0-021 mitigaciones: causa, soportes por versión, separación de fu
 
     // 1) Creada y asignada: aparece en la cola PERSONAL del responsable, con el plazo REAL del dominio.
     const asignada = await fila(E1, m.id);
-    expect(asignada).toMatchObject({ code: 'MITIGATIONS_ASSIGNED', queue: 'MINE', status: 'OPEN', due_date: '2026-12-31', due_state: 'SCHEDULED' });
+    expect(asignada).toMatchObject({ code: 'MITIGATIONS_ASSIGNED', queue: 'MINE', status: 'OPEN', due_date: DUE, due_state: 'SCHEDULED' });
     expect(asignada!.evidence_required).toBeTruthy();
-    expect(asignada!.priority_rule).toMatch(/Vence el 2026-12-31/);
+    expect(asignada!.priority_rule).toMatch(new RegExp(`Vence el ${DUE}`));
     // Quien la creó no la tiene como trabajo propio: todavía no hay nada que verificar.
     expect(await fila(E2, m.id)).toBeUndefined();
 

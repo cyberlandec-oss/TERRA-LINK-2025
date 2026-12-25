@@ -6,7 +6,17 @@
 - **`npm run validate` sobre `b9b0c9e`: bloqueada en «servicios» por el entorno** (el contenedor no alcanza `deb.debian.org` para construir las imágenes GDAL). Pasos sueltos: typecheck, lint y build aprobados; API 1379/1393, web 27/27, mcp 20/20, E2E 206/257. Fallas: importación de parcelas sin lector GDAL; dos barridos que debían reconocer las rutas de provisión firmadas (corregidos, 32/32); y `mitigations`, que vence por calendario (fecha fija 2026-12-31, ajena a D-57). [Evidencia](qa/EVIDENCIA_D57_DEMO_AUTOSERVICIO_2026-12-24.md). **No es DONE_LOCAL** hasta ejecutar `npm run validate` en el equipo local.
 - **Comprobado en la app local (contenedor):** el súper administrador otorgó una demo desde la pantalla, la persona aceptó el enlace, entró como administradora de `DEMO · <Empresa>` con 4 productores y 2 lotes de ejemplo, y la tarea registró primer ingreso y día activo.
 - **E2 en el CRM hecho** (`main` `0029735` del repositorio del sitio): regla A/B/ABM/C, cola de revisión, provisión firmada, T0–T4 e ingreso de eventos. **Punta a punta en local:** exportadora A → demo → ingreso → eventos → Lead Score 76 → 86; cooperativa A; productor → demo guiada; importador con correo gratuito → revisión → aprobado 3 días → recibe el lote del proveedor de ejemplo. Revisión por rol: solo el súper administrador gestiona demos (los demás roles reciben 403).
-- **Siguiente:** E3 en el sitio (botón «Probar Terra Link 5 días», `/diagnostico?objetivo=demo`, `/condiciones-demo` con revisión legal); luego E4 (VPS de demos y SMTP real).
+- **E3 y correo verificado hechos** (`main` `2fa6ecc` del repositorio del sitio, 2026-12-25):
+  - Los cuatro formularios (diagnóstico, demo, contacto y recursos) exigen confirmar el correo desde el enlace que envía el CRM.
+  - Tras confirmar sale la bienvenida `w0` (o `dg1`, si viene del diagnóstico) y el contacto entra al embudo según MKT-00 §7.
+  - En el sitio: botón «Probar Terra Link 5 días», `/diagnostico?objetivo=demo` y `/condiciones-demo` (borrador), con aceptación obligatoria.
+  - Extensión pedida por el prospecto desde T3/T4.
+  - **Punta a punta en local, con los formularios reales:** recurso, contacto, demo A provisionada en Terra Link y extensión de 2 días reflejada en `demo_trials`. Detalle: MKT-16 §13.
+- **Prueba `mitigations`:** usa ahora un vencimiento relativo (+120 días) y ya no depende del calendario; 6/6 en local. El resto de la validación de `b9b0c9e` sigue igual.
+- **Siguiente:**
+  - `npm run validate` en el equipo local;
+  - revisión legal de `/condiciones-demo`;
+  - E4: VPS de demos y SMTP real.
 
 ## D-57 — Demo de autoservicio (3–5 días) desde el CRM — diseño (2026-12-24)
 - Diseño del flujo: solicitud → diagnóstico obligatorio → puntaje del CRM → regla A (5 días) / B (3 días) / ABM (un clic) / C (revisión) → organización `DEMO · <Empresa>` con el rol del perfil → correos WF-04T → vencimiento y suspensión → eliminación a los 30 días. Documentos: `docs/adr/0010-demo-autoservicio.md` y, en el repositorio del sitio y CRM, `docs/marketing/MKT-16-DEMO-AUTOSERVICIO.md`.
