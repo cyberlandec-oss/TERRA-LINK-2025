@@ -381,3 +381,26 @@ describe('SAT-07 F2: suficiencia de la evidencia satelital en DEFORESTATION_ANAL
     expect(r.status).toBe('PENDING');   // sin satellite_provider verificado no hay MET: el requisito no se satisface por texto
   });
 });
+
+describe('ENSAYO-E2E-TOTAL H4: una evaluación legal vacía no acredita', () => {
+  it('perfil completo y revisado pero evaluación sin ítems → PENDING, nunca MET', () => {
+    const lp = SYNTHETIC.profiles.legal_profile!;
+    const c: DdContent = { ...SYNTHETIC, profiles: { ...SYNTHETIC.profiles, legal_profile: { ...lp, subjects: [{ ...lp.subjects[0], without_items: true }] } } };
+    const r = evaluateRequirements(c).find((x) => x.code === 'LEGAL_PROFILE')!;
+    expect(r.status).toBe('PENDING');
+    expect(r.detail).toContain('evaluación VACÍA');
+  });
+});
+
+describe('ENSAYO-E2E-TOTAL H1: el MET por suficiencia humana no afirma cobertura', () => {
+  const analisis = (coverage_status: 'COVERED' | 'UNKNOWN') => ({ ...SYNTHETIC, plots: [{ ...SYNTHETIC.plots[0], version_id: 'v1' }], profiles: { ...SYNTHETIC.profiles, satellite_provider: 'Proveedor X: resultado con cobertura para todas las versiones de parcela de origen.',
+    satellite_analysis: { selected_provider: 'X', analyses: [{ plot_code: 'P', plot_version_id: 'v1', provider_code: 'X', is_synthetic: false, coverage_status, sufficiency: { sufficiency: 'SUFFICIENT', reason: 'r' } }] } } }) as unknown as DdContent;
+  const detalle = (c: DdContent) => evaluateRequirements(c).find((x) => x.code === 'DEFORESTATION_ANALYSIS')!;
+  it('cobertura UNKNOWN + SUFFICIENT → MET diciendo que lo satisfizo una persona', () => {
+    const r = detalle(analisis('UNKNOWN'));
+    expect(r.status).toBe('MET');
+    expect(r.detail).toContain('evaluación HUMANA de suficiencia');
+    expect(r.detail).not.toContain('resultado con cobertura');
+  });
+  it('cobertura COVERED conserva el texto del proveedor', () => expect(detalle(analisis('COVERED')).detail).toContain('resultado con cobertura'));
+});

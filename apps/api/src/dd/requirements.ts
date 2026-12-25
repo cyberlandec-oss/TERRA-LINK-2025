@@ -56,7 +56,7 @@ export interface DdContent {
        * Cobertura del SUJETO, parcela a parcela. Sin esto el requisito mentiría: un catálogo completo y
        * revisado dice que **existe** una lista de obligaciones, **no** que este lote las tenga resueltas.
        */
-      subjects: Array<{ plot_id: string; assessed_version: string | null; unresolved: string[]; not_satisfied: string[]; stale_evidence: string[]; foreign_evidence: string[] }>;
+      subjects: Array<{ plot_id: string; assessed_version: string | null; unresolved: string[]; not_satisfied: string[]; stale_evidence: string[]; foreign_evidence: string[]; without_items?: true }>;
     };
     /**
      * GEOLOCATION_PROFILE: la CONFIGURACIÓN versionada que la organización adoptó, con la revisión que la sustenta, su aplicabilidad y los
@@ -238,12 +238,13 @@ export function evaluateRequirements(c: DdContent): Requirement[] {
       `Perfil ${lp.version} completo y revisado, pero el lote no tiene parcelas de origen sobre las que evaluar la legalidad.`, 'docs/13 §Legalidad Ecuador'));
   } else {
     const sinEvaluar = lp.subjects.filter((s) => s.assessed_version === null).map((s) => s.plot_id);
+    const sinItems = lp.subjects.filter((s) => s.without_items).map((s) => s.plot_id);
     const conOtraVersion = lp.subjects.filter((s) => s.assessed_version !== null && s.assessed_version !== lp.version).map((s) => s.plot_id);
     const incumplidas = lp.subjects.flatMap((s) => s.not_satisfied);
     const sinResolver = lp.subjects.flatMap((s) => s.unresolved);
     const sustituidas = lp.subjects.flatMap((s) => s.stale_evidence);
     const ajenas = lp.subjects.flatMap((s) => s.foreign_evidence);
-    const refs = [...new Set([...sinEvaluar, ...conOtraVersion])];
+    const refs = [...new Set([...sinEvaluar, ...conOtraVersion, ...sinItems])];
     if (incumplidas.length) {
       out.push(r('LEGAL_PROFILE', 'Perfil jurídico aplicable (legalidad y evidencias exigibles)', 'INVALID',
         `Obligación(es) del perfil ${lp.version} declaradas NO satisfechas en el origen del lote: ${[...new Set(incumplidas)].join(', ')}.`,
@@ -251,6 +252,7 @@ export function evaluateRequirements(c: DdContent): Requirement[] {
     } else {
       const motivos = [
         ...(sinEvaluar.length ? [`${sinEvaluar.length} parcela(s) sin evaluación legal`] : []),
+        ...(sinItems.length ? [`${sinItems.length} parcela(s) con evaluación VACÍA: el perfil adoptado no aportó ninguna obligación que revisar, así que no acredita cumplimiento`] : []),
         ...(conOtraVersion.length ? [`${conOtraVersion.length} parcela(s) evaluadas con otra versión del perfil (se adoptó ${lp.version})`] : []),
         ...(sinResolver.length ? [`obligaciones sin resolver: ${[...new Set(sinResolver)].join(', ')}`] : []),
         ...(sustituidas.length ? [`evidencia SUSTITUIDA por una versión posterior: ${[...new Set(sustituidas)].join(', ')}`] : []),
@@ -408,6 +410,21 @@ export function buildPackage(p: {
 }
 
 /**
+ * Texto de un MET que descansa en la evaluación HUMANA de suficiencia (SAT-07) y no en cobertura del proveedor: se dice así, sin afirmar cobertura que no existe.
+ * null = todas las versiones tienen cobertura declarada COVERED (vale el texto del proveedor).
+ */
+function satisfiedBySufficiency(c: DdContent): string | null {
+  const sa = c.profiles.satellite_analysis;
+  if (!sa?.selected_provider) return null;
+  // El análisis aplicable por versión es el primero del proveedor seleccionado que no es sintético ni ensayo local (mismo orden que el contenido).
+  const aplicables = c.plots.map((p) => sa.analyses.find((a) => a.plot_version_id === p.version_id && a.provider_code === sa.selected_provider && !a.is_synthetic && a.scope !== 'LOCAL_TRIAL'));
+  const porPersona = aplicables.filter((a) => a && a.coverage_status !== 'COVERED' && a.sufficiency?.sufficiency === 'SUFFICIENT');
+  if (!porPersona.length) return null;
+  const coberturas = [...new Set(porPersona.map((a) => a!.coverage_status))].join(', ');
+  return `Proveedor ${sa.selected_provider}: satisfecho por evaluación HUMANA de suficiencia (SUFFICIENT) en ${porPersona.length} de ${c.plots.length} versión(es) de parcela de origen. El proveedor NO aporta cobertura completa o calculable en ellas (declarada ${coberturas}). Insumo con sus límites; no es conclusión regulatoria ni indica ausencia de deforestación.`;
+}
+
+/**
  * DEFORESTATION_ANALYSIS (AJ-08). Tres cosas distintas: (1) análisis RECIBIDO, (2) entradas suficientes para el criterio (proveedor seleccionado, resultado real del MISMO
  * proveedor y cobertura declarada COVERED en cada versión de parcela de origen) y (3) resultado de deforestación, que este requisito NUNCA da. Solo (2) lo satisface.
  * Mientras falte algo queda PENDING con la carencia dicha; sin proveedor ni análisis, NOT_EVALUABLE como antes.
@@ -415,9 +432,9 @@ export function buildPackage(p: {
 export function deforestationRequirement(c: DdContent): Requirement {
   const code = 'DEFORESTATION_ANALYSIS';
   const r = (code: string, label: string, status: ReqStatus, detail: string, source: string, references: string[] = []): Requirement => ({ code, label, status, detail, source, references });
-  const label = 'Análisis de deforestación con cobertura';
+  const label = 'Análisis de deforestación: insumo suficiente';
   const source = 'docs/13 SATELLITE_COVERAGE_UNKNOWN';
-  if (c.profiles.satellite_provider) return r(code, label, 'MET', c.profiles.satellite_provider, source);
+  if (c.profiles.satellite_provider) return r(code, label, 'MET', satisfiedBySufficiency(c) ?? c.profiles.satellite_provider, source);
   const sa = c.profiles.satellite_analysis;
   if (!sa) return r(code, label, 'NOT_EVALUABLE', 'Sin proveedor satelital (P0-028): no evaluado. Sin alertas no prueba ausencia de deforestación.', source);
   const motivos: string[] = [];

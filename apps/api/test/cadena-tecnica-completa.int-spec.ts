@@ -61,6 +61,12 @@ describeDb('cadena técnica completa: de los soportes al acceso del destinatario
     // Perfil jurídico, catálogo y configuración de geolocalización: SINTÉTICOS, revisados y adoptados por las vías reales.
     await sql`INSERT INTO legal_profile_versions (version, jurisdiction, scope, scope_note, covered_matters, pending_matters, technical_status, published_by, reason)
       VALUES ('9.9.9', 'EC', 'COMPLETE', 'Fixture SINTÉTICA de prueba, sin valor jurídico', ARRAY['TENURE'], ARRAY[]::text[], 'PUBLISHED', 'fixture', 'fixture sintética')`.execute(h.db);
+    // Un perfil sin ninguna regla no acredita nada (evaluación vacía): la fixture lleva UNA regla sintética, copiada en forma de otra versión.
+    await sql`INSERT INTO legal_profile_sources (version, code, title, authority, publication, publication_date, url, document_obtained, file_sha256, pdf_page_index, printed_page, text_contrasted, modifications_found, legal_validity_reviewed, gaps)
+      SELECT '9.9.9', code, title, authority, publication, publication_date, url, document_obtained, file_sha256, pdf_page_index, printed_page, text_contrasted, modifications_found, legal_validity_reviewed, gaps FROM legal_profile_sources WHERE version = '0.1.0'`.execute(h.db);
+    await sql`INSERT INTO legal_profile_rules (version, code, matter, source_code, article, subject, applicability_condition, evidence_required, product_can_check, needs_legal_review, review_status, gaps)
+      SELECT '9.9.9', code, matter, source_code, article, subject, applicability_condition, evidence_required, product_can_check, needs_legal_review, review_status, gaps
+      FROM legal_profile_rules WHERE version = '0.1.0' ORDER BY code LIMIT 1`.execute(h.db);
     const revJ = (await http().post(`${P}/legal-profile/reviews`).set(as(SUPER)).send({ operation_id: randomUUID(), version: '9.9.9', decision: 'REVIEWED', reviewer_name: 'Persona SINTÉTICA', reviewer_capacity: 'Fixture',
       reviewed_on: today, basis: 'Fundamento sintético que no acredita ninguna revisión real', supports: [{ kind: 'CITATION', citation: 'Cita sintética' }], expected_current_review_id: null }).expect(201)).body.review.id;
     await http().post(`${P}/risk-catalog/profile-links`).set(as(SUPER)).send({ operation_id: randomUUID(), base_rule_set_version: '1.0.0', new_rule_set_version: '1.1.0', profile_version: '9.9.9', review_id: revJ, reason: 'Vinculación sintética de ensayo' }).expect(201);

@@ -245,7 +245,7 @@ export default function PerfilJuridicoPage() {
       {evaluacion && (
         <section>
           <h2>Revisión de la parcela</h2>
-          <Alert tone="review" title="Esta revisión no acredita el requisito">
+          <Alert tone="review" title={evaluacion.summary.satisfies_legal_profile ? 'Obligaciones de esta revisión resueltas' : 'Esta revisión no acredita el requisito'}>
             <p>{evaluacion.summary.why}</p>
             <p>
               Pendientes: {evaluacion.summary.pending.length} · No evaluables: {evaluacion.summary.not_evaluable.length}.
