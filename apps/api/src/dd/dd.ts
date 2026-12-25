@@ -432,6 +432,24 @@ export class DdService {
     return { status: 'OK', ...base, export_id: e.id };
   }
 
+  /**
+   * Vigencia de una instantánea COMPARTIDA, para quien la recibió: la instantánea no cambia, pero el expediente sí puede haberlo hecho.
+   * Solo hechos en booleanos: ni secciones, ni códigos, ni datos del recurso actual.
+   */
+  async sharedCurrency(organizationId: string, snapshotId: string) {
+    const ctx: TenantContext = { organizationId, organizationStatus: 'ACTIVE', membershipId: '', roles: [], permissions: [] };
+    const changed = (await this.freshness(this.db, ctx, snapshotId)).status === 'STALE';
+    const extra = (await sql<{ newer: boolean; dispatched: boolean }>`
+      SELECT EXISTS (SELECT 1 FROM dd_snapshots n WHERE n.organization_id = s.organization_id AND n.case_id = s.case_id AND n.snapshot_number > s.snapshot_number) AS newer,
+             EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(s.content->'shipment_links', '[]'::jsonb)) l JOIN shipments sh ON sh.id = (l->>'shipment_id')::uuid AND sh.organization_id = s.organization_id
+                      WHERE sh.status = 'DISPATCHED') AS dispatched
+      FROM dd_snapshots s WHERE s.organization_id = ${organizationId} AND s.id = ${snapshotId}`.execute(this.db)).rows[0];
+    const current = !changed && !extra.newer;
+    return { current, changed_since_snapshot: changed, newer_snapshot_exists: extra.newer, shipment_dispatched: extra.dispatched, checked_at: new Date().toISOString(),
+      note: current ? 'Sin cambios relevantes detectados desde la instantánea al momento de esta consulta.'
+        : 'El expediente cambió después de la instantánea compartida: lo que ves es el estado en el momento de la captura, no el actual. Pide una concesión sobre una instantánea nueva si necesitas el estado vigente.' };
+  }
+
   private async isStale(db: Db, ctx: TenantContext, snapshotId: string) {
     return (await this.freshness(db, ctx, snapshotId)).status === 'STALE';
   }

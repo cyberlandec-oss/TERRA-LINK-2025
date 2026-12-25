@@ -1,6 +1,14 @@
 # Estado compartido de desarrollo
 
 
+## Hallazgos de ENSAYO-E2E-TOTAL (DD-2026-00008) — corregidos, validación pendiente (2026-12-24)
+1. **Texto de `DEFORESTATION_ANALYSIS`.** Causa: el detalle del MET afirmaba «cobertura» también cuando lo satisfacía la suficiencia humana (SAT-07). Ahora lo dice así y la etiqueta es «insumo suficiente». Solo cambia la derivación del requisito (`dd/requirements.ts`); el contenido y su hash no.
+2. **Pérdida detectada.** No existía regla (coherente con docs/13: señal, no conclusión). Ahora: señal en conclusión y expediente (`satellite/loss-signals.ts`, distingue bosque 2020) y **acuse escrito obligatorio** para registrar NEGLIGIBLE (`CONCLUSION_LOSS_NOT_ACKNOWLEDGED`; migración aditiva `0094`). No hay bloqueo automático de READY.
+3. **Vista del comprador.** La instantánea compartida no cambia; se añade `currency` (desactualizada, instantánea posterior, embarque despachado) calculada al consultar (`authz/access-grants.ts`, `dd.sharedCurrency`, `/compartido`).
+4. **`LEGAL_PROFILE` MET falso.** Causa: el perfil local 0.1.1 no tiene reglas, así que la evaluación vacía no dejaba nada pendiente. Ahora una evaluación sin ítems queda PENDING y el resumen de la evaluación dice la verdad.
+- **Pruebas:** unitarias (`requirements.spec`, `loss-signals.spec`), integración (`cadena-tecnica-completa` con una regla sintética y vigencia del comprador; `risk-conclusion` con acuse).
+- **Límites y efectos:** (a) en la base local el perfil 0.1.1 ya **no permite llegar a READY** hasta adoptar un perfil con reglas; (b) las instantáneas con evaluación vacía (incluida la de DD-2026-00008) pasan a verse desactualizadas y conservan su texto y estado originales; (c) las conclusiones anteriores no tienen acuse y no se invalidan; (d) el acuse se exige en el servicio, no con un disparador en la base; (e) la señal usa el último análisis de cada versión de parcela; una parcela sin análisis no genera señal.
+
 ## SAT-08 — contraste con Whisp visible en el panel y comprobación en sesión real — DONE_LOCAL (validado sobre f79cdcc, 2026-12-24)
 - **Panel:** «Contraste con el proveedor principal» muestra año por año lo que informó Whisp (solo presencia o ausencia), la fecha de su resultado y la pérdida del análisis propio; cuando no es comparable (parcela de un punto) lo dice y muestra igualmente el lado de Whisp. No se comparan magnitudes.
 - **Clave de Whisp nueva** (en `.env`) probada con una llamada real sobre la parcela ficticia CAD-1027213440: `COMPLETED / RESULT_AVAILABLE`, 254 indicadores, cobertura `UNKNOWN` sin modificar.

@@ -368,6 +368,8 @@ export class AccessGrantsService {
     if (!sn) throw this.opaca;
     return { resource_type: 'DD_SNAPSHOT', case_number: sn.case_number, snapshot_number: sn.snapshot_number,
       readiness: sn.readiness, content_hash: sn.content_hash,
+      // `readiness` es el de la CAPTURA (inmutable); la vigencia se calcula al consultar para que no parezca que sigue igual.
+      currency: await this.dd.sharedCurrency(org, sn.id),
       requirements: (sn.requirements ?? []).map((r) => ({ code: r.code, status: r.status })),
       // Período y país de producción TAL COMO la instantánea los fijó: declarado / desconocido / sin declarar, con recuentos; sin códigos de entrega ni de parcela.
       production: produccionDeContenido(sn.content as never),

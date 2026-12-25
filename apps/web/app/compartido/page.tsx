@@ -43,6 +43,7 @@ interface Proyeccion {
   lot_code?: string; status?: string; product?: string; origin_status?: string; productores?: number; parcelas?: number;
   shipment_code?: string; destination_country?: string; dispatch_at?: string | null; items?: number;
   case_number?: string; snapshot_number?: number; readiness?: string; content_hash?: string;
+  currency?: { current: boolean; changed_since_snapshot: boolean; newer_snapshot_exists: boolean; shipment_dispatched: boolean; checked_at: string; note: string };
   requirements?: Array<{ code: string; status: string }>;
   documents?: { shared: boolean; shareable_count?: number; restricted_count?: number };
   geometries?: { shared: boolean; count?: number };
@@ -211,10 +212,18 @@ export default function CompartidoPage() {
               <dt className="muted">Ítems</dt><dd>{abierta.datos.items}</dd></>)}
             {abierta.datos.case_number && (<><dt className="muted">Expediente</dt><dd>{abierta.datos.case_number}</dd>
               <dt className="muted">Instantánea</dt><dd>{abierta.datos.snapshot_number}</dd>
-              <dt className="muted">Preparación</dt><dd>{abierta.datos.readiness}</dd>
+              <dt className="muted">Preparación (al capturar)</dt><dd>{abierta.datos.readiness}</dd>
+              {abierta.datos.currency && <><dt className="muted">Vigencia</dt><dd>{abierta.datos.currency.current ? 'Sin cambios detectados' : 'Desactualizada'}</dd></>}
               <dt className="muted">Huella</dt><dd><code>{abierta.datos.content_hash?.slice(0, 16)}…</code></dd></>)}
             {abierta.datos.public_reference && (<><dt className="muted">Referencia pública</dt><dd><code>{abierta.datos.public_reference}</code></dd></>)}
           </dl>
+          {abierta.datos.currency && (!abierta.datos.currency.current || abierta.datos.currency.shipment_dispatched) && (
+            <Alert tone="review" title={abierta.datos.currency.current ? 'El embarque vinculado ya fue despachado' : 'Esta instantánea ya no refleja el estado actual'}>
+              <p>{abierta.datos.currency.note}</p>
+              {abierta.datos.currency.newer_snapshot_exists && <p>Existe una instantánea posterior que esta concesión no incluye.</p>}
+              {abierta.datos.currency.shipment_dispatched && <p>El embarque vinculado está despachado.</p>}
+            </Alert>
+          )}
           {abierta.datos.production_period && (
             <p className="muted">
               <strong>Período de producción:</strong>{' '}

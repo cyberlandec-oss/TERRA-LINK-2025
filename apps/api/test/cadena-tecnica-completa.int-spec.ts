@@ -333,6 +333,9 @@ describeDb('cadena técnica completa: de los soportes al acceso del destinatario
 
   it('un cambio relevante desactualiza la instantánea y bloquea un paquete nuevo; el paquete y la instantánea anteriores se conservan', async () => {
     const antes = (await sql<{ content_hash: string }>`SELECT content_hash FROM dd_snapshots WHERE id = ${ready.id}`.execute(h.db)).rows[0].content_hash;
+    const vigente = (await conceder(ready.id).expect(201)).body.grant;
+    const antesVista = (await http().get(`/api/v1/granted/${vigente.id}`).set(as(COMPRADOR)).expect(200)).body;
+    expect(antesVista.currency).toMatchObject({ current: true, changed_since_snapshot: false, newer_snapshot_exists: false });
     const rv = Number((await http().get(`${base(orgA)}/plots/${plot}`).set(as(ADMIN)).expect(200)).body.row_version);
     await http().post(`${base(orgA)}/plots/${plot}/geometry-versions`).set(as(ADMIN)).send({ expected_version: rv, survey_method: 'MANUAL_COORDINATES', geometry: { type: 'Point', coordinates: [-80.1601, -0.8479] }, area_declared_ha: 3 }).expect(201);
     const vista = (await http().get(`${base(orgA)}/dd-snapshots/${ready.id}`).set(as(EUDR)).expect(200)).body;
@@ -345,5 +348,9 @@ describeDb('cadena técnica completa: de los soportes al acceso del destinatario
     expect(nueva.id).not.toBe(ready.id);
     expect(nueva.readiness.captured).not.toBe('READY');
     expect(noCumplidos(nueva).length).toBeGreaterThan(0);
+    // El comprador sigue viendo la instantánea capturada (inmutable), pero con la advertencia de que ya no es el estado actual.
+    const despues = (await http().get(`/api/v1/granted/${vigente.id}`).set(as(COMPRADOR)).expect(200)).body;
+    expect(despues).toMatchObject({ readiness: antesVista.readiness, content_hash: antesVista.content_hash, currency: { current: false, changed_since_snapshot: true, newer_snapshot_exists: true } });
+    expect(Object.keys(despues.currency).sort()).toEqual(['changed_since_snapshot', 'checked_at', 'current', 'newer_snapshot_exists', 'note', 'shipment_dispatched']);
   });
 });

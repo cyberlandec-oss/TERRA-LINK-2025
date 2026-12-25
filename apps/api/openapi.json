@@ -14626,6 +14626,10 @@
               "$ref": "#/components/schemas/GapResolutionDto"
             }
           },
+          "loss_acknowledgment": {
+            "type": "string",
+            "description": "Obligatorio en NEGLIGIBLE cuando hay pérdida satelital detectada (ver satellite_loss): por qué se concluye así a pesar de ella"
+          },
           "expected_current_conclusion_id": {
             "type": "object",
             "nullable": true,
