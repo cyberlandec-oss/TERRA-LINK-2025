@@ -1,4 +1,4 @@
-// A-03 — Demostración en el despliegue del ALCANCE TÉCNICO AUTORIZADO del traspaso de custodia: vínculo → oferta y reserva → aceptación → salida BLOQUEADA
+// A-03 — Demostración en el despliegue del ALCANCE TÉCNICO AUTORIZADO del traspaso de custodia: vínculo → oferta y reserva → aceptación → salida BLOQUEADA mientras la calidad no esté liberada (D4 a)
 // → cancelación con liberación de la reserva, con los rechazos por lado y organización.
 //
 //   node e2e/review/a03-demostracion.mjs [--web http://localhost:3000] [--base http://localhost:4000]
@@ -6,7 +6,8 @@
 // Sobre el DEMO ya existente (sintético): emisora = admin.cooperativa (Río Verde), receptora = admin.exportadora (Exportadora), tercera ajena =
 // comprador.importador (Chocolates Europa). Lee CREDENCIALES.csv con la utilidad segura; no imprime contraseñas.
 //
-// QUÉ NO DEMUESTRA (a propósito): la salida real está bloqueada (D4 no adoptada, D-34 sin resolver), así que este despliegue NO llega a «en tránsito».
+// QUÉ NO DEMUESTRA (a propósito): D4 (a) está adoptada (2026-12-17): la salida real exige calidad LIBERADA por decisión humana. Este recorrido usa un lote sin esa liberación, así que la
+// compuerta bloquea y NO llega a «en tránsito». La salida real, la recepción y el reconocimiento del origen (D3 c) se recorrieron aparte en el despliegue (TRP-2026-00002, docs/23).
 // Las transiciones de tránsito, recepción parcial, faltante, sobrante, rechazo en tránsito, devolución y cierre se demuestran en las pruebas de integración
 // (PostgreSQL real, compuerta sustituida solo con jest.spyOn) y en el E2E aislado (base terra_link_e2e, fixture SQL rotulado); no se tocan los datos del despliegue.
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -117,7 +118,7 @@ await caso('3 Aceptación por la receptora: ve la instantánea técnica del orig
   return [d.status === 'ACCEPTED' && /0 kg/.test(recibida) && sinCentro && /Huella/.test(proy), `estado=${d.status}, recibida=${recibida.replace(/\s+/g, ' ').slice(0, 40)}, centro de la emisora oculto=${sinCentro}, lotes de custodia en la receptora=${lotesR} (esperado 0 hasta recibir)`];
 });
 
-await caso('4 Salida: la compuerta real BLOQUEA; la pantalla lo explica, el servidor responde TRANSFER_DISPATCH_BLOCKED y nada se mueve; no hay bypass', async () => {
+await caso('4 Salida: la compuerta real (D4 a) BLOQUEA mientras la calidad no esté liberada; la pantalla lo explica, el servidor responde TRANSFER_DISPATCH_BLOCKED y nada se mueve; no hay bypass', async () => {
   const antes = await nivel(stock.lot_id);
   const a = await sesion(browser, adm.token); await a.page.goto(`${WEB}/organizaciones/${orgE.id}/traspasos/${traspaso}`);
   const comp = a.page.getByRole('region', { name: 'Comprobaciones para registrar la salida' });

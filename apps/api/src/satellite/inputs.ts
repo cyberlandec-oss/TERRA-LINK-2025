@@ -43,5 +43,41 @@ export async function satelliteInputs(db: Kysely<Database> | { executeQuery: nev
 }
 
 /** Versiones de parcela con un análisis REAL, de uso OPERATIVO y con cobertura declarada completa del proveedor indicado. Un ensayo local (LOCAL_TRIAL) nunca cuenta, aunque el proveedor sea el seleccionado. */
-export const coveredByOperationalProvider = (inputs: SatelliteInput[], providerCode: string): string[] =>
-  inputs.filter((a) => a.provider_code === providerCode && !a.is_synthetic && a.scope !== 'LOCAL_TRIAL' && a.coverage_status === 'COVERED').map((a) => a.plot_version_id);
+export const coveredByOperationalProvider = (inputs: Array<SatelliteInput & { sufficiency?: { sufficiency: string } }>, providerCode: string): string[] =>
+  inputs.filter((a) => a.provider_code === providerCode && !a.is_synthetic && a.scope !== 'LOCAL_TRIAL' && evidenceSufficient(a)).map((a) => a.plot_version_id);
+
+/**
+ * SAT-07 F2 · evaluación de suficiencia VIGENTE (la última de su cadena) por resultado. Es una decisión humana sobre la evidencia, aparte de la cobertura
+ * declarada por el proveedor, que no se modifica. Solo devuelve los resultados que TIENEN evaluación: sin ellas, el contenido y los hashes quedan como antes.
+ */
+export interface SatelliteSufficiency {
+  assessment_id: string;
+  sufficiency: 'SUFFICIENT' | 'INSUFFICIENT';
+  declared_coverage: 'COVERED' | 'PARTIAL' | 'NOT_COVERED' | 'UNKNOWN';
+  computed_coverage: string;
+  reason: string;
+  assessed_at: string;
+  rules_version: string;
+}
+export async function sufficiencyByResult(db: Kysely<Database> | { executeQuery: never } | never, orgId: string, resultIds: string[]): Promise<Map<string, SatelliteSufficiency>> {
+  if (!resultIds.length) return new Map();
+  const rows = await sql<SatelliteSufficiency & { result_id: string }>`
+    SELECT a.result_id, a.id AS assessment_id, a.sufficiency, a.declared_coverage, a.computed_coverage, a.reason, a.assessed_at::text AS assessed_at, a.rules_version
+      FROM satellite_evidence_assessments a
+     WHERE a.organization_id = ${orgId} AND a.result_id = ANY(${resultIds}::uuid[])
+       AND NOT EXISTS (SELECT 1 FROM satellite_evidence_assessments b WHERE b.supersedes_id = a.id)`.execute(db as Kysely<Database>);
+  return new Map(rows.rows.map(({ result_id, ...s }) => [result_id, s]));
+}
+
+/** Agrega la suficiencia vigente a cada entrada que la tenga (clave `sufficiency`, solo si existe). */
+export async function withSufficiency<T extends { result_id: string }>(db: Kysely<Database> | { executeQuery: never } | never, orgId: string, inputs: T[]): Promise<Array<T & { sufficiency?: SatelliteSufficiency }>> {
+  const m = await sufficiencyByResult(db, orgId, inputs.map((i) => i.result_id));
+  return inputs.map((i) => (m.has(i.result_id) ? { ...i, sufficiency: m.get(i.result_id)! } : i));
+}
+
+/**
+ * ¿La evidencia de esta entrada basta para el criterio? Una evaluación humana vigente MANDA (SUFFICIENT sí, INSUFFICIENT no); sin evaluación, solo cuenta la
+ * cobertura COVERED que declare el proveedor. UNKNOWN o PARTIAL sin evaluación nunca bastan. No es conclusión regulatoria.
+ */
+export const evidenceSufficient = (a: { coverage_status: string; sufficiency?: { sufficiency: string } }): boolean =>
+  a.sufficiency ? a.sufficiency.sufficiency === 'SUFFICIENT' : a.coverage_status === 'COVERED';

@@ -199,6 +199,41 @@ cobertura y limitaciones a la vista). **No es validación jurídica ni adopción
 cambia ninguna conclusión: `UNDETERMINED`, `RISK_CATALOG_APPROVED` (sigue `NOT_EVALUABLE`), `READY` y el despacho no
 cambian. Sigue pendiente D-07.5/D-07.6 y la revisión regulatoria. Contenido y opciones: `docs/decisiones/D-07-MATRIZ-CATALOGO.md` §5.
 
+### D-57 — Demo de autoservicio de 3 a 5 días provisionada desde el CRM — **ACEPTADA (2026-12-24); E1 implementada en local**
+
+**Adopción (2026-12-24):** el propietario respondió «Puedes empezar». Se adoptan la opción 2 del análisis del súper administrador (cuenta de servicio + apartado «Demos» en `/plataforma`) y las recomendaciones de las 8 decisiones: entorno de demos en servidor, diagnóstico obligatorio, umbrales de MKT-16 §4, acceso por enlace para definir contraseña, productor → demo guiada, retención de 30 días, excepción a «sin cuentas DEMO» **solo** en el entorno de demos, y condiciones de demo con revisión legal. Diferencias de la implementación (cierre en lugar de eliminación física; vencimiento = solo lectura): ADR-0010, «Implementación E1». **Pendiente:** eliminación física (decisión aparte), servidor del entorno de demos (E4), revisión legal de las condiciones.
+
+Pedido del propietario: quien solicita una demo en el sitio completa el diagnóstico; el CRM lo puntúa y, según la
+regla de otorgamiento, Terra Link crea una organización de demo con el rol de su tipo de empresa
+(exportador/procesador, acopiador/cooperativa o comprador), por 3 o 5 días, con vencimiento y suspensión automáticos.
+Decisión técnica: `docs/adr/0010-demo-autoservicio.md`. Proceso comercial: `docs/marketing/MKT-16-DEMO-AUTOSERVICIO.md`
+del repositorio del sitio y CRM. **Análisis del súper administrador (2026-12-24, ADR-0010):** no existe aún un apartado de demos; se propone una cuenta de servicio `DEMO_PROVISIONER` (subconjunto del SUPER_ADMIN limitado a organizaciones de demo) y un apartado «Demos» en `/plataforma`; el prospecto recibe `ORG_ADMIN` y el enlace de invitación lo envía el CRM. **Decisiones pendientes, presentadas juntas** (MKT-16 §11): (1) servidor del entorno
+de demo —bloquea solo la entrega E4—; (2) diagnóstico obligatorio; (3) umbrales y duración; (4) acceso por enlace
+para crear contraseña; (5) productor individual; (6) retención de 30 días; (7) **excepción a «sin nuevas cuentas
+DEMO/ENSAYO» solo para el entorno de demo**; (8) condiciones de la demo con revisión legal. Sin la decisión 7 no se
+crea ninguna demo; la instalación local conserva la regla vigente.
+
+### D-56 — Conector MCP remoto con OAuth 2.1 (A-11 fase 2) — **IMPLEMENTADA con valores PROPUESTOS, desactivada por defecto (2026-12-19)**
+
+A pedido del propietario («Continúa con la fase 2»). La API actúa como servidor de autorización OAuth 2.1 (metadatos
+RFC 8414, registro dinámico RFC 7591 solo de clientes públicos y con destinos de retorno de orígenes permitidos —por
+omisión claude.ai, claude.com, chatgpt.com—, PKCE S256 obligatorio, audiencia RFC 8707 fija = `MCP_RESOURCE_URL`, `iss`
+RFC 9207, revocación RFC 7009). La persona autoriza en `/autorizar` con su sesión y revoca en «Aplicaciones conectadas».
+Credenciales opacas con huella: acceso `tlo_` 1 h, renovación rotatoria con detección de reutilización. **Mismo alcance
+cerrado de solo lectura que el token personal.** `apps/mcp` añade un modo HTTP sin estado (RFC 9728). Con
+`OAUTH_ENABLED=false` (por omisión) nada de esto está activo. **Pendiente del propietario**: publicar API, web y conector
+por HTTPS (sin eso Claude.ai/ChatGPT no pueden conectarse), confirmar los orígenes de retorno y si se añade SSO en
+`/autorizar`. Detalle, alternativas y opciones: `docs/decisiones/A-11-MCP-ASISTENTES-IA.md` § Fase 2.
+
+### D-55 — Conector MCP para asistentes de IA (A-11) — **ADOPTADA por el propietario (2026-12-19), fase 1**
+
+Cinco decisiones presentadas juntas y adoptadas con la recomendación: (1) primera entrega **local** (Claude Desktop /
+Claude Code por `stdio`); Claude.ai y ChatGPT, que exigen servidor remoto HTTPS, en la fase 2; (2) credencial **token
+personal** con alcance, vencimiento y revocación (OAuth en la fase 2); (3) **solo lectura**; (4) datos personales
+**minimizados por defecto** hacia el proveedor de IA (códigos en lugar de nombres; sin documentos, contactos ni
+geometrías exactas); (5) rama base `feat/archivos-prueba-parcelas`. La IA apoya el análisis: no aprueba, no concluye
+riesgo, no adopta perfiles, no marca `READY` ni despacha. Detalle: `docs/decisiones/A-11-MCP-ASISTENTES-IA.md`.
+
 ### D-54 — Multilenguaje, acceso federado y unidad de coste (P1-015) — **ADOPTADA para desarrollo y demostración local (2026-10-20)**
 
 > **Adoptado el 2026-10-20 por el propietario del producto, para desarrollo y demostración local** (no validado con un
@@ -445,6 +480,8 @@ Ambas se registran como ampliaciones separadas de los criterios originales y de 
 Adoptadas: **D1 (b)** custodia física; **D3 (b)** proyección técnica autorizada (sin acceso general al origen; ni consentimiento ni instantánea prueban origen completo); **D5 (a)** con precisiones (toda diferencia exige motivo; diferencia ≠ pérdida; recepción parcial, faltante, sobrante, rechazo y pérdida declarada son cosas distintas; una discrepancia pendiente conserva estado y cantidad; sin existencias adicionales ni pérdidas por resta automática; devolución = otro traspaso vinculado; el rechazo en tránsito conserva la procedencia); **D6 (a)**, **D7 (a)**, **D8 (a)**, **D9 (b)**.
 **No resueltas**: **D2** queda pendiente de revisión competente (solo existe la salvaguarda técnica de no herencia automática, que no es una determinación jurídica); **D4 (a) NO queda adoptada** — se contrasta con D-34 y las compuertas vigentes y, mientras no se resuelva, la salida real permanece bloqueada, sin bypass en la API operativa y sin equiparar traspaso con exportación.
 Consecuencia técnica registrada: `TRANSFER_DISPATCH_GATE` bloquea por defecto. **Reabrir D4** exige: (1) la condición de D-34 (`dd_package_id` y `dispatch_at`) escrita, (2) la conclusión competente sobre si el traspaso es «puesta en el mercado», (3) una decisión del propietario que sustituya el proveedor de la compuerta, con su propia prueba. Detalle: `docs/decisiones/A03-TRASPASO-ENTRE-ORGANIZACIONES.md` §0 y §13.
+
+> **Actualización 2026-12-18:** el propietario adoptó **D4 (a)** (salida con calidad liberada por decisión humana; `custody/transfer-gate.ts`, sin bypass ni herencia de D-34) y **D3 (c)** (consentimiento de la emisora + reconocimiento de la receptora por huella; migración 0090). La salida real ya NO está bloqueada de forma incondicional: solo bloquea si el lote no es de la emisora, la cantidad no es positiva o la calidad no está liberada. D2 sigue pendiente de revisión competente. Detalle y validación (`a460ffb`, `33d058a`): `docs/23_ESTADO_DESARROLLO.md`. El texto de abajo conserva el estado histórico.
 
 ### Paquetes de revisión de los bloqueos regulatorios y de proveedor (2026-10-21)
 

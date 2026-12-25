@@ -1,6 +1,6 @@
 // Catálogo RBAC versionado (docs/07_RBAC_Y_GOBERNANZA.md). Se amplía por historia; no inferir
 // privilegios comparando nombres de rol fuera de este módulo.
-export const RBAC_CATALOG_VERSION = '2026-10-17.24';
+export const RBAC_CATALOG_VERSION = '2026-12-24.25';
 
 export type Permission =
   | 'organization:read'
@@ -56,6 +56,8 @@ export type Permission =
   // revisar es una facultad separada; el contenido PERSONAL_DATA exige producer:read_identity.
   | 'document:read'
   | 'document:upload'
+  // 2026-12-14: aportar SOLO soportes de entrega (liquidación, guía de remisión, nota) al productor/parcela de origen; no abre el resto de documentos.
+  | 'document:upload_delivery_support'
   | 'document:review'
   // P1-013 — ejecutar la extracción asistida. Separado de `upload`: subir un archivo no autoriza a
   // leer su contenido, y separado de `review`: proponer no es confirmar.
@@ -169,6 +171,9 @@ export type Permission =
   | 'shipment:manage'
   | 'stock:reserve'
   | 'shipment:dispatch'
+  // Documentos de exportación (propuesta 2026-12-10, D-5): aportar documentos de EXPORTACIÓN a un embarque propio. No concede `document:upload` general: no sirve para
+  // productores ni parcelas. Revisar sigue siendo `document:review` (separación de funciones).
+  | 'shipment:attach_document'
   // P0-028 (backlog: «Como EUDR_MANAGER, necesito resultado con procedencia»; docs/07 no nombra el satélite):
   // consultar trabajos/resultados satelitales y encargar un análisis. `satellite:request` NO concede lectura de
   // parcelas y, por sí solo, tampoco basta: encargar un análisis saca la geometría exacta del equipo, así que el
@@ -177,6 +182,8 @@ export type Permission =
   | 'satellite:request'
   // Autorizar (o revocar) que OTRA organización analice parcelas concretas de la propia. Acto del propietario; no concede lectura de la parcela.
   | 'satellite:authorize'
+  // SAT-07: declarar suficiente o insuficiente la evidencia satelital de un resultado (decision humana con motivo; no concluye regulatoriamente). Quien encargo el analisis no puede evaluarlo.
+  | 'satellite:assess_evidence'
   // A-03 (2026-10-21) — traspaso de custodia física entre organizaciones. Cada permiso es de UN lado del traspaso; ninguno concede lectura del
   // inventario ajeno. Ofrecer reserva existencia del propio libro: no requiere otro permiso.
   | 'partnership:manage'
@@ -184,7 +191,12 @@ export type Permission =
 
 // Permisos de plataforma: solo SUPER_ADMIN (users.platform_role), nunca por membresía.
 export type PlatformPermission =
+  // SAT-07 F4: verificar extensiones de datasets satelitales y definir el criterio de cobertura calculada (acto de plataforma, con fuente oficial).
+  | 'satellite_coverage:manage'
   | 'organization:create'
+  // D-57 / ADR-0010: ver y gobernar las demos de autoservicio (otorgar a mano, extender, suspender, reactivar). Solo
+  // organizaciones marcadas como demo; no concede lectura de datos operativos de ninguna organización.
+  | 'demo_trial:manage'
   | 'organization:suspend'
   | 'organization:list_all'
   | 'organization:onboard_admin'
@@ -221,15 +233,15 @@ const PLOT_ALL: Permission[] = [
 const TRANSFER_ALL: Permission[] = ['partnership:manage', 'transfer:read', 'transfer:offer', 'transfer:accept', 'transfer:dispatch', 'transfer:receive', 'transfer:resolve'];
 
 export const ROLE_PERMISSIONS: Record<string, Permission[]> = {
-  ORG_ADMIN: [...TRANSFER_ALL, 'audit:read', 'audit:export', 'organization:read', 'organization:update', 'membership:read', 'membership:assign', 'grant:manage', ...PRODUCER_ALL, ...PLOT_ALL, 'product:read', 'traceability:read_catalog', 'product:manage', 'events:reprocess', 'document:read', 'document:upload', 'document:review', 'document:extract', 'evidence:read', 'evidence:link', 'evidence:verify', 'delivery:read', 'delivery:read_assigned', 'delivery:read_own', 'delivery:create', 'delivery:create_assigned', 'delivery:correct', 'reception:confirm', 'reception:correct', 'location:read', 'location:manage', 'quality:record', 'quality:decide', 'lot:read', 'lot:create', 'lot:release_input', 'process:manage', 'process:close', 'stock:read', 'stock:move', 'stock:adjust', 'stock:incorporate', 'risk:read', 'risk:evaluate', 'risk:review', 'risk:approve_rules', 'mitigation:read', 'mitigation:manage', 'mitigation:contribute', 'mitigation:verify', 'dd:read', 'dd:manage', 'dd:approve_package', 'dd:export_package', 'dd:submit', 'sync:use', 'device:manage', 'import:manage', 'exchange:manage', 'exchange:use', 'integration:manage', 'integration:read', 'cost:manage', 'cost:read', 'platform_cost:manage', 'platform_cost:read', 'economics:read', 'economics:record', 'economics:correct', 'analytics:read', 'shipment:read', 'shipment:manage', 'stock:reserve', 'shipment:dispatch', 'report:read', 'report:export', 'satellite:read', 'satellite:request', 'satellite:authorize'],
+  ORG_ADMIN: [...TRANSFER_ALL, 'audit:read', 'audit:export', 'organization:read', 'organization:update', 'membership:read', 'membership:assign', 'grant:manage', ...PRODUCER_ALL, ...PLOT_ALL, 'product:read', 'traceability:read_catalog', 'product:manage', 'events:reprocess', 'document:read', 'document:upload', 'document:upload_delivery_support', 'document:review', 'document:extract', 'evidence:read', 'evidence:link', 'evidence:verify', 'delivery:read', 'delivery:read_assigned', 'delivery:read_own', 'delivery:create', 'delivery:create_assigned', 'delivery:correct', 'reception:confirm', 'reception:correct', 'location:read', 'location:manage', 'quality:record', 'quality:decide', 'lot:read', 'lot:create', 'lot:release_input', 'process:manage', 'process:close', 'stock:read', 'stock:move', 'stock:adjust', 'stock:incorporate', 'risk:read', 'risk:evaluate', 'risk:review', 'risk:approve_rules', 'mitigation:read', 'mitigation:manage', 'mitigation:contribute', 'mitigation:verify', 'dd:read', 'dd:manage', 'dd:approve_package', 'dd:export_package', 'dd:submit', 'sync:use', 'device:manage', 'import:manage', 'exchange:manage', 'exchange:use', 'integration:manage', 'integration:read', 'cost:manage', 'cost:read', 'platform_cost:manage', 'platform_cost:read', 'economics:read', 'economics:record', 'economics:correct', 'analytics:read', 'shipment:read', 'shipment:manage', 'shipment:attach_document', 'stock:reserve', 'shipment:dispatch', 'report:read', 'report:export', 'satellite:read', 'satellite:assess_evidence', 'satellite:request', 'satellite:authorize'],
   MANAGER: ['transfer:read', ...ALL_MEMBER_READ, 'membership:read', 'producer:read', 'producer:read_identity', 'producer:create', 'producer:update', 'producer:assign', 'producer:archive', 'producer:review_duplicates', 'plot:read', 'plot:create', 'plot:update', 'plot:archive', 'plot:read_geometry', 'plot:evaluate_gis', 'product:read', 'traceability:read_catalog', 'document:read', 'document:upload', 'document:extract', 'evidence:read', 'evidence:link', 'delivery:read', 'delivery:create', 'delivery:correct', 'reception:confirm', 'location:read', 'lot:read', 'lot:create', 'stock:read', 'sync:use', 'import:manage', 'exchange:use', 'integration:read', 'cost:manage', 'cost:read', 'economics:read', 'economics:record', 'economics:correct', 'analytics:read', 'report:read'],
   FIELD_TECHNICIAN: [...ALL_MEMBER_READ, 'producer:read_assigned', 'producer:read_identity', 'producer:create', 'producer:update_assigned',
     'plot:read_assigned', 'plot:create_assigned', 'plot:update_assigned', 'plot:read_geometry', 'plot:evaluate_gis_assigned', 'product:read', 'traceability:read_catalog', 'document:read', 'document:upload', 'evidence:read', 'evidence:link', 'delivery:read_assigned', 'delivery:create_assigned', 'location:read', 'sync:use'],
-  RECEPTION_OPERATOR: ['transfer:read', 'transfer:receive', ...ALL_MEMBER_READ, 'product:read', 'traceability:read_catalog', 'delivery:read', 'delivery:create', 'reception:confirm', 'reception:correct', 'location:read', 'quality:record', 'lot:read', 'lot:create', 'stock:read'],
+  RECEPTION_OPERATOR: ['transfer:read', 'transfer:receive', ...ALL_MEMBER_READ, 'product:read', 'traceability:read_catalog', 'delivery:read', 'delivery:create', 'reception:confirm', 'reception:correct', 'location:read', 'quality:record', 'lot:read', 'lot:create', 'stock:read', 'document:upload_delivery_support'],
   QUALITY_OPERATOR: [...ALL_MEMBER_READ, 'product:read', 'traceability:read_catalog', 'delivery:read', 'location:read', 'quality:record', 'quality:decide', 'lot:read', 'stock:read'],
   TRACEABILITY_MANAGER: ['transfer:read', 'transfer:offer', 'transfer:accept', 'transfer:dispatch', 'transfer:receive', 'transfer:resolve', ...ALL_MEMBER_READ, 'producer:read', 'plot:read', 'plot:read_geometry', 'plot:evaluate_gis', 'product:read', 'traceability:read_catalog', 'document:read', 'evidence:read', 'delivery:read', 'location:read', 'lot:read', 'lot:create', 'lot:release_input', 'process:manage', 'process:close', 'stock:read', 'stock:move', 'risk:read', 'mitigation:read', 'mitigation:contribute', 'shipment:read', 'report:read', 'satellite:read'],
-  EUDR_MANAGER: [...ALL_MEMBER_READ, 'producer:read', 'producer:read_identity', 'plot:read', 'plot:read_geometry', 'plot:evaluate_gis', 'product:read', 'traceability:read_catalog', 'document:read', 'document:upload', 'document:review', 'evidence:read', 'evidence:link', 'evidence:verify', 'delivery:read', 'location:read', 'lot:read', 'stock:read', 'risk:read', 'risk:evaluate', 'risk:review', 'risk:conclude', 'mitigation:read', 'mitigation:manage', 'mitigation:contribute', 'mitigation:verify', 'dd:read', 'dd:manage', 'dd:approve_package', 'dd:export_package', 'dd:submit', 'cost:read', 'shipment:read', 'report:read', 'report:export', 'satellite:read', 'satellite:request'],
-  EXPORT_MANAGER: ['transfer:read', 'transfer:offer', 'transfer:accept', 'transfer:dispatch', ...ALL_MEMBER_READ, 'product:read', 'traceability:read_catalog', 'location:read', 'lot:read', 'stock:read', 'shipment:read', 'shipment:manage', 'stock:reserve', 'shipment:dispatch', 'report:read',
+  EUDR_MANAGER: [...ALL_MEMBER_READ, 'producer:read', 'producer:read_identity', 'plot:read', 'plot:read_geometry', 'plot:evaluate_gis', 'product:read', 'traceability:read_catalog', 'document:read', 'document:upload', 'document:review', 'evidence:read', 'evidence:link', 'evidence:verify', 'delivery:read', 'location:read', 'lot:read', 'stock:read', 'risk:read', 'risk:evaluate', 'risk:review', 'risk:conclude', 'mitigation:read', 'mitigation:manage', 'mitigation:contribute', 'mitigation:verify', 'dd:read', 'dd:manage', 'dd:approve_package', 'dd:export_package', 'dd:submit', 'cost:read', 'shipment:read', 'report:read', 'report:export', 'satellite:read', 'satellite:assess_evidence', 'satellite:request'],
+  EXPORT_MANAGER: ['transfer:read', 'transfer:offer', 'transfer:accept', 'transfer:dispatch', ...ALL_MEMBER_READ, 'product:read', 'traceability:read_catalog', 'location:read', 'lot:read', 'stock:read', 'shipment:read', 'shipment:manage', 'shipment:attach_document', 'document:read', 'stock:reserve', 'shipment:dispatch', 'report:read',
     // Consulta, encarga, sigue, cancela y descarga análisis SOLO de parcelas que otra organización le autorizó (no concede plot:*, risk:* ni dd:*).
     'satellite:read', 'satellite:request'],
   BUYER: [],
@@ -244,7 +256,7 @@ export const PLATFORM_PERMISSIONS: Record<'SUPER_ADMIN', PlatformPermission[]> =
   // organization:onboard_admin: solo invitar (y ver/revocar invitaciones de) ORG_ADMIN en una organización
   // donde no es miembro. NO da acceso a miembros, datos personales ni operación: eso requiere la
   // política de elevación auditada (D-04, pendiente). No hay bypass global de SUPER_ADMIN.
-  SUPER_ADMIN: ['organization:create', 'organization:suspend', 'organization:list_all', 'organization:onboard_admin', 'user:deactivate', 'observability:read', 'exchange:verify', 'risk_catalog:link_profile', 'legal_profile:record_review', 'geo_config:manage'],
+  SUPER_ADMIN: ['satellite_coverage:manage', 'organization:create', 'demo_trial:manage', 'organization:suspend', 'organization:list_all', 'organization:onboard_admin', 'user:deactivate', 'observability:read', 'exchange:verify', 'risk_catalog:link_profile', 'legal_profile:record_review', 'geo_config:manage'],
 };
 
 export function permissionsForRoles(roles: string[]): Permission[] {

@@ -25,6 +25,8 @@ export interface Preflight {
   allowed: boolean;
   checks: Array<{ code: string; label: string; status: 'OK' | 'BLOCKED'; subject: string | null; message: string }>;
   gate: { transition: string; release: string; allowed: boolean; blocking: Array<{ code: string; name: string; result: string; message: string }> };
+  /** Resumen INFORMATIVO de documentos de exportación: no bloquea el despacho. */
+  export_documents?: { informative: true; total: number; accepted: number; rejected: number; pending_review: number; expired: number; unavailable: number; note: string };
   note: string;
 }
 export interface ShipmentOptions {

@@ -75,7 +75,7 @@ describeDb('P0-028 satélite: contrato, desenlaces y candados', () => {
     // El interruptor de llamadas reales es independiente de la selección y está apagado.
     expect(r.body.live_calls_enabled).toBe(false);
     const codes = r.body.providers.map((p: { code: string }) => p.code).sort();
-    expect(codes).toEqual(['EU_FOREST_OBSERVATORY', 'FIXTURE_SYNTHETIC', 'GFW', 'WHISP']);
+    expect(codes).toEqual(['EU_FOREST_OBSERVATORY', 'FIXTURE_SYNTHETIC', 'GFW', 'TL_RASTER', 'WHISP']);
     const whisp = r.body.providers.find((p: { code: string }) => p.code === 'WHISP');
     expect(whisp).toMatchObject({ selection_status: 'SELECTED_FOR_DEVELOPMENT', license: expect.stringContaining('MIT') });
     expect(whisp.data_sent_outside).toMatch(/Geometría de la parcela/);
@@ -86,7 +86,7 @@ describeDb('P0-028 satélite: contrato, desenlaces y candados', () => {
     expect(whisp.coverage).toMatch(/NO declara cobertura por resultado/);
     // Los otros dos candidatos siguen siendo solo propuestas documentadas.
     expect(r.body.providers.filter((p: { selection_status: string }) => p.selection_status === 'PROPOSED').map((p: { code: string }) => p.code).sort())
-      .toEqual(['EU_FOREST_OBSERVATORY', 'GFW']);
+      .toEqual(['EU_FOREST_OBSERVATORY', 'GFW', 'TL_RASTER']);
   });
 
   it('la base impide que una fixture sintética sea seleccionada, ni para uso real ni para desarrollo', async () => {

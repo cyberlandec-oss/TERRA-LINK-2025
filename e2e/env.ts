@@ -26,3 +26,8 @@ export const WEB_PORT = 3100;
 export const API_URL = `http://localhost:${API_PORT}`;
 export const WEB_URL = `http://localhost:${WEB_PORT}`;
 export const SUPER_EMAIL = 'super@e2e.local';
+
+// A-11 fase 2 / D-56: conector MCP remoto (HTTP) y destino de retorno de un cliente OAuth simulado (lo intercepta el navegador).
+export const MCP_HTTP_PORT = 4310;
+export const MCP_RESOURCE_URL = `http://localhost:${MCP_HTTP_PORT}/mcp`;
+export const OAUTH_CLIENT_ORIGIN = 'http://localhost:4399';

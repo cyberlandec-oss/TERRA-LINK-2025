@@ -17,6 +17,7 @@ import { scaled } from '../traceability/kde-validator';
 import { LotsService } from '../lots/lots';
 import { DdService } from '../dd/dd';
 import { holderBalances, postMovement } from '../inventory/ledger';
+import { TokenScope } from '../auth/pat';
 
 // P0-029 Movimientos y embarque (RF-29, QA-06/12; UX_UI §14 EXPORT_MANAGER). Contrato: docs/decisiones/P0-029-EMBARQUES.md.
 // Embarque = comprador declarado + destino declarado + centro de salida + ítems (lote, KG). Reservar por ítem crea un
@@ -385,7 +386,32 @@ export class ShipmentsService {
     if (!s) throw notFound('El embarque no existe en tu organización.');
     const p = await this.preflightChecks(this.db, ctx, id);
     return { allowed: p.allowed, checks: p.checks, gate: { transition: p.gate.transition, release: p.gate.release, allowed: p.gate.allowed, blocking: p.gate.blocking },
+      export_documents: await this.exportDocumentsSummary(this.db, orgId, id),
       note: 'Despachar exige todas las comprobaciones. Un paquete de diligencia exportado no es una DDS presentada; READY indica preparación interna.' };
+  }
+
+  /**
+   * Resumen INFORMATIVO de los documentos de exportación del embarque (propuesta 2026-12-10, D-2): NO es una comprobación del despacho ni bloquea. No hay norma redactada
+   * que fije cuáles son exigibles; un documento aportado no está aprobado ni prueba cumplimiento. Se cuenta la versión VIGENTE de cada documento.
+   */
+  async exportDocumentsSummary(db: Db, orgId: string, shipmentId: string) {
+    const rows = (await sql<{ document_type: string; scan: string | null; decision: string | null; expired: boolean }>`
+      SELECT d.document_type,
+             (SELECT s.result FROM document_version_scans s WHERE s.version_id = v.id ORDER BY s.id DESC LIMIT 1) AS scan,
+             (SELECT r.decision FROM document_version_reviews r WHERE r.version_id = v.id ORDER BY r.id DESC LIMIT 1) AS decision,
+             (v.expires_at IS NOT NULL AND v.expires_at < current_date) AS expired
+      FROM documents d JOIN document_versions v ON v.id = d.current_version_id AND v.organization_id = d.organization_id
+      WHERE d.organization_id = ${orgId} AND d.owner_type = 'shipment' AND d.owner_id = ${shipmentId}`.execute(db)).rows;
+    return {
+      informative: true,
+      total: rows.length,
+      accepted: rows.filter((r) => r.decision === 'ACCEPTED').length,
+      rejected: rows.filter((r) => r.decision === 'REJECTED').length,
+      pending_review: rows.filter((r) => r.decision === null).length,
+      expired: rows.filter((r) => r.expired).length,
+      unavailable: rows.filter((r) => r.scan !== 'CLEAN').length,
+      note: 'Informativo: no bloquea el despacho. Un documento aportado no está aprobado ni prueba cumplimiento; los tipos son orientativos.',
+    };
   }
 
   /** Despacho idempotente: consume cada reserva una sola vez (−reservado y −físico) si el preflight pasa. */
@@ -494,13 +520,16 @@ export class ShipmentsController {
   @Get('buyers') buyers(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string) { return this.service.listBuyers(u, o); }
   @Post('buyers') createBuyer(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Body() dto: CreateBuyerDto, @Req() req: AuthedRequest) { return this.service.createBuyer(u, o, dto, req.requestId); }
   @Get('shipments/options') options(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string) { return this.service.options(u, o); }
+  @TokenScope('mcp:read')
   @Get('shipments') list(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string) { return this.service.list(u, o); }
   @Post('shipments') create(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Body() dto: CreateShipmentDto, @Req() req: AuthedRequest) { return this.service.create(u, o, dto, req.requestId); }
+  @TokenScope('mcp:read')
   @Get('shipments/:id') detail(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string) { return this.service.detail(u, o, id); }
   @Post('shipments/:id/items') addItem(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ShipmentAddItemDto, @Req() req: AuthedRequest) { return this.service.addItem(u, o, id, dto, req.requestId); }
   @Post('shipments/:id/items/:itemId/remove') @HttpCode(200) removeItem(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string, @Param('itemId', ParseUUIDPipe) itemId: string, @Body() dto: ShipmentVersionDto, @Req() req: AuthedRequest) { return this.service.removeItem(u, o, id, itemId, dto, req.requestId); }
   @Post('shipments/:id/reserve') reserve(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ShipmentReserveDto, @Req() req: AuthedRequest) { return this.service.reserve(u, o, id, dto, req.requestId); }
   @Post('shipments/:id/reservations/:reservationId/release') @HttpCode(200) release(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string, @Param('reservationId', ParseUUIDPipe) rid: string, @Body() dto: ShipmentReleaseDto, @Req() req: AuthedRequest) { return this.service.release(u, o, id, rid, dto, req.requestId); }
+  @TokenScope('mcp:read')
   @Get('shipments/:id/preflight') preflight(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string) { return this.service.preflight(u, o, id); }
   @Post('shipments/:id/dispatch') @HttpCode(200) dispatch(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ShipmentDispatchDto, @Req() req: AuthedRequest) { return this.service.dispatch(u, o, id, dto, req.requestId); }
   @Post('shipments/:id/cancel') @HttpCode(200) cancel(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ShipmentCancelDto, @Req() req: AuthedRequest) { return this.service.cancel(u, o, id, dto, req.requestId); }

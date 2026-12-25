@@ -82,6 +82,22 @@ import * as m0077 from './migrations/0077_eudr_is_credenciales';
 import * as m0078 from './migrations/0078_eudr_is_presentaciones';
 import * as m0079 from './migrations/0079_satelite_alcance_ensayo';
 import * as m0080 from './migrations/0080_plot_file_imports';
+import * as m0081 from './migrations/0081_documentos_de_exportacion';
+import * as m0082 from './migrations/0082_documentos_de_la_organizacion';
+import * as m0083 from './migrations/0083_concesion_documentos_de_la_organizacion';
+import * as m0084 from './migrations/0084_verificacion_de_correo';
+import * as m0085 from './migrations/0085_suficiencia_evidencia_satelital';
+import * as m0086 from './migrations/0086_catalogo_riesgo_1_0_1';
+import * as m0087 from './migrations/0087_extensiones_verificadas_satelite';
+import * as m0088 from './migrations/0088_gfw_adaptador_desarrollo';
+import * as m0089 from './migrations/0089_catalogo_riesgo_1_0_3';
+import * as m0090 from './migrations/0090_d3c_reconocimiento_origen_receptora';
+import * as m0091 from './migrations/0091_sat08_raster_propio_f1';
+import * as m0092 from './migrations/0092_sat08_f4_rol_proveedor_y_analisis_raster';
+import * as m0093 from './migrations/0093_sat08_d6_roles_dataset_criterio';
+import * as m0094 from './migrations/0094_a11_credenciales_asistentes_ia';
+import * as m0095 from './migrations/0095_a11_aplicaciones_conectadas';
+import * as m0096 from './migrations/0096_d57_demo_autoservicio';
 
 // Las migraciones se registran explícitamente (orden por nombre). Nunca editar una ya publicada.
 const MIGRATIONS: Record<string, Migration> = {
@@ -165,6 +181,22 @@ const MIGRATIONS: Record<string, Migration> = {
   '0078_eudr_is_presentaciones': m0078,
   '0079_satelite_alcance_ensayo': m0079,
   '0080_plot_file_imports': m0080,
+  '0081_documentos_de_exportacion': m0081,
+  '0082_documentos_de_la_organizacion': m0082,
+  '0083_concesion_documentos_de_la_organizacion': m0083,
+  '0084_verificacion_de_correo': m0084,
+  '0085_suficiencia_evidencia_satelital': m0085,
+  '0086_catalogo_riesgo_1_0_1': m0086,
+  '0087_extensiones_verificadas_satelite': m0087,
+  '0088_gfw_adaptador_desarrollo': m0088,
+  '0089_catalogo_riesgo_1_0_3': m0089,
+  '0090_d3c_reconocimiento_origen_receptora': m0090,
+  '0091_sat08_raster_propio_f1': m0091,
+  '0092_sat08_f4_rol_proveedor_y_analisis_raster': m0092,
+  '0093_sat08_d6_roles_dataset_criterio': m0093,
+  '0094_a11_credenciales_asistentes_ia': m0094,
+  '0095_a11_aplicaciones_conectadas': m0095,
+  '0096_d57_demo_autoservicio': m0096,
 };
 
 class StaticMigrationProvider implements MigrationProvider {

@@ -32,8 +32,10 @@ import { hashPassword } from '../auth/passwords';
 // desarrollo sin servicio de correo (ADR-0005). El token solo se devuelve una vez a quien invita;
 // se guarda únicamente su SHA-256 y nunca se registra en logs ni auditoría.
 
-const hashToken = (token: string) => createHash('sha256').update(token, 'utf8').digest('hex');
-const newToken = () => randomBytes(32).toString('base64url');
+export const hashInvitationToken = (token: string) => createHash('sha256').update(token, 'utf8').digest('hex');
+const hashToken = hashInvitationToken;
+export const newInvitationToken = () => randomBytes(32).toString('base64url');
+const newToken = newInvitationToken;
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
 class CreateInvitationDto {

@@ -21,6 +21,7 @@ import { AppError, conflict, notFound } from '../common/errors';
 import { AuditService } from '../audit/audit.service';
 import { AuthorizationService } from '../authz/authorization.service';
 import { CurrentUser, type AuthUser, type AuthedRequest } from '../auth/auth';
+import { TokenScope } from '../auth/pat';
 
 // P0-001 — Organización (RF-01). Crear y suspender: SUPER_ADMIN de plataforma.
 // Configurar: ORG_ADMIN con organization:update. Suspensión bloquea escrituras sin borrar historia.
@@ -255,11 +256,13 @@ export class OrganizationsController {
     return this.service.create(user, dto, req.requestId);
   }
 
+  @TokenScope('mcp:read')
   @Get()
   list(@CurrentUser() user: AuthUser, @Query() q: ListQuery) {
     return this.service.list(user, q.scope);
   }
 
+  @TokenScope('mcp:read')
   @Get(':id')
   get(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
     return this.service.get(user, id);

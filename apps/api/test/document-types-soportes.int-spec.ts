@@ -42,8 +42,10 @@ describeDb('AJ-03 soportes ambientales, laborales y de derechos de terceros', ()
 
   it('el catálogo incluye los tres tipos con su clasificación de privacidad y sus titulares; los anteriores no cambian', async () => {
     const r = (await http().get(`${base}/${org}/document-types`).set(as('productor@test.local')).expect(200)).body.types as Array<{ code: string; classification: string; allowed_owner_types: string[] }>;
-    const por = Object.fromEntries(r.map((t) => [t.code, t]));
-    expect(Object.keys(por).sort()).toEqual(['DELIVERY_SUPPORT', 'ENVIRONMENTAL_SUPPORT', 'FIELD_EVIDENCE', 'FIELD_PHOTO', 'LABOR_SUPPORT', 'LAND_TENURE', 'THIRD_PARTY_RIGHTS_SUPPORT']);
+    // Los tipos de exportación (titular embarque, 0081) tienen su propia prueba; aquí solo se comprueban los tipos de origen.
+    const por = Object.fromEntries(r.filter((t) => !t.allowed_owner_types.includes('shipment')).map((t) => [t.code, t]));
+    // Más los tipos de la 0082 (organización, BPA/orgánico y permiso ambiental), con su propia prueba en documentos-organizacion.
+    expect(Object.keys(por).sort()).toEqual(['DELIVERY_SUPPORT', 'ENVIRONMENTAL_PERMIT', 'ENVIRONMENTAL_SUPPORT', 'FIELD_EVIDENCE', 'FIELD_PHOTO', 'GOOD_PRACTICES_CERT', 'LABOR_SUPPORT', 'LAND_TENURE', 'ORG_AGROCALIDAD_REGISTRY', 'ORG_IESS_COMPLIANCE', 'ORG_RUC', 'ORG_SURO_REGISTRY', 'ORG_TAX_COMPLIANCE', 'THIRD_PARTY_RIGHTS_SUPPORT']);
     expect(por.ENVIRONMENTAL_SUPPORT).toMatchObject({ classification: 'OPERATIONAL', allowed_owner_types: ['plot', 'producer'] });
     expect(por.LABOR_SUPPORT).toMatchObject({ classification: 'PERSONAL_DATA' });
     expect(por.THIRD_PARTY_RIGHTS_SUPPORT).toMatchObject({ classification: 'PERSONAL_DATA' });

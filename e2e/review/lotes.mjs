@@ -24,7 +24,8 @@ export async function reviewLots({ browser, BASE, accounts, DEMO_ORGS, orgIdByNa
   {
     const { ctx, page } = await loginAs(acc('admin.cooperativa'));
     await lots(page);
-    await page.getByRole('row', { name: /salida de proceso/ }).getByRole('link').first().click();
+    // LOT-2026-00003 es la salida de fermentación de la semilla (origen ENT-2026-00001 / DEMO-PAR-001, calidad pendiente); los lotes posteriores son de pruebas.
+    await page.getByRole('row', { name: /LOT-2026-00003/ }).getByRole('link').first().click();
     await page.getByRole('heading', { name: /Lote LOT-/ }).waitFor({ timeout: 15000 });
     const text = await page.locator('main').innerText();
     await page.screenshot({ path: join(shots, 'lotes--admin-hub.png'), fullPage: true });
@@ -60,12 +61,22 @@ export async function reviewLots({ browser, BASE, accounts, DEMO_ORGS, orgIdByNa
       const { ctx, page } = await loginAs(q);
       await page.goto(`${BASE}/organizaciones/${coop}/procesos`);
       await page.getByRole('table', { name: 'Procesos' }).waitFor({ timeout: 15000 });
-      await page.getByRole('row', { name: /Secado/ }).getByRole('link').first().click();
-      await page.getByRole('heading', { name: /Secado PRC-/ }).waitFor({ timeout: 15000 });
-      const text = await page.locator('main').innerText();
-      const closeBtn = await page.getByRole('button', { name: 'Cerrar proceso' }).count();
+      // Hay varios secados (los posteriores son de pruebas): se busca el que sigue en curso con el cierre bloqueado por la unidad de humedad.
+      const nSecados = await page.getByRole('row', { name: /Secado/ }).count();
+      let text = ''; let closeBtn = 0;
+      for (let i = 0; i < nSecados; i++) {
+        if (i > 0) { await page.goto(`${BASE}/organizaciones/${coop}/procesos`); await page.getByRole('table', { name: 'Procesos' }).waitFor({ timeout: 15000 }); }
+        await page.getByRole('row', { name: /Secado/ }).nth(i).getByRole('link').first().click();
+        await page.getByRole('heading', { name: /Secado PRC-/ }).waitFor({ timeout: 15000 });
+        text = await page.locator('main').innerText();
+        closeBtn = await page.getByRole('button', { name: 'Cerrar proceso' }).count();
+        if (/En curso/.test(text)) break;
+      }
       await page.screenshot({ path: join(shots, 'lotes--calidad-secado.png'), fullPage: true });
-      casos.push({ cuenta: 'calidad.acopio (operador de calidad)', resultado: `secado en curso con cierre bloqueado explicado=${/bloqueado hasta definir la unidad de humedad/.test(text)}; puede cerrar=${closeBtn}`, ok: /bloqueado hasta definir la unidad de humedad/.test(text) && closeBtn === 0 });
+      // D-32 quedó resuelta (docs/22, 2026-10-15): la humedad del secado se declara en %BH y es obligatoria para cerrar; el cierre ya no está «bloqueado hasta definir la unidad».
+      // Para el operador de calidad (sin process:close) lo exigible es que vea el secado en curso y NO tenga la acción de cerrar.
+      const enCurso = /En curso/.test(text);
+      casos.push({ cuenta: 'calidad.acopio (operador de calidad)', resultado: `secado en curso visible=${enCurso}; sin acción de cierre (rol sin process:close)=${closeBtn === 0}; puede cerrar=${closeBtn}`, ok: enCurso && closeBtn === 0 });
       await ctx.close();
     }
   }

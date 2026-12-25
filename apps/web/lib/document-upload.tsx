@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { ApiError, api, apiUpload } from './api';
 import { AVAILABILITY, OWNER_LABEL, kb, type Doc, type DocType } from './documents';
 import { useI18n } from './i18n';
+import { useWorkspace } from './workspace';
 import { ErrorPanel } from './ui';
 
 // UX_UI §17: carga de documentos. Etapas observables: transferencia → análisis antimalware → registro.
@@ -21,6 +22,7 @@ export function UploadDocument({ orgId, types, limits, onDone, fixedOwner }: {
 }) {
   const { t } = useI18n();
   const uid = useId();
+  const ws = useWorkspace();
   const [f, setF] = useState({ document_type: '', owner_type: fixedOwner?.type ?? '', owner_id: fixedOwner?.id ?? '', title: '', issuer: '', issued_at: '', expires_at: '' });
   const [file, setFile] = useState<File | null>(null);
   const [owners, setOwners] = useState<Array<{ id: string; label: string }>>([]);
@@ -32,12 +34,13 @@ export function UploadDocument({ orgId, types, limits, onDone, fixedOwner }: {
 
   useEffect(() => {
     if (fixedOwner) { setOwners([{ id: fixedOwner.id, label: fixedOwner.label }]); return; }
+    if (f.owner_type === 'organization') { setOwners([{ id: orgId, label: t('La propia organización') }]); setF((x) => (x.owner_id === orgId ? x : { ...x, owner_id: orgId })); return; }
     if (f.owner_type !== 'producer' && f.owner_type !== 'plot') { setOwners([]); return; }
     const path = f.owner_type === 'producer' ? 'producers' : 'plots';
     api<{ items: Array<{ id: string; producer_code?: string; plot_code?: string; legal_name?: string | null; display_name?: string; name?: string | null }> }>(`/api/v1/organizations/${orgId}/${path}?limit=100`)
       .then((r) => setOwners(r.items.map((x) => ({ id: x.id, label: x.producer_code ? `${x.producer_code} · ${x.display_name ?? x.legal_name ?? ''}` : `${x.plot_code}${x.name ? ` · ${x.name}` : ''}` }))))
       .catch(() => setOwners([]));
-  }, [f.owner_type, orgId, fixedOwner]);
+  }, [f.owner_type, orgId, fixedOwner, t]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -83,7 +86,7 @@ export function UploadDocument({ orgId, types, limits, onDone, fixedOwner }: {
                 </select>
               </div>
               <div>
-                <label htmlFor={`${uid}-owner`}>{f.owner_type === 'plot' ? t('Parcela') : t('Productor')}</label>
+                <label htmlFor={`${uid}-owner`}>{f.owner_type === 'plot' ? t('Parcela') : f.owner_type === 'organization' ? t('Organización') : t('Productor')}</label>
                 <select id={`${uid}-owner`} required value={f.owner_id} onChange={(e) => setF({ ...f, owner_id: e.target.value })} disabled={!owners.length}>
                   <option value="">{t('Selecciona…')}</option>
                   {owners.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
@@ -112,7 +115,7 @@ export function UploadDocument({ orgId, types, limits, onDone, fixedOwner }: {
           <li>{t('Registro')}: {v ? t('versión {n} registrada', { n: v.version_number }) : t('pendiente')}</li>
         </ol>
         {error && <ErrorPanel error={error} />}
-        {result && v && <p className="alert valid" role="status">{t('Documento registrado:')} <Link href={`/organizaciones/${orgId}/documentos/${result.id}`}>{result.title}</Link> · {t(AVAILABILITY[v.availability].label)}. {t('Queda aportado, pendiente de revisión: subirlo no lo aprueba.')}</p>}
+        {result && v && <p className="alert valid" role="status">{t('Documento registrado:')} {ws.can('document:read') ? <Link href={`/organizaciones/${orgId}/documentos/${result.id}`}>{result.title}</Link> : <strong>{result.title}</strong>} · {t(AVAILABILITY[v.availability].label)}. {t('Queda aportado, pendiente de revisión: subirlo no lo aprueba.')}</p>}
         <div className="actions"><button type="submit" disabled={stage === 'transfer' || !file} aria-busy={stage === 'transfer'}>{stage === 'transfer' ? t('Subiendo y analizando…') : t('Subir documento')}</button></div>
       </form>
     </section>

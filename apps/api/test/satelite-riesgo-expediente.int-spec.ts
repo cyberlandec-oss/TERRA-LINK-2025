@@ -159,4 +159,67 @@ describeDb('AJ-08 análisis satelital → riesgo → expediente', () => {
     const filas = await h.db.selectFrom('dd_snapshots').select(['id', 'content_hash']).where('case_id', '=', c.id).orderBy('snapshot_number').execute();
     expect(new Set(filas.map((f) => f.content_hash)).size).toBe(filas.length);
   });
+  it('SAT-07 F2: la suficiencia evaluada por una persona satisface el requisito; INSUFFICIENT lo mantiene pendiente; la declarada (UNKNOWN) no se toca', async () => {
+    const lot = await lotWithOrigin();
+    await evaluate(lot).expect(201);
+    const c = (await http().post(`${base(orgA)}/dd-cases`).set(as(E1)).send({ operation_id: randomUUID(), lot_id: lot, scope_note: 'Expediente suficiencia' }).expect(201)).body.case;
+    const capture = async () => (await http().post(`${base(orgA)}/dd-cases/${c.id}/snapshots`).set(as(E1)).send({ operation_id: randomUUID() }).expect(201)).body.snapshot;
+    const req = (s: { requirements: Array<{ code: string; status: string; detail: string }> }) => s.requirements.find((r) => r.code === 'DEFORESTATION_ANALYSIS')!;
+    await setSelected('WHISP');
+    await new Promise((ok) => setTimeout(ok, 20));
+    const { res } = await resultado({ provider: 'WHISP', synthetic: false, coverage: 'UNKNOWN' });
+    const asses = (body: Record<string, unknown>, who = E1) => http().post(`${base(orgA)}/satellite/results/${res}/evidence-assessments`).set(as(who)).send({ operation_id: randomUUID(), reason: 'Evaluación de prueba SAT-07 F2.', ...body });
+
+    const s0 = await capture();
+    expect(req(s0).status).toBe('PENDING');
+    expect(req(s0).detail).toMatch(/SAT-07/);
+    expect(s0.content.profiles.satellite_analysis.analyses.some((a: { sufficiency?: unknown }) => a.sufficiency)).toBe(false);   // sin evaluaciones el contenido no tiene la clave
+
+    const a1 = (await asses({ sufficiency: 'INSUFFICIENT' }).expect(201)).body.assessment;
+    const s1 = await capture();
+    expect(req(s1).status).toBe('PENDING');
+    expect(req(s1).detail).toMatch(/INSUFICIENTE/);
+
+    await asses({ sufficiency: 'SUFFICIENT', supersedes_id: a1.id }).expect(201);
+    const s2 = await capture();
+    expect(req(s2).status).toBe('MET');
+    expect(s2.readiness.captured).not.toBe('READY');
+    const conSuf = s2.content.profiles.satellite_analysis.analyses.find((a: { result_id: string }) => a.result_id === res);
+    expect(conSuf).toMatchObject({ coverage_status: 'UNKNOWN', sufficiency: { sufficiency: 'SUFFICIENT', declared_coverage: 'UNKNOWN', computed_coverage: 'NOT_COMPUTABLE' } });
+    expect((await h.db.selectFrom('satellite_results').select('coverage_status').where('id', '=', res).executeTakeFirstOrThrow()).coverage_status).toBe('UNKNOWN');
+
+    // Los expedientes anteriores no se reescriben.
+    const prev = await h.db.selectFrom('dd_snapshots').select(['content_hash']).where('id', '=', s0.id).executeTakeFirstOrThrow();
+    expect(prev.content_hash).toBe(s0.content_hash);
+
+    // Riesgo: con el catálogo 1.0.1 adoptado la regla satelital se evalúa; sin evidencia suficiente es NOT_EVALUABLE (no se pudo mirar, sin severidad) y con ella NOT_HIT.
+    await http().post(`${base(orgA)}/risk/rule-sets/adoptions`).set(as(ADMIN)).send({ operation_id: randomUUID(), rule_set_version: '1.0.1', decision: 'ADOPT', reason: 'Adopción de prueba SAT-07 F2' }).expect(201);
+    const e = (await evaluate(lot).expect(201)).body.evaluation;
+    const v = await view(e.id);
+    const f = v.factors.find((x: { code: string }) => x.code === 'SATELLITE_COVERAGE_UNKNOWN');
+    expect(f).toMatchObject({ result: 'NOT_HIT' });
+    expect(v.risk_result.conclusion).toBe('UNDETERMINED');
+    await asses({ sufficiency: 'INSUFFICIENT', supersedes_id: (await h.db.selectFrom('satellite_evidence_assessments').select('id').where('result_id', '=', res).where('sufficiency', '=', 'SUFFICIENT').executeTakeFirstOrThrow()).id }).expect(201);
+    const e2 = (await evaluate(lot).expect(201)).body.evaluation;
+    expect((await view(e2.id)).factors.find((x: { code: string }) => x.code === 'SATELLITE_COVERAGE_UNKNOWN')).toMatchObject({ result: 'NOT_EVALUABLE' });   // aunque otro proveedor (GFW, COVERED) exista sobre la misma versión; desconocida = no se pudo mirar, nunca un hallazgo
+  });
+
+it('SAT-08 F4: el expediente incluye la verificación cruzada TL_RASTER solo si existe; no zanja al proveedor principal ni cambia el hash sin análisis', async () => {
+    const lot = await lotWithOrigin();
+    await evaluate(lot).expect(201);
+    const c = (await http().post(`${base(orgA)}/dd-cases`).set(as(E1)).send({ operation_id: randomUUID(), lot_id: lot, scope_note: 'Expediente verificación cruzada' }).expect(201)).body.case;
+    const capture = async () => (await http().post(`${base(orgA)}/dd-cases/${c.id}/snapshots`).set(as(E1)).send({ operation_id: randomUUID() }).expect(201)).body.snapshot;
+    const sin = await capture();
+    expect(sin.content.profiles.raster_cross_check).toBeUndefined();
+    const user = (await h.db.selectFrom('users').select('id').orderBy('created_at').executeTakeFirstOrThrow()).id;
+    await sql`INSERT INTO satellite_raster_analyses (id, organization_id, plot_id, plot_version_id, geometry_hash, provider_code, status, reason_code, geometry_mode, parameters, requested_by, operation_id)
+      SELECT ${randomUUID()}, ${orgA}, ${plot}, ${versionId}, geometry_hash, 'TL_RASTER', 'NOT_ANALYZABLE', 'GEOMETRY_MISSING', 'NONE', '{"rule_set":"tl-raster-f4/1"}'::jsonb, ${user}, ${randomUUID()}
+      FROM plot_versions WHERE id = ${versionId}`.execute(h.db);
+    const con = await capture();
+    expect(con.content.profiles.raster_cross_check).toMatchObject({ provider_code: 'TL_RASTER', role: 'CROSS_CHECK' });
+    expect(con.content.profiles.raster_cross_check.note).toMatch(/no zanja/);
+    expect(con.content.profiles.raster_cross_check.analyses[0]).toMatchObject({ plot_version_id: versionId, status: 'NOT_ANALYZABLE', reason_code: 'GEOMETRY_MISSING' });
+    expect(con.content_hash).not.toBe(sin.content_hash);
+    expect(con.requirements.find((r: { code: string }) => r.code === 'DEFORESTATION_ANALYSIS').status).not.toBe('MET');   // la verificación cruzada nunca satisface por sí sola el requisito
+  });
 });

@@ -91,6 +91,107 @@ def number(value):
     return n
 
 
+# Ambito geografico del pais de la organizacion (WGS84, con Galapagos y margen). Solo se usa para
+# elegir la unica lectura posible de un numero mal agrupado y para detectar columnas X/Y invertidas.
+REGIONS = {'EC': {'lon': (-92.2, -75.0), 'lat': (-5.1, 1.7)}}
+
+
+def coordinate(value, bounds=None, warnings=None):
+    """Numero de coordenada tal como lo exporta una hoja de calculo.
+
+    Acepta decimal con punto o coma y agrupacion de miles estandar. Un valor con separadores
+    repetidos y sin parte decimal (p. ej. -78.774.396, decimal perdido por la configuracion
+    regional) solo se reinterpreta con ``bounds`` y si existe una unica posicion decimal que lo
+    situa dentro del ambito; con varias o ninguna es error. Nunca se completa un dato ausente.
+    """
+    s = re.sub(r'[\s\u00a0\u202f]', '', '' if value is None else str(value))
+    require(s != '', 'COORDINATE_MISSING')
+    require(not s.startswith('#'), 'SPREADSHEET_ERROR_VALUE')
+    if re.fullmatch(r'[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)', s):
+        return number(s)
+    grouped = re.fullmatch(r'([+-]?)(\d{1,3}(?:([.,])\d{3})+)(?:([.,])(\d+))?', s)
+    require(grouped is not None, 'COORDINATE_NOT_NUMERIC')
+    sign, body, sep, dec, frac = grouped.groups()
+    require(dec is None or dec != sep, 'COORDINATE_NOT_NUMERIC')
+    digits = body.replace(sep, '')
+    standard = float(sign + digits + ('.' + frac if frac else ''))
+    if dec is not None or bounds is None or bounds[0] <= standard <= bounds[1]:
+        if warnings is not None:
+            warnings.add('COORDINATE_THOUSANDS_GROUPING_READ')
+        return standard
+    candidates = []
+    for k in range(1, min(3, len(digits)) + 1):
+        if k > 1 and digits[0] == '0':
+            continue
+        n = float(sign + digits[:k] + '.' + digits[k:])
+        if bounds[0] <= n <= bounds[1]:
+            candidates.append(n)
+    require(len(candidates) <= 1, 'COORDINATE_DECIMAL_AMBIGUOUS')
+    require(len(candidates) == 1, 'COORDINATE_FORMAT_UNRECOGNIZED')
+    if warnings is not None:
+        warnings.add('COORDINATE_DECIMAL_REINTERPRETED')
+    return candidates[0]
+
+
+def point_xy(x_value, y_value, region, warnings):
+    """Lee X (longitud) e Y (latitud); con ambito geografico detecta columnas invertidas."""
+    if not region:
+        return coordinate(x_value, warnings=warnings), coordinate(y_value, warnings=warnings)
+    lon_b, lat_b = region['lon'], region['lat']
+    inside = lambda lon, lat: lon_b[0] <= lon <= lon_b[1] and lat_b[0] <= lat <= lat_b[1]
+    found = set()
+    try:
+        x, y = coordinate(x_value, lon_b, found), coordinate(y_value, lat_b, found)
+        failure = None
+    except InputError as e:
+        x = y = None
+        failure = e
+    if failure is not None or not inside(x, y):
+        try:
+            swapped = inside(coordinate(y_value, lon_b), coordinate(x_value, lat_b))
+        except InputError:
+            swapped = False
+        require(not swapped, 'XY_SWAPPED')
+    if failure is not None:
+        raise failure
+    warnings.update(found)
+    return x, y
+
+
+def decode_csv(data):
+    try:
+        return data.decode('utf-8-sig', errors='strict'), 'UTF-8'
+    except UnicodeDecodeError:
+        pass
+    try:
+        # Codificacion de "CSV (delimitado por comas)" de Excel para Windows en espanol.
+        return data.decode('cp1252', errors='strict'), 'WINDOWS-1252'
+    except UnicodeDecodeError:
+        raise InputError('CSV_ENCODING_UNSUPPORTED')
+
+
+def detect_delimiter(text):
+    """Separador con el que todas las filas tienen tantas columnas como el encabezado."""
+    sample = text[:262144]
+    lines = [l for l in sample.splitlines() if l.strip()]
+    if len(sample) < len(text) and len(lines) > 1:
+        lines = lines[:-1]
+    best = None
+    for priority, d in enumerate((';', '\t', '|', ',')):
+        try:
+            rows = list(csv.reader(io.StringIO('\n'.join(lines)), delimiter=d, strict=True))
+        except csv.Error:
+            continue
+        if len(rows) < 2 or len(rows[0]) < 2 or any(len(r) != len(rows[0]) for r in rows):
+            continue
+        score = (len(rows[0]), -priority)
+        if best is None or score > best[0]:
+            best = (score, d)
+    if best is None:
+        raise InputError('CSV_DELIMITER_REQUIRED')
+    return best[1]
+
+
 def crs_from_code(value, osr):
     require(isinstance(value, str) and bool(re.fullmatch(r'(?:EPSG:)?\d{4,6}', value, re.I)), 'CRS_EPSG_REQUIRED')
     s = osr.SpatialReference()
@@ -136,21 +237,18 @@ def inspect(payload):
         layers = []
         sources = {}
         if ext == '.csv':
-            text = data.decode('utf-8-sig', errors='strict')
+            text, encoding = decode_csv(data)
             delimiter = payload.get('delimiter')
             require(delimiter in (None, '', ',', ';', '\t', '|'), 'CSV_DELIMITER_INVALID')
-            if not delimiter:
-                try:
-                    delimiter = csv.Sniffer().sniff(text[:16384], delimiters=',;\t|').delimiter
-                except csv.Error:
-                    raise InputError('CSV_DELIMITER_REQUIRED')
+            detected = not delimiter
+            delimiter = delimiter or detect_delimiter(text)
             records = list(csv.reader(io.StringIO(text), delimiter=delimiter, strict=True))
             require(1 < len(records) <= MAX_ROWS + 1, 'ROW_COUNT_LIMIT')
             headers = records[0]
             require(0 < len(headers) <= 100 and len(headers) == len(set(headers)) and all(headers), 'COLUMNS_INVALID')
             require(all(len(row) == len(headers) for row in records[1:]), 'CSV_ROW_WIDTH_INVALID')
             rows = [{'row_numbers': [i + 2], 'properties': dict(zip(headers, row)), 'geometry': None} for i, row in enumerate(records[1:])]
-            layers.append({'name': 'parcelas', 'crs': None, 'columns': headers, 'feature_count': len(rows)})
+            layers.append({'name': 'parcelas', 'crs': None, 'columns': headers, 'feature_count': len(rows), 'encoding': encoding, 'delimiter': delimiter, 'delimiter_detected': detected})
             sources['parcelas'] = (rows, None)
         else:
             ds = gdal.OpenEx(path, gdal.OF_VECTOR | gdal.OF_READONLY, allowed_drivers=[FORMATS[ext]])
@@ -190,6 +288,7 @@ def inspect(payload):
         if payload.get('source_crs'):
             source = crs_from_code(payload['source_crs'], osr)
         result['source_crs'] = payload.get('source_crs') or next(l['crs'] for l in layers if l['name'] == chosen)
+        region = REGIONS.get(payload.get('region')) if source is not None and source.IsGeographic() else None
         columns = payload.get('columns') or {}
         require(isinstance(columns, dict), 'MAPPING_INVALID')
         available = next(l['columns'] for l in layers if l['name'] == chosen)
@@ -207,6 +306,7 @@ def inspect(payload):
             grouped = []
             for group in groups.values():
                 item = {'row_numbers': [n for row in group for n in row['row_numbers']], 'properties': group[0]['properties'], 'geometry': None, 'errors': [], 'warnings': []}
+                found = set()
                 try:
                     for key in ('producer_code', 'crop'):
                         if columns.get(key):
@@ -219,7 +319,7 @@ def inspect(payload):
                         require(part.isdigit() and ring.isdigit(), 'PART_RING_POSITIVE_INTEGER_REQUIRED')
                         order = number(p[columns['order']])
                         require(order.is_integer() and order >= 0, 'VERTEX_ORDER_INVALID')
-                        parts.setdefault(part, OrderedDict()).setdefault(ring, []).append((order, number(p[columns['x']]), number(p[columns['y']])))
+                        parts.setdefault(part, OrderedDict()).setdefault(ring, []).append((order, coordinate(p[columns['x']], region and region['lon'], found), coordinate(p[columns['y']], region and region['lat'], found)))
                     polygons = []
                     for part in sorted(parts, key=int):
                         rings = parts[part]
@@ -234,6 +334,7 @@ def inspect(payload):
                     item['geometry'] = ogr.CreateGeometryFromJson(json.dumps({'type': 'Polygon' if len(polygons) == 1 else 'MultiPolygon', 'coordinates': polygons[0] if len(polygons) == 1 else polygons}))
                 except InputError as e:
                     item['errors'].append(str(e))
+                item['warnings'].extend(sorted(found))
                 grouped.append(item)
             rows = grouped
         destination = crs_from_code('EPSG:4326', osr)
@@ -251,8 +352,11 @@ def inspect(payload):
                 require(not any(isinstance(v, str) and v.lstrip().startswith('=') for v in props.values()), 'FORMULA_NOT_ALLOWED')
                 if mode == 'POINT':
                     require(columns.get('x') and columns.get('y'), 'XY_MAPPING_REQUIRED')
+                    found = set()
+                    x, y = point_xy(props.get(columns['x']), props.get(columns['y']), region, found)
+                    row['warnings'].extend(sorted(found))
                     geometry = ogr.Geometry(ogr.wkbPoint)
-                    geometry.AddPoint_2D(number(props[columns['x']]), number(props[columns['y']]))
+                    geometry.AddPoint_2D(x, y)
                 elif mode == 'GEOMETRY' and columns.get('geometry'):
                     raw = str(props[columns['geometry']]).strip()
                     require(len(raw) <= 2000000, 'GEOMETRY_SIZE_LIMIT')

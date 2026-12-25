@@ -48,6 +48,9 @@ const REGLAS = [
   ['/miembros', (p) => p('membership:read')], ['/acceso-plataforma', (p) => p('membership:assign')], ['/perfil-juridico', (p) => p('traceability:read_catalog')],
   ['/importaciones', (p) => p('import:manage')], ['/centros', (p) => p('location:manage')], ['/concesiones', (p) => p('grant:manage')], ['/auditoria', (p) => p('audit:read')],
   ['/entregas-eventos', (p) => p('events:reprocess')], ['/integracion', (p) => p('integration:read')],
+  // Añadidas el 2026-12-10: existen en apps/web/lib/workspace.tsx (importación de parcelas P0-009/multiformato y conexión EUDR-IS) y la tabla no las conocía.
+  ['/importar-parcelas', (p) => p('plot:read_geometry') && (p('plot:create') || p('plot:create_assigned') || p('plot:create_own') || p('plot:update') || p('plot:update_assigned') || p('plot:update_own'))],
+  ['/eudr-is', (p) => p('integration:read')],
 ];
 // ---- lecturas permitidas (200) y sondeos prohibidos (403/404, cuerpo válido) por permiso
 const LECTURAS = [

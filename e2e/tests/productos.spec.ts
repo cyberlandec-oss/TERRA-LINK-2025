@@ -6,6 +6,7 @@ import { API_URL, SUPER_EMAIL } from '../env';
 test.describe.configure({ mode: 'serial' });
 
 const ADMIN = { email: 'admin-productos@e2e.local', password: randomBytes(12).toString('base64url') };
+const REVISOR = { email: 'revisor-productos@e2e.local', password: randomBytes(12).toString('base64url') };
 const BUYER = { email: 'comprador-productos@e2e.local', password: randomBytes(12).toString('base64url') };
 let token: string;
 let orgUrl: string;
@@ -224,10 +225,21 @@ test('P0-018 documentos: carga con etapas y análisis real, disponible, descarga
   await expect(page.getByText(/no prueban autenticidad ni validez jurídica/)).toBeVisible();
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Descargar v1' }).click()]);
   expect(dl.suggestedFilename()).toBe('guia.pdf');
-  await page.getByLabel('Motivo de la revisión').fill('Coincide con la guía física');
-  await page.getByRole('button', { name: 'Aceptar versión' }).click();
-  await expect(page.getByText(/Revisión humana: aceptada por .+ el .+ Motivo: Coincide con la guía física/)).toBeVisible(); // atribución: quién, cuándo y por qué
-  await expect(page.getByText(/no es una certificación de Terra Link/)).toBeVisible();
+  // Separación de funciones (2026-12-14): quien aporta una versión no la revisa; la revisa una segunda persona (Responsable EUDR).
+  const docUrl = page.url();
+  const invRev = await page.request.post(`${API_URL}/api/v1/organizations/${orgId}/invitations`, { headers: { authorization: `Bearer ${token}` }, data: { email: REVISOR.email, role_code: 'EUDR_MANAGER' } });
+  expect(invRev.status()).toBe(201);
+  expect((await page.request.post(`${API_URL}/api/v1/invitations/accept`, { data: { token: (await invRev.json()).token, first_name: 'Rosa', last_name: 'Revisora', password: REVISOR.password } })).status()).toBe(200);
+  const loginRev = await page.request.post(`${API_URL}/api/v1/auth/login`, { data: { email: REVISOR.email, password: REVISOR.password } });
+  expect(loginRev.status()).toBe(200);
+  const { ctx: rctx, page: rp } = await open(browser, (await loginRev.json()).access_token as string, { width: 390, height: 844 });
+  await rp.goto(docUrl);
+  await rp.getByLabel('Motivo de la revisión').fill('Coincide con la guía física');
+  await rp.getByRole('button', { name: 'Aceptar versión' }).click();
+  await expect(rp.getByText(/Revisión humana: aceptada por .+ el .+ Motivo: Coincide con la guía física/)).toBeVisible(); // atribución: quién, cuándo y por qué
+  await expect(rp.getByText(/no es una certificación de Terra Link/)).toBeVisible();
+  await rctx.close();
+  await page.reload();
   await page.getByLabel('Archivo').setInputFiles({ name: 'guia-v2.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n% versión 2 sintética\n%%EOF\n') });
   await page.getByRole('button', { name: 'Subir versión' }).click();
   const versions = page.getByRole('list', { name: 'Versiones del documento' });

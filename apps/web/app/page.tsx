@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { Logo } from '../lib/brand';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ApiError, api, session } from '../lib/api';
 import { LanguageSwitcher, useI18n } from '../lib/i18n';
@@ -72,8 +73,7 @@ export default function LoginPage() {
   return (
     <main className="tl-access">
       <div className="tl-access-card">
-        {/* Identificación textual hasta disponer del lockup oficial (UX-D01). */}
-        <p className="tl-access-brand" aria-label="Terra Link">TERRA LINK</p>
+        <Logo variant="lockup" tone="claro" className="tl-access-logo" alt="Terra Link" />
         <div className="lang-row"><LanguageSwitcher /></div>
         <section className="card">
           <h1>{t('Iniciar sesión')}</h1>

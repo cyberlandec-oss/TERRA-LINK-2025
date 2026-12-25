@@ -35,8 +35,13 @@ import { GeoConfigOrgController, GeoConfigPlatformController, GeoConfigService }
 import { MitigationsController, MitigationsService } from './mitigations/mitigations';
 import { DdController, DdService } from './dd/dd';
 import { ShipmentsController, ShipmentsService } from './shipments/shipments';
-import { BlockingTransferDispatchGate, CustodyTransfersController, CustodyTransfersService, TRANSFER_DISPATCH_GATE } from './custody/custody-transfers';
+import { CustodyTransfersController, CustodyTransfersService, TRANSFER_DISPATCH_GATE } from './custody/custody-transfers';
+import { QualityTransferDispatchGate } from './custody/transfer-gate';
 import { SatelliteController, SatelliteService } from './satellite/satellite';
+import { EvidenceAssessmentController, EvidenceAssessmentService } from './satellite/evidence-assessment';
+import { CoverageController, CoverageService } from './satellite/coverage';
+import { RasterRegistryController, RasterRegistryService } from './satellite/raster';
+import { RasterAnalysisController, RasterAnalysisService } from './satellite/raster-analysis';
 import { EudrIsController, EudrIsService } from './eudr-is/eudr-is';
 import { EudrIsSubmissionsController, EudrIsSubmissionsService } from './eudr-is/eudr-is-submissions';
 import { SyncController, SyncService } from './sync/sync';
@@ -55,6 +60,7 @@ import { LimitsController, LimitsService } from './limits/limits';
 import { WebhookController, WebhookService } from './integration/webhooks';
 import { PlatformCostController, PlatformCostService } from './cost/platform-cost';
 import { SsoController, SsoService } from './auth/sso';
+import { EmailVerificationController } from './auth/email-verification';
 import { AuthController, AuthGuard, CurrentUser, Public, type AuthUser, type AuthedRequest } from './auth/auth';
 import { AuthorizationService } from './authz/authorization.service';
 import { PLATFORM_PERMISSIONS, RBAC_CATALOG_VERSION, ROLE_PERMISSIONS } from './authz/catalog';
@@ -86,6 +92,10 @@ import { EvidenceController, EvidenceService } from './evidence/evidence';
 import { ClamdScanner, MALWARE_SCANNER, type MalwareScanner } from './storage/scanner';
 import { consumidoresDeProduccion } from './events/consumers';
 import { LOGIN_RATE_LIMITER, LoginRateLimiter, REDIS, RedisAttemptStore } from './auth/login-rate-limit';
+import { TokenScope } from './auth/pat';
+import { PersonalAccessTokensController } from './auth/personal-access-tokens';
+import { DemoProvisioningController, DemoTrialsPlatformController, DemoTrialsService } from './demo/demo-trials';
+import { ConnectedAppsController, OAuthConsentController, OAuthServerController } from './auth/oauth';
 
 @ApiTags('health')
 @Controller('health')
@@ -134,6 +144,7 @@ class MeController {
     private readonly authz: AuthorizationService,
   ) {}
 
+  @TokenScope('mcp:read')
   @Get()
   async me(@CurrentUser() user: AuthUser) {
     const u = await this.db
@@ -146,6 +157,7 @@ class MeController {
 
   // Catálogo efectivo: permisos por organización con membresía activa (cada org por separado; un rol
   // en una organización nunca aparece ni cuenta en otra) y permisos de plataforma.
+  @TokenScope('mcp:read')
   @Get('permissions')
   async permissions(@CurrentUser() user: AuthUser) {
     const memberships = await this.db
@@ -212,8 +224,8 @@ export class AppModule implements NestModule {
       module: AppModule,
       controllers: [PlotFileImportsController,
         HealthController, VersionController, ObservabilityController, OperationsAlertsController, OperationsOrgAlertsController,
-        RiskConclusionController, GeoConfigPlatformController, GeoConfigOrgController, RiskProfileLinkController, LegalProfileReviewController, LegalProfileController, LegalAssessmentsController, AuthController, MeController, OrganizationsController, CatalogController, RbacController,
-        MembersController, InvitationsController, UsersController, ProducersController, ProducerMatchingController, PlotsController, PlotProductionCountryController, PolygonDraftsController, GeometryImportsController, GisEvaluationController, GeoProfileController, ProductsController, CteController, KdeController, PublicReferencesController, AccessGrantsController, GrantedController, PlatformElevationController, EventHistoryController, DocumentsController, EvidenceController, AuditController, DeliveriesController, LotsController, InventoryController, RiskController, MitigationsController, DdController, SyncController, ImportsController, MyWorkController, OnboardingController, ExchangeController, SimulationController, CostController, HistoryController, EconomicsController, AnalyticsController, ExtractionController, LimitsController, PlatformCostController, SsoController, WebhookController, ShipmentsController, CustodyTransfersController, SatelliteController, EudrIsController, EudrIsSubmissionsController, ReportsController, EntityReportsController,
+        RiskConclusionController, GeoConfigPlatformController, GeoConfigOrgController, RiskProfileLinkController, LegalProfileReviewController, LegalProfileController, LegalAssessmentsController, AuthController, EmailVerificationController, MeController, PersonalAccessTokensController, DemoProvisioningController, DemoTrialsPlatformController, OAuthServerController, OAuthConsentController, ConnectedAppsController, OrganizationsController, CatalogController, RbacController,
+        MembersController, InvitationsController, UsersController, ProducersController, ProducerMatchingController, PlotsController, PlotProductionCountryController, PolygonDraftsController, GeometryImportsController, GisEvaluationController, GeoProfileController, ProductsController, CteController, KdeController, PublicReferencesController, AccessGrantsController, GrantedController, PlatformElevationController, EventHistoryController, DocumentsController, EvidenceController, AuditController, DeliveriesController, LotsController, InventoryController, RiskController, MitigationsController, DdController, SyncController, ImportsController, MyWorkController, OnboardingController, ExchangeController, SimulationController, CostController, HistoryController, EconomicsController, AnalyticsController, ExtractionController, LimitsController, PlatformCostController, SsoController, WebhookController, ShipmentsController, CustodyTransfersController, SatelliteController, EvidenceAssessmentController, CoverageController, RasterRegistryController, RasterAnalysisController, EudrIsController, EudrIsSubmissionsController, ReportsController, EntityReportsController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -236,6 +248,7 @@ export class AppModule implements NestModule {
           useFactory: (db: Kysely<Database>, cipher: PiiCipher) => new EventStore(consumidoresDeProduccion(db, cipher)),
         },
         MembersService,
+        DemoTrialsService,
         ProducersService,
         ProducerMatchingService,
         PlotsService,
@@ -272,8 +285,12 @@ export class AppModule implements NestModule {
         DdService,
         ShipmentsService,
         CustodyTransfersService,
-        { provide: TRANSFER_DISPATCH_GATE, useClass: BlockingTransferDispatchGate },
+        { provide: TRANSFER_DISPATCH_GATE, useClass: QualityTransferDispatchGate },
         SatelliteService,
+        EvidenceAssessmentService,
+        CoverageService,
+        RasterRegistryService,
+        RasterAnalysisService,
         EudrIsService,
         EudrIsSubmissionsService,
         SyncService,

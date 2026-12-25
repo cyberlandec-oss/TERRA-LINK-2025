@@ -358,3 +358,26 @@ describe('GEOLOCATION_PROFILE: configuración versionada adoptada, revisada, apl
     });
   });
 });
+
+describe('SAT-07 F2: suficiencia de la evidencia satelital en DEFORESTATION_ANALYSIS', () => {
+  const an = (over: Record<string, unknown>) => ({ plot_code: 'P1', plot_version_id: 'v1', provider_code: 'WHISP', is_synthetic: false, coverage_status: 'UNKNOWN' as const, analysis_date: null, method: null, raw_sha256: null, result_id: 'r1', ...over });
+  const conSat = (analyses: unknown[]) => ({ ...SYNTHETIC, profiles: { ...SYNTHETIC.profiles, satellite_provider: null, satellite_analysis: { selected_provider: 'WHISP', analyses } } }) as unknown as DdContent;
+  const suf = (s: 'SUFFICIENT' | 'INSUFFICIENT') => ({ assessment_id: 'a1', sufficiency: s, declared_coverage: 'UNKNOWN', computed_coverage: 'NOT_COMPUTABLE', reason: 'motivo de prueba', assessed_at: '2026-12-16', rules_version: 'SAT-07-F1/1' });
+
+  it('cobertura UNKNOWN sin evaluación: pendiente y dice que falta la suficiencia evaluada por otra persona', () => {
+    const r = deforestationRequirement(conSat([an({})]));
+    expect(r.status).toBe('PENDING');
+    expect(r.detail).toMatch(/declare la suficiencia/);
+  });
+  it('INSUFFICIENT: pendiente y con el motivo; nunca MET', () => {
+    const r = deforestationRequirement(conSat([an({ sufficiency: suf('INSUFFICIENT') })]));
+    expect(r.status).toBe('PENDING');
+    expect(r.detail).toMatch(/INSUFICIENTE/);
+    expect(r.references).toContain('P1');
+  });
+  it('SUFFICIENT no genera un motivo propio de cobertura (el MET lo da el perfil verificado por el servidor, no este texto)', () => {
+    const r = deforestationRequirement(conSat([an({ sufficiency: suf('SUFFICIENT') })]));
+    expect(r.detail).not.toMatch(/cobertura UNKNOWN/);
+    expect(r.status).toBe('PENDING');   // sin satellite_provider verificado no hay MET: el requisito no se satisface por texto
+  });
+});

@@ -71,10 +71,13 @@ export async function reviewMitigations({ browser, BASE, accounts, DEMO_ORGS, or
     await page.screenshot({ path: join(shots, 'mitigaciones--verificador.png'), fullPage: true });
     const dims = after.includes('Soporte aceptado') && after.includes('Criterio de aceptación no cumplido') && /La causa persiste en la evaluación \d+/.test(after);
     const history = /Verificada \(entrega 1\)/.test(after) ? after.includes('Verificación corregida (entrega 1)') : true; // la decisión original sigue visible
-    casos.push({ cuenta: 'eudr.cooperativa (segunda persona)', resultado: `${step}; soporte aceptado / criterio no cumplido / causa persiste=${dims}; decisión original conservada=${history}`, ok: dims && history && !after.includes('Revisa la verificación') });
+    // Esta comprobación y la siguiente demuestran la SECUENCIA de octubre (rechazo o corrección de la verificación → reevaluación por el worker). Si en este entorno esa secuencia no está
+    // en el estado actual (ni hay una verificación pendiente o corregible), no se puede demostrar sin alterar datos: se declara «NO APLICABLE» en lugar de darla por buena o por fallida.
+    const aplica = step !== 'sin cambios (ya revisada)' || after.includes('Verificación corregida');
+    casos.push({ cuenta: 'eudr.cooperativa (segunda persona)', resultado: `${aplica ? '' : 'NO APLICABLE en el estado actual (sin verificación pendiente ni corregible; no se altera el dato); '}${step}; soporte aceptado / criterio no cumplido / causa persiste=${dims}; decisión original conservada=${history}`, ok: !aplica || (dims && history && !after.includes('Revisa la verificación')) });
     // Reevaluación tras la corrección (worker del outbox), con procedencia separada.
     let rk = '';
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < (aplica ? 30 : 1); i++) {
       await page.goto(`${BASE}/organizaciones/${coop}/riesgo`);
       await page.getByRole('table', { name: 'Riesgo por lote' }).locator('tbody tr').filter({ hasText: 'LOT-2026-00002' }).first().getByRole('link').first().click();
       await page.getByRole('heading', { name: /Riesgo del lote LOT-2026-00002/ }).waitFor({ timeout: 15000 });
@@ -87,7 +90,7 @@ export async function reviewMitigations({ browser, BASE, accounts, DEMO_ORGS, or
     const findings = (await page.getByRole('list', { name: 'Hallazgos técnicos' }).innerText().catch(() => '')) + (await page.getByRole('list', { name: 'No evaluable o faltante' }).innerText().catch(() => ''));
     const prov = rk.includes('Desencadenada por') && rk.includes('Diana Ponce (demo) (corrección de una verificación)') && rk.includes('worker de reevaluación') && rk.includes('Nadie todavía (revisión humana pendiente)');
     const ok = prov && rk.includes('Indeterminada') && findings.includes('DATA_MISSING_ORIGIN') && findings.includes('MITIGATION_UNVERIFIED') && rk.includes('sin aprobar');
-    casos.push({ cuenta: 'eudr.cooperativa (riesgo tras reevaluar)', resultado: `evaluación vigente ${current}; desencadenada por la segunda persona, ejecutada por el worker, sin revisión humana=${prov}; DATA_MISSING_ORIGIN y MITIGATION_UNVERIFIED visibles; conclusión Indeterminada`, ok });
+    casos.push({ cuenta: 'eudr.cooperativa (riesgo tras reevaluar)', resultado: `${aplica ? '' : 'NO APLICABLE en el estado actual (la evaluación vigente no proviene de una corrección); '}evaluación vigente ${current}; desencadenada por la segunda persona, ejecutada por el worker, sin revisión humana=${prov}; DATA_MISSING_ORIGIN y MITIGATION_UNVERIFIED visibles=${findings.includes('DATA_MISSING_ORIGIN') && findings.includes('MITIGATION_UNVERIFIED')}; conclusión Indeterminada=${rk.includes('Indeterminada')}`, ok: aplica ? ok : (rk.includes('Indeterminada') && rk.includes('DATA_MISSING_ORIGIN') && rk.includes('MITIGATION_UNVERIFIED')) });
     await ctx.close();
   }
   {

@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Inject, Injectable, Param, ParseUUIDPipe, Post, Req, Res } from '@nestjs/common';
-import { coveredByOperationalProvider, satelliteInputs } from '../satellite/inputs';
+import { coveredByOperationalProvider, satelliteInputs, withSufficiency } from '../satellite/inputs';
 import { coberturaDeSujetos, perfilDeOrganizacion } from '../legal/legal-profile';
 import { geoConfigContent } from '../geo/geo-config';
 import { conclusionEfectiva } from '../risk/risk-conclusion';
@@ -7,6 +7,8 @@ import { ApiBearerAuth, ApiProperty, ApiTags } from '@nestjs/swagger';
 import { IsIn, IsString, IsUUID, Length } from 'class-validator';
 import { randomUUID } from 'crypto';
 import type { Response } from 'express';
+import { comparisonForRow } from '../satellite/raster-analysis';
+import { computeForRasterAnalysis } from '../satellite/coverage';
 import { sql, type Kysely, type Transaction } from 'kysely';
 import { DB } from '../db/database';
 import type { Database } from '../db/schema';
@@ -20,6 +22,7 @@ import { RiskService } from '../risk/risk';
 import { geoEvaluationPanel } from './geo-panel';
 import { buildPackage, evaluateRequirements, manifestOf, readinessOf, sectionHashes, sha256, summary, DISCLAIMER, type DdContent, type Requirement } from './requirements';
 import { resolucionDe } from './resolucion';
+import { TokenScope } from '../auth/pat';
 
 /** D-34.A.1: el vínculo concreto que una acreditación debe cubrir para despachar ese ítem. */
 export interface DispatchLink { shipment_id: string; item_id: string; reservation_id: string; quantity: string }
@@ -150,6 +153,16 @@ export class DdService {
       WHERE v.organization_id = ${orgId} AND v.id = ANY(${versionIds}::uuid[])`.execute(db)).rows : [];
     const documents = refs.map((r) => ({ ...versions.find((v) => v.version_id === r.version_id)!, used_by: r.used_by, reference: r.reference }))
       .sort((a, b) => `${a.used_by}${a.reference}${a.version_id}`.localeCompare(`${b.used_by}${b.reference}${b.version_id}`));
+    // Documentos de la propia organización (RUC, SURO, Agrocalidad, IESS, tributario): versión vigente y su revisión. Informativos; solo entran si existen.
+    const organizationDocuments = (await sql<{ document_id: string; version_id: string; title: string; document_type: string; version_number: number; sha256: string; file_name: string; expires_at: string | null; expired: boolean; scan: string | null; decision: string | null }>`
+      SELECT d.id AS document_id, v.id AS version_id, d.title, d.document_type, v.version_number, v.sha256, v.file_name, v.expires_at::text,
+             (v.expires_at IS NOT NULL AND v.expires_at < current_date) AS expired,
+             (SELECT sc.result FROM document_version_scans sc WHERE sc.version_id = v.id ORDER BY sc.scanned_at DESC, sc.id DESC LIMIT 1) AS scan,
+             (SELECT r.decision FROM document_version_reviews r WHERE r.version_id = v.id ORDER BY r.id DESC LIMIT 1) AS decision
+      FROM documents d JOIN document_types t ON t.code = d.document_type
+      JOIN document_versions v ON v.id = d.current_version_id AND v.organization_id = d.organization_id
+      WHERE d.organization_id = ${orgId} AND d.owner_type = 'organization' AND d.owner_id = ${orgId} AND t.classification <> 'PERSONAL_DATA'
+      ORDER BY d.document_type, d.id`.execute(db)).rows.map(({ decision, ...x }) => ({ ...x, review: (decision === 'ACCEPTED' || decision === 'REJECTED' ? decision : 'PENDING_REVIEW') as 'ACCEPTED' | 'REJECTED' | 'PENDING_REVIEW' }));
     const producerIds = deliveries.length ? (await sql<{ producer_id: string }>`SELECT DISTINCT producer_id FROM deliveries WHERE organization_id = ${orgId} AND id = ANY(${deliveries.map((d) => d.id)}::uuid[])`.execute(db)).rows.map((r) => r.producer_id) : [];
     const entityIds = [...plotIds, ...producerIds];
     const evidence = entityIds.length ? (await sql<{ id: string; claim_type: string; entity_type: string; entity_id: string; status: string; row_version: string }>`
@@ -167,25 +180,42 @@ export class DdService {
     }
     // P0-028: la procedencia del requisito DEFORESTATION_ANALYSIS sale del REGISTRO de proveedores, no de una
     // constante. Es MET solo si hay proveedor seleccionado (D-09) y cada versión de parcela de origen tiene un
-    // resultado aplicable, con cobertura y NO sintético. Hoy no hay proveedor: queda null → NOT_EVALUABLE.
+    // resultado aplicable, NO sintético, con cobertura COVERED declarada o con una evaluación de suficiencia SUFFICIENT vigente (SAT-07; manda sobre la cobertura declarada). Hoy no hay proveedor: queda null → NOT_EVALUABLE.
     const satelliteProfile = await (async (): Promise<string | null> => {
-      const selected = await db.selectFrom('satellite_providers').select(['code']).where('selection_status', '=', 'SELECTED').executeTakeFirst();
+      const selected = await db.selectFrom('satellite_providers').select(['code']).where('selection_status', '=', 'SELECTED').where('role', '=', 'PRIMARY').executeTakeFirst();
       if (!selected) return null;
       const versionIds = plots.map((p) => p.version_id).filter((v): v is string => !!v);
       if (!versionIds.length || versionIds.length !== plots.length) return null;
       // El resultado aplicable es el MÁS RECIENTE del proveedor seleccionado, real (no sintético), por versión de parcela: el mismo que muestra la instantánea.
       // Un resultado anterior COVERED no sostiene el requisito si el vigente declara otra cobertura. Debe declarar COVERED.
-      const covered = coveredByOperationalProvider(await satelliteInputs(db as never, orgId, versionIds), selected.code);
+      const covered = coveredByOperationalProvider(await withSufficiency(db as never, orgId, await satelliteInputs(db as never, orgId, versionIds)), selected.code);
       if (!versionIds.every((v) => covered.includes(v))) return null;
       return `Proveedor ${selected.code}: resultado con cobertura para todas las versiones de parcela de origen. Insumo con sus límites; no es conclusión regulatoria.`;
     })();
     // AJ-08 (H8): qué se RECIBIÓ del proveedor para cada versión de parcela de origen, separado de si basta para el criterio. La clave solo existe si hay proveedor
     // seleccionado o algún resultado: sin ellos el contenido y su hash quedan como antes.
-    const selectedProvider = (await db.selectFrom('satellite_providers').select(['code']).where('selection_status', '=', 'SELECTED').executeTakeFirst())?.code ?? null;
-    const satInputs = await satelliteInputs(db as never, orgId, plots.map((p) => p.version_id).filter((v): v is string => !!v));
+    const selectedProvider = (await db.selectFrom('satellite_providers').select(['code']).where('selection_status', '=', 'SELECTED').where('role', '=', 'PRIMARY').executeTakeFirst())?.code ?? null;
+    const satInputs = await withSufficiency(db as never, orgId, await satelliteInputs(db as never, orgId, plots.map((p) => p.version_id).filter((v): v is string => !!v)));
     const satelliteAnalysis = selectedProvider || satInputs.length
       ? { selected_provider: selectedProvider, analyses: satInputs.map((x) => ({ ...x, plot_code: plots.find((p) => p.version_id === x.plot_version_id)?.plot_code ?? null })) }
       : null;
+    // SAT-08 F4: verificación CRUZADA propia (TL_RASTER) por versión de parcela de origen: el análisis más reciente de cada versión, con parámetros, teselas (SHA-256) y límites. Es una señal para
+    // revisión, NO sustituye ni zanja el resultado del proveedor principal: la comparación entre ambos es humana. La clave solo existe si hay algún análisis (contenido y hash quedan como antes).
+    const rasterVersionIds = plots.map((p) => p.version_id).filter((v): v is string => !!v);
+    const rasterRows = rasterVersionIds.length ? (await sql<{ id: string; plot_version_id: string; status: string; reason_code: string | null; geometry_mode: string; buffer_radius_m: string | null; buffer_basis: string | null;
+      edge_rule_applied: string | null; parameters: unknown; result_hash: string | null; summary: unknown; upper_bound: unknown; requested_at: string; tiles: Array<{ role: string; product_id?: string; tile_key: string; file_sha256: string; product_version: string }> }>`
+      SELECT DISTINCT ON (plot_version_id) id, plot_version_id, status, reason_code, geometry_mode, buffer_radius_m::text, buffer_basis, edge_rule_applied, parameters, result_hash,
+             result->'summary' AS summary, result->'precautionary_upper_bound' AS upper_bound, requested_at::text, tiles
+      FROM satellite_raster_analyses WHERE organization_id = ${orgId} AND plot_version_id = ANY(${rasterVersionIds}::uuid[]) ORDER BY plot_version_id, requested_at DESC`.execute(db)).rows : [];
+    const rasterCrossCheck = rasterRows.length ? {
+      provider_code: 'TL_RASTER', role: 'CROSS_CHECK',
+      note: 'Señal para revisión de un análisis propio sobre ráster abierto. No es deforestación ni conclusión de cumplimiento, y no zanja el resultado del proveedor principal: el contraste entre ambos es humano.',
+      analyses: await Promise.all(rasterRows.map(async (r) => ({ analysis_id: r.id, plot_version_id: r.plot_version_id, plot_code: plots.find((p) => p.version_id === r.plot_version_id)?.plot_code ?? null, status: r.status, reason_code: r.reason_code,
+        geometry_mode: r.geometry_mode, buffer_radius_m: r.buffer_radius_m === null ? null : Number(r.buffer_radius_m), buffer_basis: r.buffer_basis, edge_rule_applied: r.edge_rule_applied, parameters: r.parameters,
+        summary: r.summary, precautionary_upper_bound: r.upper_bound, result_hash: r.result_hash, tiles: r.tiles.map((t) => ({ role: t.role, tile_key: t.tile_key, product_version: t.product_version, file_sha256: t.file_sha256 })),
+        computed_coverage: await computeForRasterAnalysis(db as Kysely<Database>, orgId, { plot_version_id: r.plot_version_id, status: r.status, requested_at: r.requested_at, tiles: r.tiles }),
+        primary_comparison: await comparisonForRow(db as Kysely<Database>, orgId, { plot_version_id: r.plot_version_id, status: r.status, geometry_mode: r.geometry_mode, parameters: r.parameters, summary: r.summary, upper_bound: r.upper_bound }) }))),
+    } : null;
     // D-34.A.1: vínculo previo al despacho. Solo reservas ACTIVAS de la misma organización, con su embarque,
     // ítem, lote y cantidad. Entra en el contenido, así que cambiarlo desactualiza la instantánea.
     const shipmentLinks = (await sql<{ shipment_id: string; shipment_code: string; shipment_status: string; item_id: string; reservation_id: string; lot_id: string; quantity: string; unit: string; location_id: string }>`
@@ -207,12 +237,12 @@ export class DdService {
       subject: { type: 'LOT', id: lot.id, code: lot.lot_code, product: lot.product, unit: lot.unit, origin_status: lot.origin_status },
       quantities: { ...q, unit: lot.unit, source: 'ledger (stock_entries)' },
       origin: { lots: origin.lots.map((l) => ({ id: l.id, lot_code: l.lot_code, origin_status: l.origin_status })), ledger_differences: origin.ledger_differences },
-      deliveries, plots, quality, documents, evidence, risk, mitigations,
+      deliveries, plots, quality, documents, ...(organizationDocuments.length ? { organization_documents: organizationDocuments } : {}), evidence, risk, mitigations,
       shipment_links: shipmentLinks,
       // P1-005: el perfil adoptado **y la cobertura del sujeto**. Las dos cosas, porque el catálogo por sí
       // solo no dice si ESTE lote tiene resueltas sus obligaciones. Hoy el perfil es parcial y sin revisión
       // jurídica, así que LEGAL_PROFILE queda PENDING y READY sigue bloqueado.
-      profiles: { legal_profile: legalProfile, geolocation_profile: geolocationProfile, satellite_provider: satelliteProfile, ...(satelliteAnalysis ? { satellite_analysis: satelliteAnalysis } : {}) },
+      profiles: { legal_profile: legalProfile, geolocation_profile: geolocationProfile, satellite_provider: satelliteProfile, ...(satelliteAnalysis ? { satellite_analysis: satelliteAnalysis } : {}), ...(rasterCrossCheck ? { raster_cross_check: rasterCrossCheck } : {}) },
     };
   }
 
@@ -522,8 +552,10 @@ export class DdService {
 export class DdController {
   constructor(private readonly service: DdService) {}
 
+  @TokenScope('mcp:read')
   @Get('dd-cases') list(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string) { return this.service.list(u, o); }
   @Post('dd-cases') create(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Body() dto: CreateCaseDto, @Req() req: AuthedRequest) { return this.service.create(u, o, dto, req.requestId); }
+  @TokenScope('mcp:read')
   @Get('dd-cases/:id') detail(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string) { return this.service.detail(u, o, id); }
   @Post('dd-cases/:id/snapshots') snapshot(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: OperationDto, @Req() req: AuthedRequest) { return this.service.snapshot(u, o, id, dto, req.requestId); }
   @Get('dd-cases/:id/geo-evaluation') geoEvaluation(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string) { return this.service.geoEvaluation(u, o, id); }

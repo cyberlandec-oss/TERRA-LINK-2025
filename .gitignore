@@ -19,3 +19,6 @@ apps/web/public/maplibre/
 # Credenciales locales DEMO/QA y cualquier variante (pendiente, copias, exportaciones)
 CREDENCIALES*.csv
 CREDENCIALES*
+
+# A-11: extensión de Claude Desktop generada (npm run pack:mcpb -w apps/mcp -- --web)
+apps/web/public/descargas/terra-link.mcpb*

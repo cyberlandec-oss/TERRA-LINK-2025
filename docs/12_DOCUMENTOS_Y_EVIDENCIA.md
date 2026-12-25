@@ -80,6 +80,23 @@ Objetos privados; URLs temporales, autorización antes de emitirlas y auditoría
 - Eventos `EvidenceCreated/SourceLinked/SourceWithdrawn/Submitted/Verified/Rejected/Revoked/Reopened` y auditoría en la misma transacción, sin títulos, nombres de archivo ni datos personales.
 - Pendiente: afirmaciones de lote, análisis ambiental y mitigación (sus entidades no existen); uso de evidencias en riesgo y expedientes (P0-020/P0-022).
 
+## Documentos de exportación del embarque (2026-12-10, implementado localmente)
+
+Decisión del propietario D-1 a D-5 (`docs/contexto/PROPUESTA_DOCUMENTOS_DE_EXPORTACION_2026-12-10.md`):
+- **Titular `shipment`**: el embarque es un titular más (mismo tenant garantizado por trigger). Nueve tipos orientativos (factura comercial, lista de empaque, documento de transporte, declaración aduanera de exportación, certificado fitosanitario, certificado de origen, certificado de calidad del embarque, certificación voluntaria y otro soporte de exportación); **no son un conjunto exigible ni completo** ni prueban READY o DDS.
+- **Aporte**: `EXPORT_MANAGER` y `ORG_ADMIN` con el permiso acotado `shipment:attach_document` (solo titular embarque y tipos de exportación; no sube a productores ni parcelas). El control de acceso al contenido por alcance de entidad se conserva.
+- **Revisión por segunda persona**: quien aportó una versión no la acepta ni la rechaza (`SELF_REVIEW_NOT_ALLOWED`); `ORG_ADMIN`/`EUDR_MANAGER` revisan. Una versión nueva no hereda la revisión.
+- **Informativo**: `GET …/shipments/:id/preflight` añade `export_documents` (conteos) fuera de `checks[]`; **no bloquea el despacho**.
+
+### Documentos de la organización exportadora y lista de verificación (2026-12-14, migración 0082)
+Detalle y decisiones: `docs/contexto/ANALISIS_DOCUMENTOS_EXPORTACION_EUDR_ECUADOR_2026-12-14.md` (fuente del análisis: artículo secundario aportado por el propietario; los tipos son orientativos).
+- **Titular `organization`** (`owner_id` = la propia organización): RUC, SURO, registro de operador en Agrocalidad, IESS e impuestos. Aporta quien administra la organización (`organization:update`); ven EUDR, auditoría (`dd:read`), exportación (`shipment:manage`) y administración. Tipos de origen nuevos: `GOOD_PRACTICES_CERT` (BPA/orgánico) y `ENVIRONMENTAL_PERMIT` (MAATE). Liquidación de compra y guía de remisión siguen siendo `support_kind` de soportes de entrega.
+- **Separación de funciones en todos los titulares**: quien aportó una versión no la revisa (`SELF_REVIEW_NOT_ALLOWED`).
+- **Operador de recepción**: `document:upload_delivery_support` (sin `document:read`): solo `DELIVERY_SUPPORT` sobre un productor o parcela de su organización.
+- **Lista de verificación informativa**: `GET /api/v1/organizations/:orgId/export-documents-checklist` (`dd:read` o `shipment:manage`). Estados por documento: aceptado y vigente, pendiente de revisión, rechazado, vencido, sin aportar; cobertura de tenencia, soportes de entrega y embarques. No bloquea ni acredita cumplimiento.
+- **Pendiente**: concesión al comprador de los documentos de la organización.
+- **Compartir con el operador externo**: la concesión de un embarque admite `include_export_documents` (apagado por omisión) y, solo con él, `include_commercial_documents` para la factura (precios). Ambos son términos **no editables** (trigger) y exigen lectura. Rutas `GET /api/v1/granted/:grantId/export-documents` y `…/:versionId/content`: versión vigente, sin rechazados ni datos personales, revalidando concesión, vencimiento y revocación, con escaneo y huella verificados y uso auditado (`grant.export_documents_list`, `grant.export_document_download`).
+
 ## Aceptación
 
 Archivo válido y malicioso; escaneo caído; tipo MIME engañoso; subida truncada; checksum distinto; versión nueva; documento vencido; enlace a entidad ajena; intento de aprobar soporte propio si política lo impide; revocación de acceso; paquete histórico intacto tras modificación. Ver QA-09–12.

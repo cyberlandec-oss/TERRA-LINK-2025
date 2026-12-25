@@ -41,6 +41,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     trustProxy: false,
     loginRateLimit: { windowSeconds: 900, maxPerAccountAndIp: 5, maxPerAccount: 20, maxPerIp: 50 },
     invitationTtlHours: 72,
+    mail: { transport: 'local', verificationTtlHours: 24 },
     // Claves efímeras por corrida: nunca las del .env ni versionadas.
     pii: { keys: { t1: randomBytes(32) }, activeKeyId: 't1', indexKey: randomBytes(32) },
     // Bucket propio de pruebas (nunca el de desarrollo).
@@ -52,6 +53,11 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     scanner: { host: process.env.SCANNER_HOST ?? 'localhost', port: Number(process.env.SCANNER_PORT ?? 3310), timeoutMs: 30_000 },
     documents: { maxBytes: 64 * 1024, orgQuotaBytes: 256 * 1024 },
     sso: { enabled: false, issuer: '', discoveryUrl: '', clientId: '', clientSecret: '', redirectUris: [], scope: 'openid email profile', flowTtlSeconds: 600, label: 'Acceso corporativo', clockToleranceSeconds: 30 },
+    oauth: {
+      enabled: false, issuer: '', mcpResourceUrl: '', allowedRedirectOrigins: [], consentUrl: 'http://localhost:3000/autorizar',
+      accessTtlSeconds: 3600, refreshTtlDays: 30, requestTtlSeconds: 600, codeTtlSeconds: 60, registrationsPerHourPerIp: 20,
+    },
+    demo: { enabled: false, secret: null, crmEventsUrl: null, dailyQuota: 20, retentionDays: 30, maxExtensions: 1, signatureWindowSeconds: 300, jobIntervalMs: 3_600_000 },
     ...overrides,
   };
 }

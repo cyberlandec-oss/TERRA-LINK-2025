@@ -23,6 +23,8 @@ export interface DdContent {
   plots: Array<{ production_country?: { declaration_number: number; country: string | null; declared_at: string }; plot_id: string; plot_code: string; version_id: string | null; version_number: number | null; geometry_type: string | null; geometry_hash: string | null; validation_status: string | null; gis_status: string | null; geometry: unknown | null }>;
   quality: Array<{ reception_id: string; delivery_code: string; decision: string }>;
   documents: Array<{ document_id: string; version_id: string; title: string; document_type: string; classification: string; version_number: number; sha256: string; file_name: string; expires_at: string | null; expired: boolean; scan: string | null; used_by: string; reference: string }>;
+  /** Documentos de la organización exportadora (RUC, SURO, Agrocalidad, IESS, tributario): versión vigente, con su revisión. INFORMATIVO: no es un requisito ni cuenta para READY. La clave solo existe si la organización tiene alguno (el contenido y su hash de expedientes anteriores quedan como antes). */
+  organization_documents?: Array<{ document_id: string; version_id: string; title: string; document_type: string; version_number: number; sha256: string; file_name: string; expires_at: string | null; expired: boolean; scan: string | null; review: 'ACCEPTED' | 'REJECTED' | 'PENDING_REVIEW' }>;
   evidence: Array<{ id: string; claim_type: string; entity_type: string; entity_id: string; status: string; row_version: string }>;
   risk: null | { evaluation_id: string; evaluation_number: number; snapshot_hash: string; rule_set_version: string; rule_set_approval: string;
     /** D-07.1: ¿esta organización adoptó el catálogo con el que se evaluó? Sin adopción no hay ni severidad. */
@@ -70,7 +72,7 @@ export interface DdContent {
      */
     satellite_analysis?: {
       selected_provider: string | null;
-      analyses: Array<{ plot_code: string | null; plot_version_id: string; provider_code: string; is_synthetic: boolean; scope?: 'LOCAL_TRIAL'; operation?: string; coverage_status: 'COVERED' | 'PARTIAL' | 'NOT_COVERED' | 'UNKNOWN'; coverage_note?: string | null; limitations?: string | null; analysis_date: string | null; method: string | null; raw_sha256: string | null; result_id: string }>;
+      analyses: Array<{ plot_code: string | null; plot_version_id: string; provider_code: string; is_synthetic: boolean; scope?: 'LOCAL_TRIAL'; operation?: string; coverage_status: 'COVERED' | 'PARTIAL' | 'NOT_COVERED' | 'UNKNOWN'; coverage_note?: string | null; limitations?: string | null; analysis_date: string | null; method: string | null; raw_sha256: string | null; result_id: string; sufficiency?: { assessment_id: string; sufficiency: 'SUFFICIENT' | 'INSUFFICIENT'; declared_coverage: string; computed_coverage: string; reason: string; assessed_at: string; rules_version: string } }>;
     };
   };
 }
@@ -343,6 +345,7 @@ export function manifestOf(c: DdContent) {
       ...c.deliveries.map((d) => ({ kind: 'delivery', id: d.id, version: d.row_version })),
       ...c.plots.map((p) => ({ kind: 'plot_version', id: p.version_id ?? p.plot_id, version: String(p.version_number ?? 'sin versión'), hash: p.geometry_hash })),
       ...c.documents.map((d) => ({ kind: 'document_version', id: d.version_id, version: String(d.version_number), hash: d.sha256 })),
+      ...(c.organization_documents ?? []).map((d) => ({ kind: 'organization_document_version', id: d.version_id, version: String(d.version_number), hash: d.sha256 })),
       ...c.shipment_links.map((l) => ({ kind: 'shipment_reservation', id: l.reservation_id, version: `${l.shipment_code}:${l.item_id}`, hash: `${l.quantity} ${l.unit}` })),
       ...c.evidence.map((e) => ({ kind: 'evidence', id: e.id, version: e.row_version })),
       ...(c.risk ? [{ kind: 'risk_evaluation', id: c.risk.evaluation_id, version: String(c.risk.evaluation_number), hash: c.risk.snapshot_hash }, { kind: 'risk_rule_set', id: c.risk.rule_set_version, version: c.risk.rule_set_approval }] : []),
@@ -396,7 +399,8 @@ export function buildPackage(p: {
     submission: { status: 'NOT_SUBMITTED', note: 'La presentación oficial es una dimensión independiente (no implementada).' },
     case: p.dd_case, snapshot: p.snapshot, readiness: p.snapshot.readiness, requirements: p.requirements, requirements_summary: summary(p.requirements), manifest: p.manifest,
     content: { ...p.content, plots, documents, producer_identity: 'No incluida: la identidad protegida no se copia al paquete.' },
-    attachments: { included: false, note: 'Los archivos no se incrustan en esta versión: se referencian por versión exacta y SHA-256.', items: documents.map((d) => ({ version_id: d.version_id, sha256: d.sha256, file_name: d.file_name })) },
+    attachments: { included: false, note: 'Los archivos no se incrustan en esta versión: se referencian por versión exacta y SHA-256.', items: [...documents, ...(p.content.organization_documents ?? [])].map((d) => ({ version_id: d.version_id, sha256: d.sha256, file_name: d.file_name })) },
+    organization_documents_note: p.content.organization_documents ? 'Documentos de la organización exportadora: informativos, con su estado de revisión. No son requisitos del expediente, no cuentan para READY y un documento aportado no prueba cumplimiento.' : undefined,
     redaction_profile: profile, redactions,
   };
   const body = JSON.stringify(JSON.parse(canonical(pkg)), null, 2);
@@ -428,8 +432,11 @@ export function deforestationRequirement(c: DdContent): Requirement {
   const ajenos = sa.selected_provider ? reales.filter((a) => a.provider_code !== sa.selected_provider) : reales;
   if (ajenos.length) motivos.push(`${ajenos.length} análisis de otro proveedor (${[...new Set(ajenos.map((a) => a.provider_code))].join(', ')}) no corresponden al proveedor seleccionado`);
   for (const a of delProveedor) {
-    if (a.coverage_status !== 'COVERED') {
-      motivos.push(`análisis recibido de ${a.provider_code} para ${a.plot_code ?? 'una parcela'} con cobertura ${a.coverage_status}: recibirlo no acredita cobertura suficiente (el proveedor no la declara completa)`);
+    if (a.sufficiency?.sufficiency === 'INSUFFICIENT') {
+      motivos.push(`la evidencia de ${a.plot_code ?? 'una parcela'} fue evaluada como INSUFICIENTE (${a.sufficiency.reason}); una evaluación nueva puede corregirla`);
+      if (a.plot_code) pendientes.add(a.plot_code);
+    } else if (!a.sufficiency && a.coverage_status !== 'COVERED') {
+      motivos.push(`análisis recibido de ${a.provider_code} para ${a.plot_code ?? 'una parcela'} con cobertura ${a.coverage_status}: recibirlo no acredita cobertura suficiente; falta que una persona con permiso de evaluación (distinta de quien encargó el análisis) declare la suficiencia de la evidencia (SAT-07)`);
       if (a.plot_code) pendientes.add(a.plot_code);
     }
   }

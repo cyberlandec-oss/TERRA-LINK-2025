@@ -18,6 +18,7 @@ import {
   SCOPE_NOTE, SNAPSHOT_NOTE, has, timeBasis, type Coverage, type IndicatorStatus, type Period,
 } from './reports-shared';
 import { severityBucket, type CatalogState } from './reports-risk';
+import { TokenScope } from '../auth/pat';
 
 // P0-030 Reportes e indicadores (S1 §60 «construir los indicadores desde queries reales»; RF-30; QA-13/14).
 // Contrato completo, con definición, unidad, fecha usada y denominador de cada KPI: docs/decisiones/P0-030-REPORTES.md.
@@ -391,6 +392,7 @@ export class ReportsController {
     };
   }
 
+  @TokenScope('mcp:read')
   @Get('indicators')
   async indicators(@CurrentUser() user: AuthUser, @Param('orgId', ParseUUIDPipe) orgId: string, @Query() q: ReportCompareDto) {
     const ctx = await this.ctx(user, orgId, 'report:read');
