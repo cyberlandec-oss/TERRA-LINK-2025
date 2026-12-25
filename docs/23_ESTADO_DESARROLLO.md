@@ -1,7 +1,13 @@
 # Estado compartido de desarrollo
 
 
-## Hallazgos de ENSAYO-E2E-TOTAL (DD-2026-00008) — corregidos, validación pendiente (2026-12-24)
+## Hallazgos de ENSAYO-E2E-TOTAL (DD-2026-00008) — H1–H4 DONE_LOCAL (validado sobre 4bd889d, 2026-12-25)
+- **Validación:** `npm run validate` APROBADA sobre `4bd889d` (`validation-results/2026-12-25T04-33-26-696Z`; unitarias+integración 1722,1 s, E2E 582 s, 256 pruebas). Los 3 archivos sin confirmar que anota el informe son los sin seguimiento (`.vscode/` y los dos guiones del ensayo).
+- **Despliegue local:** `/version` = `4bd889d+sucio` (mismo motivo), esquema `0094`; las 3 conclusiones previas intactas.
+- **Comprobado en el despliegue:** H1 y H4 en la instantánea 3 de DD-2026-00008 (BLOCKED; `LEGAL_PROFILE` PENDING por evaluación vacía; `DEFORESTATION_ANALYSIS` declara la suficiencia humana); la instantánea 2 conserva huella y READY de captura. H2: aviso y campo de acuse (ES/EN) y 422 `CONCLUSION_LOSS_NOT_ACKNOWLEDGED` sin escribir nada. H3: el comprador ve «Desactualizada», instantánea posterior y embarque despachado. Sin errores de consola ni de página.
+- **Datos de ensayo añadidos en la comprobación:** instantánea 3, evaluación de riesgo #4 (con su revisión). Ninguna conclusión nueva.
+- **Límites de idioma:** los textos de requisitos (H1, H4) y la pantalla del comprador (H3) solo existen en español; en H2 el mensaje de rechazo del servidor no está traducido.
+- **No acredita** producción, Android físico ni conformidad EUDR. Las coordenadas enviadas a Whisp en el ensayo son ficticias. Sin push.
 1. **Texto de `DEFORESTATION_ANALYSIS`.** Causa: el detalle del MET afirmaba «cobertura» también cuando lo satisfacía la suficiencia humana (SAT-07). Ahora lo dice así y la etiqueta es «insumo suficiente». Solo cambia la derivación del requisito (`dd/requirements.ts`); el contenido y su hash no.
 2. **Pérdida detectada.** No existía regla (coherente con docs/13: señal, no conclusión). Ahora: señal en conclusión y expediente (`satellite/loss-signals.ts`, distingue bosque 2020) y **acuse escrito obligatorio** para registrar NEGLIGIBLE (`CONCLUSION_LOSS_NOT_ACKNOWLEDGED`; migración aditiva `0094`). No hay bloqueo automático de READY.
 3. **Vista del comprador.** La instantánea compartida no cambia; se añade `currency` (desactualizada, instantánea posterior, embarque despachado) calculada al consultar (`authz/access-grants.ts`, `dd.sharedCurrency`, `/compartido`).
