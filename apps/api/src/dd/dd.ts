@@ -8,6 +8,7 @@ import { IsIn, IsString, IsUUID, Length } from 'class-validator';
 import { randomUUID } from 'crypto';
 import type { Response } from 'express';
 import { comparisonForRow } from '../satellite/raster-analysis';
+import { lossSignals } from '../satellite/loss-signals';
 import { computeForRasterAnalysis } from '../satellite/coverage';
 import { sql, type Kysely, type Transaction } from 'kysely';
 import { DB } from '../db/database';
@@ -472,6 +473,8 @@ export class DdService {
       content_hash: s.content_hash, manifest: s.manifest, content: this.redact(ctx, s.content),
       redacted: { geometry: !this.profile(ctx).geometry, personal_documents: !this.profile(ctx).personal_documents },
       requirements: s.requirements, summary: summary(s.requirements),
+      // Pérdida satelital detectada HOY en las versiones de parcela que fijó la instantánea (señal para revisión; no entra en el contenido ni en el hash).
+      satellite_loss: await lossSignals(this.db as Kysely<Database>, ctx.organizationId, s.content.plots.map((p) => ({ plot_code: p.plot_code, plot_version_id: p.version_id ?? null }))),
       // Guía de resolución por requisito NO cumplido: qué falta, quién puede aportarlo (roles del catálogo vigente), desde qué pantalla y de qué naturaleza. No entra en el hash.
       resolution: Object.fromEntries(s.requirements.filter((r) => r.status !== 'MET').map((r) => [r.code, resolucionDe(r.code)] as const).filter(([, g]) => g !== null)),
       readiness: { captured: s.readiness, effective, label: READINESS_LABEL[effective], changed_sections: fresh.changed,

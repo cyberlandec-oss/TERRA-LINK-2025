@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ApiError, ROLE_LABELS, api, apiDownload } from '../../../../../lib/api';
 import { useWorkspace } from '../../../../../lib/workspace';
 import { Alert, Breadcrumb, ErrorPanel, Loading, PageHeader, StatusBadge } from '../../../../../lib/ui';
+import { LossNotice, type LossSignal } from '../../../../../lib/loss-notice';
 import { ErrorDetails } from '../../../../../lib/deliveries';
 import { DD_PROCESS, READINESS_TONE, REQ_STATUS } from '../../../../../lib/dd';
 import { GeoEvaluationPanel } from '../../../../../lib/geo-eval-panel';
@@ -28,7 +29,7 @@ interface Snapshot {
   };
   redacted: { geometry: boolean; personal_documents: boolean };
   resolution?: Record<string, Resolucion>;
-  requirements: Req[]; summary: { total: number; met: number; pending: number; invalid: number; not_evaluable: number; percent_met: number; note: string };
+  satellite_loss?: LossSignal[]; requirements: Req[]; summary: { total: number; met: number; pending: number; invalid: number; not_evaluable: number; percent_met: number; note: string };
   readiness: { captured: string; effective: string; label: string; changed_sections: string[]; note: string };
   review: { process_status: string; history: Array<{ action: string; reason: string; at: string; reviewer: string }> };
   submission: { status: string; note: string }; exports: Exp[];
@@ -127,6 +128,7 @@ export default function DdCasePage() {
       {s && <>
         <section className="card" aria-labelledby="dd-ready">
           <h2 id="dd-ready">Preparación (instantánea {s.snapshot_number})</h2>
+          <LossNotice signals={s.satellite_loss ?? []} />
           {s.readiness.effective === 'STALE' && <Alert tone="review" title="Preparación desactualizada">{s.readiness.note} Cambió: {s.readiness.changed_sections.map((c) => SECTION_LABEL[c] ?? c).join(', ')}.</Alert>}
           <p>{s.summary.met} de {s.summary.total} requisitos cumplidos · {s.summary.pending} pendientes · {s.summary.invalid} inválidos · {s.summary.not_evaluable} no evaluables. <span className="field-help">{s.summary.note}</span></p>
           <div className="table-wrap"><table aria-label="Requisitos">

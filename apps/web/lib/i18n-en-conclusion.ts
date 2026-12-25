@@ -1,6 +1,17 @@
 // Traducción de INTERFAZ al inglés de la conclusión humana del responsable EUDR (D-07.6). Español = fuente. No es una traducción jurídica certificada.
 
 export const EN_CONCLUSION: Record<string, string> = {
+  'Pérdida de cobertura arbórea detectada por satélite (desde 2021)': 'Satellite-detected tree cover loss (since 2021)',
+  'sobre bosque 2020': 'on 2020 forest',
+  'fuera del bosque 2020 según el análisis propio': 'outside 2020 forest according to the in-house analysis',
+  'sin dato de si afecta bosque 2020': 'unknown whether it affects 2020 forest',
+  'Análisis propio': 'In-house analysis',
+  'cota precautoria': 'precautionary bound',
+  'El proveedor principal también informa pérdida.': 'The primary provider also reports loss.',
+  'Los dos análisis discrepan: requiere revisión humana.': 'The two analyses disagree: human review required.',
+  'Es una señal para revisión humana: no prueba deforestación ni incumplimiento.': 'This is a signal for human review: it does not prove deforestation or non-compliance.',
+  'Acuse de la pérdida detectada': 'Acknowledgment of the detected loss',
+  'Por qué concluyes así a pesar de la pérdida detectada (mínimo 20 caracteres)': 'Why you conclude this despite the detected loss (at least 20 characters)',
   'Al menos una: una cita o una versión de documento de esta organización.': 'At least one: a citation or a document version of this organization.',
   'Alta (de los hallazgos evaluados)': 'High (of the evaluated findings)',
   'Añadir una versión de documento': 'Add a document version',

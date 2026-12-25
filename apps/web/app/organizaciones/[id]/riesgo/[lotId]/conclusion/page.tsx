@@ -8,6 +8,7 @@ import { useI18n } from '../../../../../../lib/i18n';
 import { useWorkspace } from '../../../../../../lib/workspace';
 import { Alert, Breadcrumb, EmptyState, ErrorPanel, Loading, PageHeader, StatusBadge, type Tone } from '../../../../../../lib/ui';
 import { CONCLUSION_TABLAS as TB } from '../../../../../../lib/conclusion-humana';
+import { LossNotice, type LossSignal } from '../../../../../../lib/loss-notice';
 
 // D-07.6 — CONCLUSIÓN HUMANA del responsable EUDR sobre la evaluación de riesgo vigente de un lote. Consulta la evaluación y sus limitaciones, deja elegir el resultado
 // del contrato original (NEGLIGIBLE / NON_NEGLIGIBLE), pide motivo y evidencias, resume y confirma, y conserva el historial. El motor no concluye; registrar no anula
@@ -16,13 +17,14 @@ import { CONCLUSION_TABLAS as TB } from '../../../../../../lib/conclusion-humana
 interface Soporte { kind: string; document_version_id: string | null; citation: string | null; url: string | null }
 interface ResolucionReg { scope: string; code: string; kind: string; justification: string; evidence: { kind: string; document_version_id: string | null; citation: string | null } }
 interface Registro {
-  id: string; result: string; reason: string; recorded_at: string; recorded_by: string | null; is_latest_record: boolean; on_this_evaluation: boolean; valid_now: boolean; invalid_reasons: string[]; supports: Soporte[]; gap_resolutions: ResolucionReg[];
+  id: string; result: string; reason: string; loss_acknowledgment: string | null; recorded_at: string; recorded_by: string | null; is_latest_record: boolean; on_this_evaluation: boolean; valid_now: boolean; invalid_reasons: string[]; supports: Soporte[]; gap_resolutions: ResolucionReg[];
   links: { evaluation_number: number; evaluation_snapshot_hash: string; rule_set_version: string; regulatory_profile: string | null; legal_profile_version: string | null; legal_review_id: string | null; dd_snapshot_number: number | null };
 }
 interface Contexto {
   evaluation: { id: string; number: number; lot: { id: string; code: string }; is_latest: boolean; evaluated_at: string; evaluated_by: string; freshness: { status: string }; technical_result: { status: string };
     severity: string; review_process: string; rules: { version: string; adopted: boolean; regulatory_profile: string | null } };
   limitations: string[];
+  satellite_loss: LossSignal[];
   options: Record<'NEGLIGIBLE' | 'NON_NEGLIGIBLE', { allowed: boolean; missing: string[]; gaps_to_resolve: Carencia[] }>;
   can_record: boolean; recorder_is_evaluator: boolean;
   current: { id: string; result: string; effective: string; valid: boolean; invalid_reasons: string[] } | null;
@@ -50,6 +52,7 @@ export default function ConclusionPage() {
   const [citas, setCitas] = useState<Cita[]>([]);
   const [docs, setDocs] = useState<string[]>([]);
   const [confirmo, setConfirmo] = useState(false);
+  const [acuse, setAcuse] = useState('');
   const [res, setRes] = useState<Record<string, Resolucion>>({});
 
   const cargar = useCallback(async () => {
@@ -89,7 +92,8 @@ export default function ConclusionPage() {
   });
   const distintas = new Set(estadoRes.map((e) => e.texto)).size === estadoRes.length;
   const resueltas = estadoRes.filter((e) => e.ok).length;
-  const completo = motivo.trim().length >= 10 && evidencias > 0 && !!opcion?.allowed && resueltas === carencias.length && (carencias.length === 0 || distintas);
+  const exigeAcuse = resultado === 'NEGLIGIBLE' && ctx.satellite_loss.length > 0;
+  const completo = (!exigeAcuse || acuse.trim().length >= 20) && motivo.trim().length >= 10 && evidencias > 0 && !!opcion?.allowed && resueltas === carencias.length && (carencias.length === 0 || distintas);
 
   const registrar = async (e: FormEvent) => {
     e.preventDefault();
@@ -99,9 +103,10 @@ export default function ConclusionPage() {
       await api(`/api/v1/organizations/${orgId}/risk/evaluations/${ev.id}/conclusions`, { method: 'POST', body: {
         operation_id: crypto.randomUUID(), result: resultado, reason: motivo.trim(), expected_current_conclusion_id: ctx.current?.id ?? null,
         supports: lista.map((e) => (e.kind === 'CITATION' ? { kind: 'CITATION', citation: e.value.citation.trim(), ...(e.value.url.trim() ? { url: e.value.url.trim() } : {}) } : { kind: 'DOCUMENT_VERSION', document_version_id: e.value })),
+        ...(exigeAcuse ? { loss_acknowledgment: acuse.trim() } : {}),
         ...(carencias.length ? { gap_resolutions: carencias.map((c) => ({ scope: c.scope, code: c.code, kind: res[claveC(c)].kind, justification: res[claveC(c)].justification.trim(), support_index: Number(res[claveC(c)].ev) })) } : {}) } });
       try { sessionStorage.removeItem(`tl_borrador_conclusion_${lotId}`); } catch { /* idem */ }
-      setMotivo(''); setCitas([]); setDocs([]); setRes({}); setConfirmo(false); setError(null);
+      setMotivo(''); setCitas([]); setDocs([]); setRes({}); setAcuse(''); setConfirmo(false); setError(null);
       setAviso(t('Conclusión humana registrada. No anula requisitos pendientes ni habilita READY ni despacho por sí sola.'));
       await cargar();
     } catch (err) {
@@ -137,6 +142,7 @@ export default function ConclusionPage() {
         </dl>
         <h3>{t('Limitaciones')}</h3>
         <ul>{ctx.limitations.map((l) => <li key={l}>{t(TB.LIMITACION[l] ?? l)}</li>)}</ul>
+        <LossNotice signals={ctx.satellite_loss} />
       </section>
 
       <section aria-labelledby="c-vig">
@@ -223,6 +229,13 @@ export default function ConclusionPage() {
                 {!distintas && resueltas === carencias.length && <p className="muted">{t('Las justificaciones no pueden repetirse: cada carencia tiene la suya.')}</p>}
               </fieldset>
             )}
+            {exigeAcuse && (
+              <fieldset>
+                <legend>{t('Acuse de la pérdida detectada')}</legend>
+                <label htmlFor="c-acuse">{t('Por qué concluyes así a pesar de la pérdida detectada (mínimo 20 caracteres)')}</label>
+                <textarea id="c-acuse" value={acuse} onChange={(e) => { setAcuse(e.target.value); setConfirmo(false); }} minLength={20} maxLength={2000} required />
+              </fieldset>
+            )}
             <h3>{t('Resumen antes de registrar')}</h3>
             <dl className="props" aria-label={t('Resumen antes de registrar')}>
               <dt>{t('Evaluación')}</dt><dd>{ev.number} · {t('catálogo')} {ev.rules.version}</dd>
@@ -245,6 +258,7 @@ export default function ConclusionPage() {
               <StatusBadge tone={TONO[h.result] ?? 'neutral'}>{t(TB.RESULTADO[h.result] ?? h.result)}</StatusBadge>{' '}
               <StatusBadge tone={h.is_latest_record ? (h.valid_now ? 'valid' : 'blocked') : 'neutral'}>{h.is_latest_record ? (h.valid_now ? t('Vigente') : t('Ya no vigente')) : t('Reemplazada')}</StatusBadge>
               <div>{h.reason}</div>
+              {h.loss_acknowledgment && <div>{t('Acuse de la pérdida detectada')}: {h.loss_acknowledgment}</div>}
               <div className="muted">{h.recorded_by ?? '—'} · {dt(h.recorded_at)}</div>
               {h.is_latest_record && !h.valid_now && <ul className="muted">{h.invalid_reasons.map((r) => <li key={r}>{t(TB.VIGENCIA[r] ?? r)}</li>)}</ul>}
               <div className="muted">{t('Versiones con que se decidió')}: {t('evaluación')} {h.links.evaluation_number} · {t('catálogo')} {h.links.rule_set_version}
