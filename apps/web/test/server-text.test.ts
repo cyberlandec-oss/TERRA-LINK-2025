@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { EN } from '../lib/i18n-en';
+import { translate } from '../lib/i18n';
 import { serverText } from '../lib/server-text';
 import { evaluateRequirements, type DdContent } from '../../api/src/dd/requirements';
 import { CODIGOS_CON_RESOLUCION, resolucionDe } from '../../api/src/dd/resolucion';
@@ -79,6 +80,10 @@ describe('textos del servidor en inglés', () => {
     const msg = fuente.match(/'(Hay pérdida satelital detectada[^']*)'/)?.[1];
     expect(msg).toBeTruthy();
     expect(EN[msg!]).toMatch(/^Satellite loss/);
+  });
+  it('el pie de soporte y el origen numerado del comprador no quedan en español', () => {
+    expect(translate('en', 'Si persiste, comparte este código con soporte: abc-1')).toBe('If it persists, share this code with support: abc-1');
+    expect(translate('en', 'Origen n.º')).toBe('Origin');
   });
   it('en español no se toca nada y los datos se conservan', () => {
     expect(serverText('es', 'Sin entregas en el grafo.')).toBe('Sin entregas en el grafo.');

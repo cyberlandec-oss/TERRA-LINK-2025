@@ -1,6 +1,7 @@
 // Traducción al inglés de la pantalla del comprador, la sección de requisitos del expediente y los rechazos que llegan a ambas. Español = fuente.
 
 export const EN_PORTAL: Record<string, string> = {
+  'Origen n.º': 'Origin',
   'Favorable': 'Favorable',
   'Desfavorable': 'Unfavorable',
   'Desactualizado': 'Outdated',

@@ -285,7 +285,7 @@ export default function CompartidoPage() {
               <div className="table-wrap"><table aria-label={t('Período de producción por origen')}>
                 <thead><tr><th scope="col">{t('Origen (entrega)')}</th><th scope="col">{t('Estado')}</th><th scope="col">{t('Cosecha')}</th></tr></thead>
                 <tbody>{abierta.datos.production.period.by_origin_delivery.map((d, i) => (
-                  <tr key={i}><td>{t('Origen')} {i + 1}</td>
+                  <tr key={i}><td>{t('Origen n.º')} {i + 1}</td>
                     <td>{d.state === 'DECLARED' ? t('Declarada') : d.state === 'DECLARED_UNKNOWN' ? t('Declarada como desconocida') : t('Sin declarar')}</td>
                     <td>{d.state === 'DECLARED' ? `${d.start}${d.end && d.end !== d.start ? ` ${t('a')} ${d.end}` : ''} (${d.precision === 'MONTH' ? t('mes') : t('día')})${d.corrections > 0 ? ` · ${t('corregida {n} vez/veces', { n: d.corrections })}` : ''}` : '—'}</td></tr>
                 ))}</tbody>

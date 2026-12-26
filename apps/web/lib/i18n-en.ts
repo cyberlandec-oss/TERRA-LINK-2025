@@ -322,5 +322,6 @@ Object.assign(EN, { 'Importar parcelas': 'Import plots' });
 
 /** Mensajes con cifras: no pueden ser claves exactas, así que se traducen por patrón. */
 export const EN_PATTERNS: Array<[RegExp, string]> = [
+  [/^Si persiste, comparte este código con soporte: (.+)$/, 'If it persists, share this code with support: $1'],
   [/^El archivo supera el límite de (\d+) bytes\.$/, 'The file exceeds the limit of $1 bytes.'],
 ];
