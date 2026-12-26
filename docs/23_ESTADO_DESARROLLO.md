@@ -13,10 +13,20 @@
   - Extensión pedida por el prospecto desde T3/T4.
   - **Punta a punta en local, con los formularios reales:** recurso, contacto, demo A provisionada en Terra Link y extensión de 2 días reflejada en `demo_trials`. Detalle: MKT-16 §13.
 - **Prueba `mitigations`:** usa ahora un vencimiento relativo (+120 días) y ya no depende del calendario; 6/6 en local. El resto de la validación de `b9b0c9e` sigue igual.
+- **`npm run validate` APROBADA sobre `f4982b3`** (2026-12-26), en el contenedor de nube autorizado por el propietario: API 1393/1393, web 27/27, mcp 20/20, E2E 257.
+  - El intento anterior, sobre `a736cb4`, falló por una prueba de concurrencia de lotes que dependía del orden de una carrera; se corrigió como candidato nuevo.
+  - Las imágenes GDAL se construyeron con paquetes de Ubuntu porque la red no alcanza `deb.debian.org`.
+  - [Evidencia](qa/EVIDENCIA_D57_VALIDACION_Y_QA_CORREOS_2026-12-26.md).
+- **QA local de todos los correos del CRM** (`main` `2b2f493` del repositorio del sitio), con Mailpit: 58/58 flujos, 64/64 correos y 47/47 plantillas, incluido el enlace de acceso de T0 en la web de Terra Link.
+- **Decisiones del propietario (2026-12-26):**
+  - SMTP real al final;
+  - firma «Equipo Terra Link» y pie legal AGRODEVEC;
+  - plan maestro recorrido a finales de enero de 2027 (inicio 2027-01-21);
+  - condiciones de la demo como borrador;
+  - plantillas aprobadas para la etapa local.
 - **Siguiente:**
-  - `npm run validate` en el equipo local;
-  - revisión legal de `/condiciones-demo`;
-  - E4: VPS de demos y SMTP real.
+  - seguir afinando el flujo de demo en local;
+  - después, E4 (VPS de demos) y el servidor de correo.
 
 ## D-57 — Demo de autoservicio (3–5 días) desde el CRM — diseño (2026-12-24)
 - Diseño del flujo: solicitud → diagnóstico obligatorio → puntaje del CRM → regla A (5 días) / B (3 días) / ABM (un clic) / C (revisión) → organización `DEMO · <Empresa>` con el rol del perfil → correos WF-04T → vencimiento y suspensión → eliminación a los 30 días. Documentos: `docs/adr/0010-demo-autoservicio.md` y, en el repositorio del sitio y CRM, `docs/marketing/MKT-16-DEMO-AUTOSERVICIO.md`.
