@@ -145,9 +145,14 @@ describeDb('P0-016 lotes, asignaciones, procesos y grafo de origen', () => {
     await close(winner.id, ['750'], '50', 'calidad@test.local').expect(403);
     // doble cierre concurrente con el mismo identificador y con distinto: un solo consumo y una sola salida
     const op = randomUUID();
-    const [c1, c2, c3] = await Promise.all([close(winner.id, ['750'], '50', TRAZ, op), close(winner.id, ['750'], '50', TRAZ, op), close(winner.id, ['750'], '50')]);
+    const op2 = randomUUID();
+    const [c1, c2, c3] = await Promise.all([close(winner.id, ['750'], '50', TRAZ, op), close(winner.id, ['750'], '50', TRAZ, op), close(winner.id, ['750'], '50', TRAZ, op2)]);
     expect([c1.status, c2.status, c3.status].filter((x) => x === 200).length).toBeGreaterThanOrEqual(1);
-    const retry = (await close(winner.id, ['750'], '50', TRAZ, op).expect(200)).body;
+    // Cualquiera de las dos operaciones puede ganar la carrera: el reintento de la ganadora se reproduce; el de la perdedora, 409.
+    const sharedWon = c1.status === 200 || c2.status === 200;
+    if (sharedWon) expect(c3.status).toBe(409);
+    else expect((await close(winner.id, ['750'], '50', TRAZ, op)).status).toBe(409);
+    const retry = (await close(winner.id, ['750'], '50', TRAZ, sharedWon ? op : op2).expect(200)).body;
     expect(retry.replayed).toBe(true);
     const closed = retry.run;
     expect(closed).toMatchObject({ status: 'CLOSED', balance: { input: '800', output: '750', loss: '50', unit: 'KG', mass_yield_percent: '93.75' } });
