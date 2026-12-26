@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { EN } from './i18n-en';
-import { serverText } from './server-text';
+import { EN } from '../lib/i18n-en';
+import { serverText } from '../lib/server-text';
 import { evaluateRequirements, type DdContent } from '../../api/src/dd/requirements';
 import { CODIGOS_CON_RESOLUCION, resolucionDe } from '../../api/src/dd/resolucion';
 import { indicadoresDe, periodoDeProduccion, produccionDeContenido } from '../../api/src/sharing/indicadores';
