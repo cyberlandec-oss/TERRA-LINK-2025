@@ -227,6 +227,22 @@ test('soportes de la instantánea: se comparten desde la pantalla, el comprador 
   expect(await comp.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   await comp.ctx.close();
 
+  // Inglés: la misma vista del comprador y los requisitos del expediente, sin texto del servidor en español (los datos escritos por personas se conservan).
+  const en = await abrir(browser, 'externo', '/compartido', { lang: 'en' });
+  await en.page.getByRole('row', { name: /Due diligence snapshot/ }).getByRole('button', { name: 'Open' }).click();
+  await expect(en.page.getByRole('heading', { name: 'Snapshot supports' })).toBeVisible();
+  await expect(en.page.getByText('No changes detected')).toBeVisible();
+  await expect(en.page.getByText('Internal readiness. It does NOT prove DDS submission or EUDR compliance.')).toBeVisible();
+  const vista = await en.page.locator('main').innerText();
+  expect(vista).not.toMatch(/Vigencia|Preparación|Soportes|Descargar|Parcelas de origen|sin declarar|Límite de esta vista/i);
+  await en.ctx.close();
+  const exp = await abrir(browser, 'admin', `/organizaciones/${orgA}/diligencia/${caso.id}`, { lang: 'en' });
+  const reqs = exp.page.getByRole('table', { name: 'Requirements' });
+  await expect(reqs).toContainText('Deforestation analysis: sufficient input');
+  await expect(reqs).toContainText('Applicable legal profile (legality and required evidence)');
+  expect((await reqs.innerText()).replace(/Source: .*/g, '')).not.toMatch(/\b(Sin|Falta|Requiere|parcela|entrega|Perfil|Evaluación)\b/);
+  await exp.ctx.close();
+
   // Revocar corta el acceso a la lista y a los archivos, por pantalla y por API.
   const g = ((await api(`${b}/access-grants`, { token: tok.admin })).grants as Array<{ id: string; resource_type: string; estado: string; include_documents: boolean; include_geometries: boolean }>).find((x) => x.resource_type === 'DD_SNAPSHOT' && x.estado === 'ACTIVA')!;
   expect(g.include_documents).toBe(true);

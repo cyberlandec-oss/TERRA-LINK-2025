@@ -1,3 +1,4 @@
+import { EN_PORTAL } from './i18n-en-portal';
 import { EN_CAMPO } from './i18n-en-campo';
 import { EN_GIS } from './i18n-en-gis';
 import { EN_CONCESIONES } from './i18n-en-concesiones';
@@ -23,6 +24,7 @@ import { EN_SATELITE } from './i18n-en-satelite';
 // `lib/i18n.test.ts` comprueba que cada texto marcado con t('…') en las pantallas del recorrido tenga su entrada.
 
 export const EN: Record<string, string> = {
+  ...EN_PORTAL,
   // --- acceso
   'Demasiados intentos.': 'Too many attempts.',
   'Por seguridad, espera unos {minutes} min antes de volver a intentarlo.': 'For security, wait about {minutes} min before trying again.',

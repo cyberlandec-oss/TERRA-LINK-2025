@@ -36,6 +36,8 @@ const PANTALLAS = [
   'app/plataforma/geolocalizacion/page.tsx', 'app/organizaciones/[id]/geolocalizacion/page.tsx',
   // SAT-08 F4: verificación propia sobre ráster abierto
   'lib/raster-analysis.tsx',
+  // Pantalla del comprador (concesiones recibidas)
+  'app/compartido/page.tsx',
   // D-07.6: conclusión humana
   'app/organizaciones/[id]/riesgo/[lotId]/conclusion/page.tsx',
 ];
@@ -93,7 +95,7 @@ describe('internacionalización', () => {
   });
 
   it('ninguna traducción está vacía, ni es igual al español por descuido salvo nombres propios', () => {
-    const iguales = new Set(['Authorization Code + PKCE', 'Auditor', 'General', 'No', 'Zoom']);
+    const iguales = new Set(['Favorable', 'Authorization Code + PKCE', 'Auditor', 'General', 'No', 'Zoom']);
     for (const [es, en] of Object.entries(EN)) {
       expect(en.trim().length, es).toBeGreaterThan(0);
       if (!iguales.has(es)) expect(en, `sin traducir: ${es}`).not.toBe(es);

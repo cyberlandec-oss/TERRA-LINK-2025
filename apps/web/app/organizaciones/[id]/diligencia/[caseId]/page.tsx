@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ApiError, ROLE_LABELS, api, apiDownload } from '../../../../../lib/api';
+import { useI18n } from '../../../../../lib/i18n';
+import { serverText } from '../../../../../lib/server-text';
 import { useWorkspace } from '../../../../../lib/workspace';
 import { Alert, Breadcrumb, ErrorPanel, Loading, PageHeader, StatusBadge } from '../../../../../lib/ui';
 import { LossNotice, type LossSignal } from '../../../../../lib/loss-notice';
@@ -56,18 +58,20 @@ const PANTALLA: Record<string, string> = { LOT_RISK: 'Riesgo del lote', DELIVERI
 
 // Guía de resolución (del servidor): qué falta, quién puede aportarlo y desde qué pantalla. No concede nada; el servidor decide cada acción.
 function Resolver({ g, orgId, d, can }: { g?: Resolucion; orgId: string; d: DdCase; can: (p: string) => boolean }) {
+  const { t, locale } = useI18n();
+  const st = (es: string) => serverText(locale, es);
   if (!g) return <span className="muted">—</span>;
   const ruta = g.screen === 'LOT_RISK' ? `/organizaciones/${orgId}/riesgo/${d.subject.id}` : `/organizaciones/${orgId}/${RUTA[g.screen]}`;
   const tuyo = g.permission ? can(g.permission) : false;
   return (
     <>
-      <div><strong>{NATURALEZA[g.kind]}.</strong> {g.action}</div>
+      <div><strong>{t(NATURALEZA[g.kind])}.</strong> {st(g.action)}</div>
       <div className="field-help">
-        {g.roles.length ? <>Pueden: {g.roles.map((r) => ROLE_LABELS[r] ?? r).join(', ')}. {tuyo ? 'Tu cuenta puede hacerlo.' : 'Tu cuenta no tiene este permiso.'} </> : null}
-        {g.kind === 'EXTERNAL' ? 'Depende de un tercero o de una decisión del propietario; Terra Link no puede resolverlo por sí solo.' : null}
-        {g.limit ? <> {g.limit}</> : null}
+        {g.roles.length ? <>{t('Pueden:')} {g.roles.map((r) => t(ROLE_LABELS[r] ?? r)).join(', ')}. {tuyo ? t('Tu cuenta puede hacerlo.') : t('Tu cuenta no tiene este permiso.')} </> : null}
+        {g.kind === 'EXTERNAL' ? t('Depende de un tercero o de una decisión del propietario; Terra Link no puede resolverlo por sí solo.') : null}
+        {g.limit ? <> {st(g.limit)}</> : null}
       </div>
-      <Link href={ruta}>Ir a {PANTALLA[g.screen]}</Link>
+      <Link href={ruta}>{t('Ir a')} {t(PANTALLA[g.screen])}</Link>
     </>
   );
 }
@@ -78,6 +82,8 @@ const SECTION_LABEL: Record<string, string> = { subject: 'sujeto', quantities: '
 // Expediente de debida diligencia (UX_UI §18.3): datos, origen, riesgo, mitigación, verificación, preparación y paquete.
 export default function DdCasePage() {
   const ws = useWorkspace();
+  const { t, locale } = useI18n();
+  const st = (es: string) => serverText(locale, es);
   const { caseId } = useParams<{ caseId: string }>();
   const orgId = ws.activeOrg?.id ?? '';
   const [d, setD] = useState<DdCase | null>(null);
@@ -127,17 +133,17 @@ export default function DdCasePage() {
       <GeoEvaluationPanel orgId={orgId} caseId={caseId} />
       {s && <>
         <section className="card" aria-labelledby="dd-ready">
-          <h2 id="dd-ready">Preparación (instantánea {s.snapshot_number})</h2>
+          <h2 id="dd-ready">{t('Preparación (instantánea {n})', { n: s.snapshot_number })}</h2>
           <LossNotice signals={s.satellite_loss ?? []} />
-          {s.readiness.effective === 'STALE' && <Alert tone="review" title="Preparación desactualizada">{s.readiness.note} Cambió: {s.readiness.changed_sections.map((c) => SECTION_LABEL[c] ?? c).join(', ')}.</Alert>}
-          <p>{s.summary.met} de {s.summary.total} requisitos cumplidos · {s.summary.pending} pendientes · {s.summary.invalid} inválidos · {s.summary.not_evaluable} no evaluables. <span className="field-help">{s.summary.note}</span></p>
-          <div className="table-wrap"><table aria-label="Requisitos">
-            <thead><tr><th scope="col">Requisito</th><th scope="col">Estado</th><th scope="col">Detalle</th><th scope="col">Cómo se resuelve</th></tr></thead>
+          {s.readiness.effective === 'STALE' && <Alert tone="review" title={t('Preparación desactualizada')}>{t(s.readiness.note)} {t('Cambió:')} {s.readiness.changed_sections.map((c) => t(SECTION_LABEL[c] ?? c)).join(', ')}.</Alert>}
+          <p>{t('{met} de {total} requisitos cumplidos · {pending} pendientes · {invalid} inválidos · {ne} no evaluables.', { met: s.summary.met, total: s.summary.total, pending: s.summary.pending, invalid: s.summary.invalid, ne: s.summary.not_evaluable })} <span className="field-help">{t(s.summary.note)}</span></p>
+          <div className="table-wrap"><table aria-label={t('Requisitos')}>
+            <thead><tr><th scope="col">{t('Requisito')}</th><th scope="col">{t('Estado')}</th><th scope="col">{t('Detalle')}</th><th scope="col">{t('Cómo se resuelve')}</th></tr></thead>
             <tbody>{s.requirements.map((r) => (
               <tr key={r.code}>
-                <td>{r.label}<div className="field-help">{r.code}</div></td>
-                <td><StatusBadge tone={REQ_STATUS[r.status].tone}>{REQ_STATUS[r.status].label}</StatusBadge></td>
-                <td>{r.detail}{r.references.length ? ` · ${r.references.join(', ')}` : ''}<div className="field-help">Fuente: {r.source}</div></td>
+                <td>{st(r.label)}<div className="field-help">{r.code}</div></td>
+                <td><StatusBadge tone={REQ_STATUS[r.status].tone}>{t(REQ_STATUS[r.status].label)}</StatusBadge></td>
+                <td>{st(r.detail)}{r.references.length ? ` · ${r.references.join(', ')}` : ''}<div className="field-help">{t('Fuente:')} {r.source}</div></td>
                 <td>{r.status === 'MET' ? <span className="muted">—</span> : <Resolver g={s.resolution?.[r.code]} orgId={orgId} d={d} can={ws.can} />}</td>
               </tr>
             ))}</tbody>
