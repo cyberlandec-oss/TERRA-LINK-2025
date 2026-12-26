@@ -24,6 +24,10 @@
   - plan maestro recorrido a finales de enero de 2027 (inicio 2027-01-21);
   - condiciones de la demo como borrador;
   - plantillas aprobadas para la etapa local.
+- **Prueba completa de una demo (2026-12-26): APROBADA, 16/16** (repositorio del sitio, `main` `ff8bef6`). Pasos: solicitud en el sitio → confirmación desde el correo → registro y decisión A en el CRM → provisión en Terra Link → T0 con usuario y enlace → el lead crea su contraseña, entra a «DEMO · empresa» y vuelve a entrar con usuario y contraseña → `TRIAL_STARTED` en el CRM → el súper administrador ve la demo (origen CRM, primer ingreso) en *Plataforma → Demos* y la extiende → el CRM registra y cuenta la extensión.
+  - El súper administrador tiene todas las acciones que pide el CRM: otorgar, extender, suspender y nuevo enlace, además de reactivar.
+  - El código de Terra Link no cambió en esta prueba; las correcciones fueron en el CRM.
+  - Detalle: MKT-16 §15 y `docs/marketing/evidencia/demo-completa-2026-12-26/` del repositorio del sitio.
 - **Siguiente:**
   - seguir afinando el flujo de demo en local;
   - después, E4 (VPS de demos) y el servidor de correo.
