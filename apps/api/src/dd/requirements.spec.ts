@@ -190,6 +190,15 @@ describe('P0-022 generador del paquete', () => {
     expect(a.redactions).toEqual([]);
   });
 
+  it('formato anterior a los documentos de la organización: omite la clave ausente y el formato vigente no cambia', () => {
+    const now = buildPackage(input(SYNTHETIC), { geometry: true, personal_documents: true });
+    const before = buildPackage(input(SYNTHETIC), { geometry: true, personal_documents: true }, { omitAbsentOrganizationNote: true });
+    expect(now.body).toMatch(/"organization_documents_note": null/);
+    expect(before.body).not.toMatch(/organization_documents_note/);
+    expect(before.hash).not.toBe(now.hash);
+    expect(JSON.parse(before.body).attachments).toEqual(JSON.parse(now.body).attachments);
+  });
+
   it('separa artefactos y declara pendientes: archivos no incluidos y campos del perfil destino', () => {
     const r = buildPackage(input(SYNTHETIC), { geometry: true, personal_documents: true });
     expect(r.pkg.artifact).toEqual({ kind: 'DD_PACKAGE', source: 'snapshot', is_final_package: true, is_official_submission: false });

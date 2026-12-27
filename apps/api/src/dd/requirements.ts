@@ -377,7 +377,7 @@ export function buildPackage(p: {
   dd_case: { id: string; case_number: string; scope_note: string; organization: string };
   snapshot: { id: string; number: number; captured_at: string; captured_by: string; content_hash: string; readiness: Readiness; approved_by: string | null };
   content: DdContent; requirements: Requirement[]; manifest: unknown;
-}, profile: RedactionProfile) {
+}, profile: RedactionProfile, shape: { omitAbsentOrganizationNote?: boolean } = {}) {
   const redactions: string[] = [];
   const plots = p.content.plots.map((pl) => {
     if (profile.geometry || pl.geometry == null) return pl;
@@ -405,6 +405,8 @@ export function buildPackage(p: {
     organization_documents_note: p.content.organization_documents ? 'Documentos de la organización exportadora: informativos, con su estado de revisión. No son requisitos del expediente, no cuentan para READY y un documento aportado no prueba cumplimiento.' : undefined,
     redaction_profile: profile, redactions,
   };
+  // `canonical` escribe una clave sin valor como null. Los paquetes exportados antes de c21cacd (2026-12-14) no tenían esta clave: para descargarlos hay que omitirla.
+  if (shape.omitAbsentOrganizationNote && pkg.organization_documents_note === undefined) delete pkg.organization_documents_note;
   const body = JSON.stringify(JSON.parse(canonical(pkg)), null, 2);
   return { pkg, body, hash: sha256(body), redactions };
 }

@@ -345,16 +345,20 @@ export class DdService {
     return { geometry: ctx.permissions.includes('plot:read_geometry'), personal_documents: ctx.permissions.includes('producer:read_identity') };
   }
 
-  private async packageFor(ctx: TenantContext, snapshotId: string, kind: 'INTERNAL_REVIEW' | 'DD_PACKAGE', db: Db = this.db) {
+  private async packageFor(ctx: TenantContext, snapshotId: string, kind: 'INTERNAL_REVIEW' | 'DD_PACKAGE', db: Db = this.db, registeredHash?: string) {
     const s = (await sql<{ id: string; case_id: string; snapshot_number: number; content: DdContent; content_hash: string; manifest: unknown; requirements: Requirement[]; readiness: 'BLOCKED' | 'IN_PROGRESS' | 'READY'; captured_at: string; cf: string | null; cl: string | null; case_number: string; scope_note: string; org: string }>`
       SELECT s.id, s.case_id, s.snapshot_number, s.content, s.content_hash, s.manifest, s.requirements, s.readiness, s.captured_at::text, u.first_name AS cf, u.last_name AS cl, c.case_number, c.scope_note, o.name AS org
       FROM dd_snapshots s JOIN dd_cases c ON c.id = s.case_id JOIN organizations o ON o.id = s.organization_id LEFT JOIN users u ON u.id = s.captured_by
       WHERE s.organization_id = ${ctx.organizationId} AND s.id = ${snapshotId}`.execute(db)).rows[0];
     if (!s) throw notFound();
     const approval = (await sql<{ f: string | null; l: string | null }>`SELECT u.first_name AS f, u.last_name AS l FROM dd_reviews r LEFT JOIN users u ON u.id = r.reviewer_id WHERE r.snapshot_id = ${snapshotId} AND r.action = 'APPROVE'`.execute(db)).rows[0];
-    return { s, approved: !!approval, built: buildPackage({ kind, dd_case: { id: s.case_id, case_number: s.case_number, scope_note: s.scope_note, organization: s.org },
+    const input = { kind, dd_case: { id: s.case_id, case_number: s.case_number, scope_note: s.scope_note, organization: s.org },
       snapshot: { id: s.id, number: s.snapshot_number, captured_at: s.captured_at, captured_by: name(s.cf, s.cl), content_hash: s.content_hash, readiness: s.readiness, approved_by: approval ? name(approval.f, approval.l) : null },
-      content: s.content, requirements: s.requirements, manifest: s.manifest }, this.profile(ctx)) };
+      content: s.content, requirements: s.requirements, manifest: s.manifest };
+    let built = buildPackage(input, this.profile(ctx));
+    // Exportación registrada con el formato anterior: solo vale si reproduce EXACTAMENTE su hash.
+    if (registeredHash && built.hash !== registeredHash) built = buildPackage(input, this.profile(ctx), { omitAbsentOrganizationNote: true });
+    return { s, approved: !!approval, built };
   }
 
   async export(user: AuthUser, orgId: string, snapshotId: string, dto: ExportDto, requestId?: string) {
@@ -399,7 +403,7 @@ export class DdService {
     const prof = e.redaction_profile as { geometry: boolean; personal_documents: boolean };
     const now = this.profile(ctx);
     if ((prof.geometry && !now.geometry) || (prof.personal_documents && !now.personal_documents)) throw forbidden('CONTENT_RESTRICTED', 'Este paquete incluye contenido que tu rol no permite ver.');
-    const { s, built } = await this.packageFor({ ...ctx, permissions: [...ctx.permissions.filter((p) => p !== 'plot:read_geometry' && p !== 'producer:read_identity'), ...(prof.geometry ? ['plot:read_geometry' as Permission] : []), ...(prof.personal_documents ? ['producer:read_identity' as Permission] : [])] }, e.snapshot_id, e.kind);
+    const { s, built } = await this.packageFor({ ...ctx, permissions: [...ctx.permissions.filter((p) => p !== 'plot:read_geometry' && p !== 'producer:read_identity'), ...(prof.geometry ? ['plot:read_geometry' as Permission] : []), ...(prof.personal_documents ? ['producer:read_identity' as Permission] : [])] }, e.snapshot_id, e.kind, this.db, e.package_hash);
     if (built.hash !== e.package_hash) throw new AppError(500, 'PACKAGE_INTEGRITY', 'El paquete regenerado no coincide con el hash registrado.');
     await this.audit.record(this.db, { organizationId: orgId, actorUserId: user.id, action: 'dd.download_package', entityType: 'dd_case', entityId: s.case_id, requestId, result: 'SUCCESS', after: { reason: `${e.kind}; ${e.package_hash.slice(0, 12)}` } });
     return { filename: `${s.case_number}-instantanea-${s.snapshot_number}-${e.kind === 'DD_PACKAGE' ? 'paquete' : 'borrador-interno'}.json`, body: built.body };
