@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto';
 import { sql } from 'kysely';
 import { PASSWORD, describeDb, setupHarness } from './helpers';
 import { ROLE_PERMISSIONS } from '../src/authz/catalog';
+import * as perdidasSat from '../src/satellite/loss-signals';
 
 // D-07.6 — CONCLUSIÓN HUMANA del responsable EUDR (`EUDR_MANAGER`, permiso `risk:conclude`). PostgreSQL real, datos SINTÉTICOS aislados.
 // Todo perfil «completo y revisado» y toda conclusión de esta suite son sintéticos: no se aprueba ni se concluye nada real. Se demuestra: el caso válido (favorable con su condición y no favorable),
@@ -238,6 +239,18 @@ describeDb('D-07.6: conclusión humana del responsable EUDR', () => {
         VALUES (${cid}, ${orgA}, ${evF}, ${e.subject_id}, ${e.evaluation_number}, ${e.snapshot_hash}, ${e.rule_set_version}, '9.9.9', '9.9.9', ${rev}, 'NEGLIGIBLE', 'Intento directo sin resolver las carencias', ${e1id}, ${randomUUID()})`.execute(trx);
       await sql`INSERT INTO risk_conclusion_supports (id, organization_id, conclusion_id, kind, citation) VALUES (${randomUUID()}, ${orgA}, ${cid}, 'CITATION', 'cita sintética')`.execute(trx);
     })).rejects.toThrow(/resolver cada carencia/);
+  });
+
+  it('PÉRDIDA DETECTADA: la favorable exige un acuse escrito; sin él 422 y nada se escribe', async () => {
+    const senal = { plot_code: 'P-SINT', plot_version_id: randomUUID(), level: 'ON_BASELINE_FOREST' as const, primary_loss_present: true, raster: null, comparison: null };
+    const spy = jest.spyOn(perdidasSat, 'lossSignals').mockResolvedValue([senal]);
+    try {
+      const antes = (await sql<{ n: string }>`SELECT count(*)::text AS n FROM risk_conclusions`.execute(h.db)).rows[0].n;
+      const r = await concluir(evF, { result: 'NEGLIGIBLE', reason: 'Conclusión favorable sintética sin reconocer la pérdida' }).expect(422);
+      expect(r.body.error.code).toBe('CONCLUSION_LOSS_NOT_ACKNOWLEDGED');
+      expect(r.body.error.details[0].reason).toBe('P-SINT:ON_BASELINE_FOREST');
+      expect((await sql<{ n: string }>`SELECT count(*)::text AS n FROM risk_conclusions`.execute(h.db)).rows[0].n).toBe(antes);
+    } finally { spy.mockRestore(); }
   });
 
   it('CASO VÁLIDO (favorable): se registra y el requisito REGULATORY_CONCLUSION pasa a MET; nada más cambia y READY/despacho siguen bloqueados', async () => {

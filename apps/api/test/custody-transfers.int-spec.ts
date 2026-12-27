@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto';
 import { sql } from 'kysely';
 import { PASSWORD, describeDb, setupHarness } from './helpers';
 import { TRANSFER_DISPATCH_GATE } from '../src/custody/custody-transfers';
+import { LotsService } from '../src/lots/lots';
 
 // Integración A-03 (RF-50) — traspaso de custodia física entre organizaciones, con PostgreSQL real. Datos SINTÉTICOS.
 // La compuerta de salida real BLOQUEA (D4 no adoptada, D-34 sin resolver): las pruebas que necesitan una salida la sustituyen SOLO
@@ -200,6 +201,32 @@ describeDb('A-03 traspaso de custodia entre organizaciones', () => {
     await act(orgA, AAUD, t.id, 'dispatch').expect(403);
     await act(orgB, B, t.id, 'dispatch').expect(403);
     await http().get(`${base(orgB)}/custody-transfers/${t.id}/preflight`).set(as(B)).expect(404);
+  });
+
+  it('D4 (a): con calidad LIBERADA por decisión humana la compuerta REAL deja salir (sin sustituirla); pendiente o rechazada la sigue bloqueando; el origen incompleto no la bloquea', async () => {
+    const lots = h.app.get(LotsService);
+    const l = await lot('60');
+    const t = (await offer(l, '30').expect(201)).body.transfer;
+    await accept(t.id).expect(200);
+    // Calidad rechazada o pendiente: bloquea, con su causa.
+    for (const [estado, texto] of [['REJECTED', /calidad no está liberada/], ['PENDING_EVALUATION', /calidad no está liberada/]] as const) {
+      jest.spyOn(lots, 'quality').mockResolvedValue(new Set([estado]));
+      const pf = (await http().get(`${base(orgA)}/custody-transfers/${t.id}/preflight`).set(as(A)).expect(200)).body;
+      expect(pf.allowed).toBe(false);
+      expect(pf.checks.find((c: { code: string }) => c.code === 'GATE').message).toMatch(texto);
+      expect((await dispatch(t.id).expect(409)).body.error.code).toBe('TRANSFER_DISPATCH_BLOCKED');
+      jest.restoreAllMocks();
+    }
+    expect(await movements(orgA, 'CUSTODY_OUT', t.id)).toBe(0);
+    // Liberada por decisión humana: la compuerta REAL (sin allowGate) permite y la salida mueve el ledger.
+    jest.spyOn(lots, 'quality').mockResolvedValue(new Set(['RELEASED']));
+    const pf = (await http().get(`${base(orgA)}/custody-transfers/${t.id}/preflight`).set(as(A)).expect(200)).body;
+    expect(pf).toMatchObject({ allowed: true, gate_code: 'TRANSFER_DISPATCH_D4A_OK' });
+    await dispatch(t.id).expect(200);
+    jest.restoreAllMocks();
+    expect(await movements(orgA, 'CUSTODY_OUT', t.id)).toBe(1);
+    expect((await view(orgA, A, t.id)).status).toBe('IN_TRANSIT');
+    expect((await reconcile(orgA, A)).consistent).toBe(true);
   });
 
   it('salida y recepción total: tres libros cuadran (emisor + tránsito + receptor), reintentos sin duplicar y linaje entre organizaciones', async () => {
@@ -440,4 +467,49 @@ describeDb('A-03 traspaso de custodia entre organizaciones', () => {
     expect((await sql<{ n: number }>`SELECT count(*)::int AS n FROM dd_cases WHERE subject_id = ${rl} AND organization_id <> ${orgB}`.execute(h.db)).rows[0].n).toBe(0);
     expect((await sql<{ n: number }>`SELECT count(*)::int AS n FROM dd_snapshots s JOIN dd_cases c ON c.id = s.case_id WHERE c.subject_id = ${rl}`.execute(h.db)).rows[0].n).toBe(0);
   });
+  it('D3 (c): el origen se reconoce solo con consentimiento de la emisora y reconocimiento de la receptora por huella; revocar lo devuelve a INCOMPLETO; la base impide el atajo', async () => {
+    const { id } = await inTransit('90', '50');
+    await act(orgB, BREC, id, 'receive', { quantity: '50' }).expect(200);
+    const lotB = await receiverLot(id);
+    const estado = async () => (await sql<{ origin_status: string }>`SELECT origin_status FROM lots WHERE id = ${lotB}`.execute(h.db)).rows[0].origin_status;
+    expect(await estado()).toBe('INCOMPLETE'); // D3 (b): nace incompleto
+    const hash = (await view(orgA, A, id)).origin_projection_hash as string;
+    expect(hash).toMatch(/^[0-9a-f]{64}$/);
+    expect((await view(orgB, B, id)).origin_projection_hash).toBe(hash);
+    const consent = (who: string, org: string, body: Record<string, unknown>) => http().post(`${base(org)}/custody-transfers/${id}/origin-consent`).set(as(who)).send({ operation_id: randomUUID(), decision: 'GRANT', projection_hash: hash, reason: 'Consentimiento de prueba', ...body });
+    const recog = (who: string, body: Record<string, unknown>) => http().post(`${base(orgB)}/custody-transfers/${id}/origin-recognition`).set(as(who)).send({ operation_id: randomUUID(), decision: 'RECOGNIZE', projection_hash: hash, reason: 'Reconocimiento de prueba', ...body });
+    // Sin consentimiento no hay reconocimiento; ni siquiera con la huella correcta.
+    expect((await recog(B, {}).expect(409)).body.error.code).toBe('ORIGIN_NOT_CONSENTED');
+    // Solo la emisora consiente; la receptora no; el auditor no; una huella ajena no.
+    await consent(B, orgB, {}).expect(403);
+    await consent(AAUD, orgA, {}).expect(403);
+    expect((await consent(A, orgA, { projection_hash: 'a'.repeat(64) }).expect(409)).body.error.code).toBe('ORIGIN_HASH_MISMATCH');
+    await http().post(`${base(orgC)}/custody-transfers/${id}/origin-consent`).set(as(C)).send({ operation_id: randomUUID(), decision: 'GRANT', projection_hash: hash, reason: 'ajena' }).expect(404);
+    // Consentir no cambia nada en la receptora; idempotente y sin duplicar.
+    const op = randomUUID();
+    await consent(A, orgA, { operation_id: op }).expect(200);
+    expect((await consent(A, orgA, { operation_id: op }).expect(200)).body.replayed).toBe(true);
+    expect((await consent(A, orgA, {}).expect(409)).body.error.code).toBe('ALREADY_GRANTED');
+    expect(await estado()).toBe('INCOMPLETE');
+    expect((await view(orgB, B, id)).origin_recognition).toMatchObject({ consent: { state: 'GRANTED' }, recognition: { state: 'NONE' } });
+    // La receptora reconoce con la huella consentida: el lote pasa a COMPLETO (y solo eso: no hereda expediente ni conclusión).
+    await recog(BREC, {}).expect(403);
+    expect((await recog(B, { projection_hash: 'b'.repeat(64) }).expect(409)).body.error.code).toBe('ORIGIN_HASH_MISMATCH');
+    await recog(B, {}).expect(200);
+    expect(await estado()).toBe('COMPLETE');
+    expect((await recog(B, {}).expect(409)).body.error.code).toBe('ALREADY_RECOGNIZED');
+    expect((await view(orgB, B, id)).origin_recognition).toMatchObject({ consent: { state: 'GRANTED' }, recognition: { state: 'RECOGNIZED' } });
+    // Revocar el consentimiento corta el reconocimiento: el lote vuelve a INCOMPLETO y todo queda en la historia (append-only).
+    await consent(A, orgA, { decision: 'REVOKE', reason: 'Se retira el consentimiento' }).expect(200);
+    expect(await estado()).toBe('INCOMPLETE');
+    expect((await view(orgB, B, id)).origin_recognition).toMatchObject({ consent: { state: 'REVOKED' }, recognition: { state: 'WITHDRAWN' } });
+    expect((await recog(B, {}).expect(409)).body.error.code).toBe('ORIGIN_NOT_CONSENTED');
+    expect((await sql<{ n: number }>`SELECT (SELECT count(*) FROM custody_origin_consents WHERE transfer_id = ${id})::int + (SELECT count(*) FROM custody_origin_recognitions WHERE transfer_id = ${id})::int AS n`.execute(h.db)).rows[0].n).toBe(4);
+    // Atajo: la base no deja marcar COMPLETO un lote de custodia sin consentimiento y reconocimiento vigentes, ni reescribir la historia.
+    await expect(sql`UPDATE lots SET origin_status = 'COMPLETE' WHERE id = ${lotB}`.execute(h.db)).rejects.toThrow(/consentimiento y reconocimiento vigentes/);
+    await expect(sql`DELETE FROM custody_origin_consents WHERE transfer_id = ${id}`.execute(h.db)).rejects.toThrow(/append-only/);
+    expect((await reconcile(orgA, A)).consistent).toBe(true);
+    expect((await reconcile(orgB, B)).consistent).toBe(true);
+  });
+
 });

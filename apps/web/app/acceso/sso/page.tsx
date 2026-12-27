@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { Logo } from '../../../lib/brand';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ApiError, api, session } from '../../../lib/api';
@@ -56,7 +57,7 @@ export default function SsoRetorno() {
   return (
     <main className="tl-access">
       <div className="tl-access-card">
-        <p className="tl-access-brand" aria-label="Terra Link">TERRA LINK</p>
+        <Logo variant="lockup" tone="claro" className="tl-access-logo" alt="Terra Link" />
         <section className="card" aria-live="polite">
           {estado.kind === 'working' && (<><h1>{t('Verificando tu acceso…')}</h1><p className="muted">{t('Estamos comprobando la respuesta del proveedor de identidad.')}</p></>)}
           {estado.kind === 'linked' && (

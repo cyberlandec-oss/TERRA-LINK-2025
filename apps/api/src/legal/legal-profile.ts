@@ -129,6 +129,8 @@ export interface CoberturaSujeto {
   stale_evidence: string[];
   /** Reglas cuya evidencia pertenece a **otro sujeto** (filas anteriores a la comprobación de escritura). */
   foreign_evidence: string[];
+  /** La evaluación vigente no tiene NINGÚN ítem: no acredita nada. Solo presente cuando es así (no cambia el hash de lo demás). */
+  without_items?: true;
 }
 
 /**
@@ -154,6 +156,7 @@ export async function coberturaDeSujetos(db: Kysely<Database>, orgId: string, pl
       .select(['i.rule_code', 'i.result', 'i.evidence_version_id', 'd.current_version_id', 'd.owner_type', 'd.owner_id'])
       .where('i.organization_id', '=', orgId).where('i.assessment_id', '=', a.id).execute();
     const c: CoberturaSujeto = { plot_id: plotId, assessed_version: a.version, unresolved: [], not_satisfied: [], stale_evidence: [], foreign_evidence: [] };
+    if (!items.length) c.without_items = true;
     for (const it of items) {
       if (it.result === 'PENDING' || it.result === 'NOT_EVALUABLE') c.unresolved.push(it.rule_code);
       if (it.result === 'NOT_SATISFIED') c.not_satisfied.push(it.rule_code);
@@ -287,6 +290,9 @@ export class LegalProfileService {
       .orderBy('decided_at', 'desc').executeTakeFirst();
     const pendientes = items.filter((i) => i.result === 'PENDING').map((i) => i.rule_code);
     const noEvaluables = items.filter((i) => i.result === 'NOT_EVALUABLE').map((i) => i.rule_code);
+    const incumplidas = items.filter((i) => i.result === 'NOT_SATISFIED').map((i) => i.rule_code);
+    const catalogoSuficiente = perfil.scope === 'COMPLETE' && rev?.decision === 'REVIEWED';
+    const satisface = catalogoSuficiente && items.length > 0 && !pendientes.length && !noEvaluables.length && !incumplidas.length;
     return {
       id: a.id, subject_type: a.subject_type, subject_id: a.subject_id, status: a.status,
       profile: {
@@ -297,10 +303,11 @@ export class LegalProfileService {
       items: items.map((i) => ({ ...i, row_version: String(i.row_version) })),
       summary: {
         pending: pendientes, not_evaluable: noEvaluables,
-        satisfies_legal_profile: false,
-        why: 'Un perfil PARCIAL o sin revisión jurídica no satisface LEGAL_PROFILE. '
-          + 'Las obligaciones pendientes y las no evaluables siguen impidiendo acreditar READY: '
-          + 'desconocido no es incumplimiento, pero tampoco requisito satisfecho.',
+        satisfies_legal_profile: satisface,
+        why: !catalogoSuficiente ? 'Un perfil PARCIAL o sin revisión jurídica no satisface LEGAL_PROFILE. Las obligaciones pendientes y las no evaluables siguen impidiendo acreditar READY: desconocido no es incumplimiento, pero tampoco requisito satisfecho.'
+          : !items.length ? 'Esta evaluación no tiene ninguna obligación que revisar: una evaluación vacía no acredita cumplimiento.'
+            : satisface ? 'Todas las obligaciones de esta evaluación están resueltas. El expediente comprueba además que la evidencia siga vigente y pertenezca al sujeto.'
+              : 'Las obligaciones pendientes, no evaluables o no satisfechas impiden acreditar READY: desconocido no es incumplimiento, pero tampoco requisito satisfecho.',
       },
     };
   }

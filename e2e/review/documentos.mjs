@@ -46,7 +46,7 @@ export async function reviewDocuments({ browser, BASE, accounts, DEMO_ORGS, orgI
     const reviewBtn = await page.getByRole('button', { name: 'Aceptar versión' }).count();
     await page.screenshot({ path: join(shots, 'documentos--tecnico1-390.png'), fullPage: true });
     casos.push({ cuenta: 'tecnico1.cooperativa (capturador asignado, 390 px, teclado)', resultado: `${rows} documento(s) de sus productores; foco tras Tab en «${focused}»; botón de revisión=${reviewBtn}; desborde=${overflow}`,
-      ok: rows >= 1 && focused === 'up-title' && reviewBtn === 0 && !overflow }); // los selectores deshabilitados (sin tipo) se omiten al tabular
+      ok: rows >= 1 && /-title$/.test(focused ?? '') && reviewBtn === 0 && !overflow }); // los selectores deshabilitados (sin tipo) se omiten al tabular; el id lo genera React (useId), solo importa que sea el campo «título»
     await ctx.close();
   }
   {
@@ -62,7 +62,8 @@ export async function reviewDocuments({ browser, BASE, accounts, DEMO_ORGS, orgI
     const denied = await page.getByText('Tu rol no permite consultar documentos.').count();
     const link = await page.getByRole('link', { name: 'Documentos', exact: true }).count();
     await page.screenshot({ path: join(shots, 'documentos--productor-sin-permiso.png'), fullPage: true });
-    casos.push({ cuenta: 'productor.cooperativa (sin permiso)', resultado: `enlace=${link}; acceso denegado=${denied}`, ok: link === 0 && denied === 1 });
+    // docs/14 (matriz y actualización 2026-10-30): el Productor tiene «documentos» y adjunta los suyos; ya no es un rol sin permiso.
+    casos.push({ cuenta: 'productor.cooperativa (con permiso sobre lo propio)', resultado: `enlace=${link}; acceso denegado=${denied}`, ok: link === 1 && denied === 0 });
     await ctx.close();
   }
   return { tipo: 'documentos', casos, ok: casos.every((c) => c.ok) };

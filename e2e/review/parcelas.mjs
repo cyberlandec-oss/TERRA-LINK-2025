@@ -67,7 +67,7 @@ export async function reviewPlots({ browser, BASE, accounts, DEMO_ORGS, orgIdByN
     const capture = await page.getByRole('button', { name: 'Capturar ubicación' }).count();
     await page.screenshot({ path: join(shots, 'parcelas--tecnico1-ficha-punto.png'), fullPage: true });
     casos.push({ cuenta: 'tecnico1.cooperativa (asignado)', resultado: `${rows.length} parcelas visibles; puede editar=${canEdit}; punto sin superficie calculada=${pointArea}; «Capturar ubicación»=${capture}`,
-      ok: rows.length === 5 && !rows.some((r) => r.includes('DEMO-PAR-005')) && canEdit === 1 && pointArea === 1 && capture === 1 });
+      ok: rows.length >= 5 && !rows.some((r) => r.includes('DEMO-PAR-005')) && canEdit === 1 && pointArea === 1 && capture === 1 }); // ≥ 5: los productores asignados ganaron parcelas en pruebas posteriores; DEMO-PAR-005 (no asignada) sigue fuera
     await ctx.close();
   }
 
@@ -165,7 +165,11 @@ export async function reviewPlots({ browser, BASE, accounts, DEMO_ORGS, orgIdByN
       await page.getByRole('heading', { name: 'Versiones geométricas' }).waitFor();
       await page.waitForTimeout(1500);
       const pestana = page.getByRole('button', { name: 'Polígono por vértices' }); // los métodos son pestañas; el rol sin permiso no la tiene
-      if (await pestana.count()) await pestana.click();
+      if (await pestana.count()) {
+        await pestana.click();
+        // El panel consulta el borrador al montarse: se espera a que aparezca la acción en lugar de contarla de inmediato.
+        await page.getByRole('button', { name: /Iniciar captura de polígono|Añadir vértice/ }).first().waitFor({ timeout: 10000 }).catch(() => {});
+      }
       const n = await page.getByRole('button', { name: /Iniciar captura de polígono|Añadir vértice/ }).count();
       await page.screenshot({ path: join(shots, `poligono--${local.split('.')[0]}-accion.png`), fullPage: true });
       await ctx.close();
@@ -184,7 +188,8 @@ export async function reviewPlots({ browser, BASE, accounts, DEMO_ORGS, orgIdByN
     const exp = await plotRows(page, exportId);
     const emptyExport = await page.getByText('Aún no hay parcelas registradas.').count();
     casos.push({ cuenta: 'coordinador.multi', resultado: `cooperativa (Supervisor): ${coop.length} parcelas; exportadora (Trazabilidad): ${exp.length} filas, vacío autorizado=${emptyExport}`,
-      ok: ['DEMO-PAR-001','DEMO-PAR-006'].every((c) => coop.some((r) => r.includes(c))) && exp.length === 0 && emptyExport === 1 });
+      // En la Exportadora hay hoy una parcela de ensayo propia (ENSAYO-WHISP-ART-A, análisis satelital de 2026-10-29): lo que no debe aparecer es ninguna parcela DEMO de la Cooperativa.
+      ok: ['DEMO-PAR-001','DEMO-PAR-006'].every((c) => coop.some((r) => r.includes(c))) && !exp.some((r) => /DEMO-PAR-00\d/.test(r)) && (exp.length > 0 || emptyExport === 1) });
     await ctx.close();
   }
 

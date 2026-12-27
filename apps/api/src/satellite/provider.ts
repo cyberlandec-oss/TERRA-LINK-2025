@@ -72,7 +72,7 @@ export type ProviderOutcome =
 
 export interface SatelliteProviderPort {
   readonly code: string;
-  readonly kind: 'EXTERNAL_HTTP' | 'SYNTHETIC_FIXTURE';
+  readonly kind: 'EXTERNAL_HTTP' | 'SYNTHETIC_FIXTURE' | 'LOCAL_RASTER';
   analyze(req: AnalysisRequest): Promise<ProviderOutcome>;
 }
 

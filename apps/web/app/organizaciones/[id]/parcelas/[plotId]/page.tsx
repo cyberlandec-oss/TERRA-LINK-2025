@@ -14,6 +14,7 @@ import { GisEvaluation } from '../../../../../lib/gis-evaluation';
 import { GeoProfileEvaluation } from '../../../../../lib/geo-profile';
 import { SatelliteAnalysis } from '../../../../../lib/satellite';
 import { AutorizarAnalisisPanel } from '../../../../../lib/satellite-autorizacion';
+import { AnalisisRasterPanel } from '../../../../../lib/raster-analysis';
 import { PaisDeProduccionPanel } from '../../../../../lib/pais-produccion';
 import { EntityDocuments } from '../../../../../lib/entity-documents';
 import { FieldEvidence } from '../../../../../lib/field-evidence';
@@ -144,6 +145,7 @@ export default function PlotDetailPage() {
           <GeoProfileEvaluation orgId={orgId} plotId={plot.id} canEvaluate={!!plot.can_evaluate_gis} hasVersion={!!plot.current_version} />
 
           <SatelliteAnalysis orgId={orgId} plotId={plot.id} />
+          <AnalisisRasterPanel orgId={orgId} plotId={plot.id} hasVersion={!!plot.current_version} />
           <AutorizarAnalisisPanel orgId={orgId} plotId={plot.id} />
 
           <FieldEvidence orgId={orgId} plotId={plot.id} canUpload={!!plot.can_update && ws.can('document:upload')} />

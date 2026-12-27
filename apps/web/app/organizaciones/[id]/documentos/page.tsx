@@ -6,6 +6,7 @@ import { ApiError, api } from '../../../../lib/api';
 import { useWorkspace } from '../../../../lib/workspace';
 import { Breadcrumb, EmptyState, ErrorPanel, Loading, PageHeader, StatusBadge } from '../../../../lib/ui';
 import { UploadDocument } from '../../../../lib/document-upload';
+import { ExportChecklist } from '../../../../lib/export-checklist';
 import { AVAILABILITY, OWNER_LABEL, VALIDITY, type Doc, type DocType } from '../../../../lib/documents';
 
 // UX_UI §17: centro de documentos y carga. Etapas observables: transferencia → análisis antimalware → registro.
@@ -13,7 +14,10 @@ export default function DocumentsPage() {
   const ws = useWorkspace();
   const orgId = ws.activeOrg?.id ?? '';
   const canRead = ws.can('document:read');
-  const canUpload = ws.can('document:upload');
+  const canUpload = ws.can('document:upload') || ws.can('document:upload_delivery_support');
+  // Quien solo aporta soportes de entrega (operador de recepción) ve únicamente ese tipo; el servidor lo exige igualmente.
+  const soloSoportes = !ws.can('document:upload');
+  const verLista = ws.can('dd:read') || ws.can('shipment:manage');
   const [docs, setDocs] = useState<Doc[] | null>(null);
   const [types, setTypes] = useState<{ types: DocType[]; limits: { max_bytes: number; formats: string[] } } | null>(null);
   const [filter, setFilter] = useState('');
@@ -37,6 +41,7 @@ export default function DocumentsPage() {
     <>
       <Breadcrumb items={[{ label: ws.activeOrg.name, href: `/organizaciones/${orgId}` }, { label: 'Documentos' }]} />
       <PageHeader title="Documentos" meta="Archivos privados con versiones. Subir un documento no lo convierte en evidencia aprobada." />
+      {verLista && <ExportChecklist orgId={orgId} />}
       <div className="card">
         <label htmlFor="doc-filter">Tipo</label>
         <select id="doc-filter" value={filter} onChange={(e) => setFilter(e.target.value)}>
@@ -68,7 +73,7 @@ export default function DocumentsPage() {
           </table>
         </div>
       )}
-      {canUpload && types && <UploadDocument orgId={orgId} types={types.types} limits={types.limits} onDone={load} />}
+      {canUpload && types && <UploadDocument orgId={orgId} types={soloSoportes ? types.types.filter((x) => x.code === 'DELIVERY_SUPPORT') : types.types} limits={types.limits} onDone={load} />}
     </>
   );
 }

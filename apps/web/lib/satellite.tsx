@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ApiError, api, apiDownload } from './api';
 import { useI18n } from './i18n';
 import { Alert, EmptyState, ErrorPanel, StatusBadge, type Tone } from './ui';
+import { SuficienciaEvidencia } from './satellite-suficiencia';
 
 // P0-028 Análisis satelital (UX_UI §13.4): «solicitado, en cola, en proceso, fallido o disponible según contrato de
 // job. Resultado muestra fecha de análisis y del dataset, fuente y límites. Una alerta de cobertura requiere
@@ -15,6 +16,7 @@ import { Alert, EmptyState, ErrorPanel, StatusBadge, type Tone } from './ui';
 // Esta tarjeta NO interpreta: muestra el estado, la procedencia y los límites que devuelve el servidor.
 
 export interface Result {
+  id?: string;
   is_synthetic: boolean;
   synthetic_warning: string | null;
   provenance: { provider_code: string; dataset: string | null; dataset_version: string | null; analysis_date: string | null; resolution_m: string | null; method: string | null };
@@ -54,7 +56,7 @@ interface PlotSatellite {
   ensayo_mode?: boolean;
   fixture_scenarios?: string[];
   supported_operations?: string[];
-  provider_selection: { status: 'SELECTED' | 'SELECTED_FOR_DEVELOPMENT' | 'NOT_SELECTED'; provider_code?: string; decision?: string; note?: string };
+  provider_selection: { status: 'SELECTED' | 'SELECTED_FOR_DEVELOPMENT' | 'NOT_SELECTED'; provider_code?: string; decision?: string; note?: string; trial_scope?: boolean };
   analysis_status: 'RESULT_AVAILABLE' | 'IN_PROGRESS' | 'NOT_EVALUATED';
   jobs: Job[];
   limits: string[];
@@ -278,6 +280,7 @@ export function SatelliteAnalysis({ orgId, plotId }: { orgId: string; plotId: st
         </div>
       )}
       {j.result && <ResultadoDelAnalisis j={j as Job & { result: Result }} busy={busy} onDownload={(id) => void descargar(id)} onDownloadCsv={(id) => void descargarCsv(id)} />}
+      {j.result?.id && !j.result.is_synthetic && !j.is_ensayo && <SuficienciaEvidencia orgId={orgId} plotId={plotId} resultId={j.result.id} declared={j.result.coverage.status} />}
       {j.status === 'FAILED' && (
         <div className="error" role="alert">
           <p className="alert-title">{t('El análisis no produjo resultado.')}</p>
@@ -321,7 +324,12 @@ export function SatelliteAnalysis({ orgId, plotId }: { orgId: string; plotId: st
               <p>{t('Los resultados de este modo son inventados por una fixture para probar el recorrido. No observan la parcela, no acreditan deforestación ni su ausencia, y no cambian conclusiones, READY ni el despacho. Las llamadas reales al proveedor siguen deshabilitadas.')}</p>
             </Alert>
           )}
-          {data.provider_selection.status !== 'SELECTED' && !data.ensayo_mode && (
+          {data.provider_selection.status === 'SELECTED_FOR_DEVELOPMENT' && data.provider_selection.trial_scope && data.can_request && !data.ensayo_mode && (
+            <Alert tone="info" title={`${t('Ensayo local autorizado con')} ${data.provider_selection.provider_code ?? ''}`}>
+              <p>{t(data.provider_selection.note ?? '')}</p>
+            </Alert>
+          )}
+          {data.provider_selection.status !== 'SELECTED' && !data.ensayo_mode && !(data.provider_selection.trial_scope && data.can_request) && (
             <Alert
               tone="info"
               title={data.provider_selection.status === 'SELECTED_FOR_DEVELOPMENT'

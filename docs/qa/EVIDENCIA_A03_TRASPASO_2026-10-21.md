@@ -2,6 +2,8 @@
 
 **Qué es este documento.** Evidencia del **desarrollo técnico demostrado** del núcleo operativo de A-03 (RF-50) sobre el SHA **`d99f40a`**. **No** acredita que el traspaso esté habilitado para operaciones
 reales: la **salida real permanece bloqueada** (D4 no adoptada, D-34) y **D2 sigue pendiente de revisión competente**. Fuera del conteo 42/60 y 30/44. Contrato y decisiones:
+
+> **Actualización 2026-12-18:** el propietario adoptó **D4 (a)** (salida con calidad liberada por decisión humana; `custody/transfer-gate.ts`, sin bypass ni herencia de D-34) y **D3 (c)** (consentimiento de la emisora + reconocimiento de la receptora por huella; migración 0090). La salida real ya NO está bloqueada de forma incondicional: solo bloquea si el lote no es de la emisora, la cantidad no es positiva o la calidad no está liberada. D2 sigue pendiente de revisión competente. Detalle y validación (`a460ffb`, `33d058a`): `docs/23_ESTADO_DESARROLLO.md`. El texto de abajo conserva el estado histórico.
 `docs/decisiones/A03-TRASPASO-ENTRE-ORGANIZACIONES.md` (§0, §12, §13).
 
 | | |

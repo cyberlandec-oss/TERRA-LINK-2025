@@ -190,6 +190,15 @@ describe('P0-022 generador del paquete', () => {
     expect(a.redactions).toEqual([]);
   });
 
+  it('formato anterior a los documentos de la organización: omite la clave ausente y el formato vigente no cambia', () => {
+    const now = buildPackage(input(SYNTHETIC), { geometry: true, personal_documents: true });
+    const before = buildPackage(input(SYNTHETIC), { geometry: true, personal_documents: true }, { omitAbsentOrganizationNote: true });
+    expect(now.body).toMatch(/"organization_documents_note": null/);
+    expect(before.body).not.toMatch(/organization_documents_note/);
+    expect(before.hash).not.toBe(now.hash);
+    expect(JSON.parse(before.body).attachments).toEqual(JSON.parse(now.body).attachments);
+  });
+
   it('separa artefactos y declara pendientes: archivos no incluidos y campos del perfil destino', () => {
     const r = buildPackage(input(SYNTHETIC), { geometry: true, personal_documents: true });
     expect(r.pkg.artifact).toEqual({ kind: 'DD_PACKAGE', source: 'snapshot', is_final_package: true, is_official_submission: false });
@@ -357,4 +366,50 @@ describe('GEOLOCATION_PROFILE: configuración versionada adoptada, revisada, apl
       expect(sha256(conSat({ selected_provider: null, analyses: [an()] }))).not.toBe(sha256(base));
     });
   });
+});
+
+describe('SAT-07 F2: suficiencia de la evidencia satelital en DEFORESTATION_ANALYSIS', () => {
+  const an = (over: Record<string, unknown>) => ({ plot_code: 'P1', plot_version_id: 'v1', provider_code: 'WHISP', is_synthetic: false, coverage_status: 'UNKNOWN' as const, analysis_date: null, method: null, raw_sha256: null, result_id: 'r1', ...over });
+  const conSat = (analyses: unknown[]) => ({ ...SYNTHETIC, profiles: { ...SYNTHETIC.profiles, satellite_provider: null, satellite_analysis: { selected_provider: 'WHISP', analyses } } }) as unknown as DdContent;
+  const suf = (s: 'SUFFICIENT' | 'INSUFFICIENT') => ({ assessment_id: 'a1', sufficiency: s, declared_coverage: 'UNKNOWN', computed_coverage: 'NOT_COMPUTABLE', reason: 'motivo de prueba', assessed_at: '2026-12-16', rules_version: 'SAT-07-F1/1' });
+
+  it('cobertura UNKNOWN sin evaluación: pendiente y dice que falta la suficiencia evaluada por otra persona', () => {
+    const r = deforestationRequirement(conSat([an({})]));
+    expect(r.status).toBe('PENDING');
+    expect(r.detail).toMatch(/declare la suficiencia/);
+  });
+  it('INSUFFICIENT: pendiente y con el motivo; nunca MET', () => {
+    const r = deforestationRequirement(conSat([an({ sufficiency: suf('INSUFFICIENT') })]));
+    expect(r.status).toBe('PENDING');
+    expect(r.detail).toMatch(/INSUFICIENTE/);
+    expect(r.references).toContain('P1');
+  });
+  it('SUFFICIENT no genera un motivo propio de cobertura (el MET lo da el perfil verificado por el servidor, no este texto)', () => {
+    const r = deforestationRequirement(conSat([an({ sufficiency: suf('SUFFICIENT') })]));
+    expect(r.detail).not.toMatch(/cobertura UNKNOWN/);
+    expect(r.status).toBe('PENDING');   // sin satellite_provider verificado no hay MET: el requisito no se satisface por texto
+  });
+});
+
+describe('ENSAYO-E2E-TOTAL H4: una evaluación legal vacía no acredita', () => {
+  it('perfil completo y revisado pero evaluación sin ítems → PENDING, nunca MET', () => {
+    const lp = SYNTHETIC.profiles.legal_profile!;
+    const c: DdContent = { ...SYNTHETIC, profiles: { ...SYNTHETIC.profiles, legal_profile: { ...lp, subjects: [{ ...lp.subjects[0], without_items: true }] } } };
+    const r = evaluateRequirements(c).find((x) => x.code === 'LEGAL_PROFILE')!;
+    expect(r.status).toBe('PENDING');
+    expect(r.detail).toContain('evaluación VACÍA');
+  });
+});
+
+describe('ENSAYO-E2E-TOTAL H1: el MET por suficiencia humana no afirma cobertura', () => {
+  const analisis = (coverage_status: 'COVERED' | 'UNKNOWN') => ({ ...SYNTHETIC, plots: [{ ...SYNTHETIC.plots[0], version_id: 'v1' }], profiles: { ...SYNTHETIC.profiles, satellite_provider: 'Proveedor X: resultado con cobertura para todas las versiones de parcela de origen.',
+    satellite_analysis: { selected_provider: 'X', analyses: [{ plot_code: 'P', plot_version_id: 'v1', provider_code: 'X', is_synthetic: false, coverage_status, sufficiency: { sufficiency: 'SUFFICIENT', reason: 'r' } }] } } }) as unknown as DdContent;
+  const detalle = (c: DdContent) => evaluateRequirements(c).find((x) => x.code === 'DEFORESTATION_ANALYSIS')!;
+  it('cobertura UNKNOWN + SUFFICIENT → MET diciendo que lo satisfizo una persona', () => {
+    const r = detalle(analisis('UNKNOWN'));
+    expect(r.status).toBe('MET');
+    expect(r.detail).toContain('evaluación HUMANA de suficiencia');
+    expect(r.detail).not.toContain('resultado con cobertura');
+  });
+  it('cobertura COVERED conserva el texto del proveedor', () => expect(detalle(analisis('COVERED')).detail).toContain('resultado con cobertura'));
 });

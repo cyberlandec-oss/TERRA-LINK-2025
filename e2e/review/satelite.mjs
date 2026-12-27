@@ -88,7 +88,8 @@ export async function reviewSatellite({ browser, BASE, accounts, DEMO_ORGS, orgI
     // La única mención de «satelital» admisible aquí es el descargo de la tarjeta GIS («no incluye … análisis
     // satelital»), que es texto propio de P0-010. Lo que no debe aparecer es NINGÚN estado del análisis.
     const encabezado = await page.getByRole('heading', { name: CARD }).count();
-    const estadoFiltrado = /proveedor satelital|NO EVALUADO|Solicitar:|D-09/i.test(main);
+    // «NO EVALUADO» (estado del análisis satelital) se busca con mayúsculas: «no evaluado» en minúsculas es texto normal de la tarjeta GIS.
+    const estadoFiltrado = /proveedor satelital|Solicitar:|D-09/i.test(main) || /NO EVALUADO/.test(main);
     const ok = visible === 0 && encabezado === 0 && !estadoFiltrado && !/sin datos/i.test(main) && !overflow && /Ubicación y superficie/.test(main);
     casos.push({ cuenta: 'tecnico1.cooperativa (FIELD_TECHNICIAN, 390 px)', resultado: `tarjeta=${visible} y encabezado=${encabezado} (esperado 0 y 0); estado satelital filtrado=${!estadoFiltrado}; «sin datos»=${/sin datos/i.test(main)}; desborde=${overflow}; resto de la ficha visible=${/Ubicación y superficie/.test(main)}`, ok });
     await ctx.close();

@@ -42,7 +42,7 @@ test('Importar parcelas: CSV, vista previa sin guardar, confirmación y ficha co
   await page.getByLabel('CRS de origen (código EPSG)').fill('EPSG:4326');
   await page.getByRole('button', { name: 'Convertir y revisar' }).click();
   await expect(page.getByRole('table', { name: 'Parcelas de la importación' })).toContainText('Se creará');
-  await expect(page.getByText('Punto de referencia · Perímetro pendiente', { exact: true })).toBeVisible();
+  await expect(page.getByText('Punto de referencia. Basta como geolocalización si la parcela mide 4 ha o menos; si supera 4 ha se exige el perímetro.', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Mapa de revisión de parcela')).toBeVisible();
   await expect(page.getByText('Verde: geometría propuesta. Naranja: geometría anterior. El mapa no modifica los límites.', { exact: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('importar-parcelas-preview-390.png'), fullPage: true });

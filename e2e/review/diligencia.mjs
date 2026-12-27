@@ -27,7 +27,9 @@ export async function reviewDueDiligence({ browser, BASE, accounts, DEMO_ORGS, o
     const { ctx, page } = await loginAs(acc('eudr.cooperativa'));
     const text = await open(page);
     const row = async (code) => page.getByRole('table', { name: 'Requisitos' }).locator('tr').filter({ hasText: code }).innerText();
-    const ne = (await Promise.all(['RISK_CATALOG_APPROVED', 'REGULATORY_CONCLUSION', 'LEGAL_PROFILE', 'GEOLOCATION_PROFILE', 'SHIPMENT_LINK'].map(row))).every((t) => t.includes('No evaluable'));
+    // SHIPMENT_LINK ya no es «No evaluable»: con los embarques implementados queda «Pendiente» mientras el lote no tenga una reserva activa (docs/13). Los otros cuatro dependen de decisiones externas.
+    const ne = (await Promise.all(['RISK_CATALOG_APPROVED', 'REGULATORY_CONCLUSION', 'LEGAL_PROFILE', 'GEOLOCATION_PROFILE'].map(row))).every((t) => t.includes('No evaluable'))
+      && /No evaluable|Pendiente/.test(await row('SHIPMENT_LINK'));
     const origin = await row('RISK_NO_BLOCKING_FINDINGS');
     const pkgDisabled = await page.getByRole('button', { name: 'Generar paquete de diligencia' }).isDisabled();
     await page.screenshot({ path: join(shots, 'diligencia--eudr.png'), fullPage: true });

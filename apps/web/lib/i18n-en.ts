@@ -1,9 +1,13 @@
+import { EN_PORTAL } from './i18n-en-portal';
 import { EN_CAMPO } from './i18n-en-campo';
 import { EN_GIS } from './i18n-en-gis';
 import { EN_CONCESIONES } from './i18n-en-concesiones';
+import { EN_DOCUMENTOS_EXPORTACION } from './i18n-en-documentos-exportacion';
 import { EN_ACCESO, EN_OBSERVABILIDAD, EN_USUARIOS } from './i18n-en-acceso';
 import { EN_TRASPASOS } from './i18n-en-traspasos';
 import { EN_SAT_AUTORIZACION } from './i18n-en-satelite-autorizacion';
+import { EN_RASTER } from './i18n-en-raster';
+import { EN_SAT_SUFICIENCIA } from './i18n-en-satelite-suficiencia';
 import { EN_PAIS_PRODUCCION } from './i18n-en-pais-produccion';
 import { EN_GEOPANEL } from './i18n-en-geopanel';
 import { EN_VINCULO } from './i18n-en-vinculo';
@@ -20,6 +24,7 @@ import { EN_SATELITE } from './i18n-en-satelite';
 // `lib/i18n.test.ts` comprueba que cada texto marcado con t('…') en las pantallas del recorrido tenga su entrada.
 
 export const EN: Record<string, string> = {
+  ...EN_PORTAL,
   // --- acceso
   'Demasiados intentos.': 'Too many attempts.',
   'Por seguridad, espera unos {minutes} min antes de volver a intentarlo.': 'For security, wait about {minutes} min before trying again.',
@@ -227,6 +232,7 @@ export const EN: Record<string, string> = {
   'Saltar al contenido': 'Skip to content',
   'Navegación principal': 'Main navigation',
   'Cerrar menú': 'Close menu',
+  'Terra Link, ir al inicio': 'Terra Link, go to home',
   'Expandir menú': 'Expand menu',
   'Plegar menú': 'Collapse menu',
   'Trazabilidad de cacao': 'Cocoa traceability',
@@ -292,12 +298,15 @@ export const EN: Record<string, string> = {
 
 Object.assign(EN, EN_CAMPO); // A-01: recorrido de captura de campo
 Object.assign(EN, EN_GIS); // A-01: paneles de evaluación GIS y perfil de destino
+Object.assign(EN, EN_DOCUMENTOS_EXPORTACION); // 2026-12-14: documentos de la organización y lista de verificación
 Object.assign(EN, EN_CONCESIONES); // A-02: administración de concesiones
 Object.assign(EN, EN_ACCESO); // D-04: acceso de plataforma
 Object.assign(EN, EN_USUARIOS);
 Object.assign(EN, EN_OBSERVABILIDAD); // RNF-13: observabilidad de plataforma
 Object.assign(EN, EN_PAIS_PRODUCCION); // país de producción por parcela
+Object.assign(EN, EN_RASTER); // SAT-08 F4: verificación propia sobre ráster abierto
 Object.assign(EN, EN_SAT_AUTORIZACION); // recorrido Productor → exportadora: autorización de análisis satelital por parcela
+Object.assign(EN, EN_SAT_SUFICIENCIA); // SAT-07: suficiencia de la evidencia satelital
 Object.assign(EN, EN_TRASPASOS); // A-03: traspaso de custodia entre organizaciones
 Object.assign(EN, EN_GEOPANEL); // I1–I4: evaluación geográfica técnica actual del expediente
 Object.assign(EN, EN_VINCULO); // D-07.5(b) b-1: vinculación del catálogo de riesgo con un perfil jurídico
@@ -313,5 +322,6 @@ Object.assign(EN, { 'Importar parcelas': 'Import plots' });
 
 /** Mensajes con cifras: no pueden ser claves exactas, así que se traducen por patrón. */
 export const EN_PATTERNS: Array<[RegExp, string]> = [
+  [/^Si persiste, comparte este código con soporte: (.+)$/, 'If it persists, share this code with support: $1'],
   [/^El archivo supera el límite de (\d+) bytes\.$/, 'The file exceeds the limit of $1 bytes.'],
 ];

@@ -12,6 +12,7 @@ import { AuthorizationService, type TenantContext } from '../authz/authorization
 import type { Permission } from '../authz/catalog';
 import { CurrentUser, type AuthUser, type AuthedRequest } from '../auth/auth';
 import { perfilDeOrganizacion } from '../legal/legal-profile';
+import { lossSignals } from '../satellite/loss-signals';
 import { RiskService } from './risk';
 
 // D-07.6 — CONCLUSIÓN HUMANA del responsable EUDR sobre una evaluación de riesgo concreta.
@@ -58,6 +59,7 @@ class RecordConclusionDto {
   @ApiProperty({ type: [SupportDto], description: 'Evidencias: al menos una' }) @IsArray() @ArrayMinSize(1) @ArrayMaxSize(20) @ValidateNested({ each: true }) @Type(() => SupportDto) supports!: SupportDto[];
   @ApiPropertyOptional({ type: [GapResolutionDto], description: 'Obligatorio y completo en NEGLIGIBLE: una resolución por cada carencia de la evaluación; no se admite en NON_NEGLIGIBLE' })
   @IsOptional() @IsArray() @ArrayMaxSize(50) @ValidateNested({ each: true }) @Type(() => GapResolutionDto) gap_resolutions?: GapResolutionDto[];
+  @ApiPropertyOptional({ description: 'Obligatorio en NEGLIGIBLE cuando hay pérdida satelital detectada (ver satellite_loss): por qué se concluye así a pesar de ella' }) @IsOptional() @IsString() @Length(20, 2000) loss_acknowledgment?: string;
   @ApiPropertyOptional({ nullable: true, description: 'Conclusión que quien registra veía como vigente (null si ninguna). Si ya no lo es, se rechaza: no se pisa a ciegas' }) @IsOptional() @IsUUID() expected_current_conclusion_id?: string | null;
 }
 
@@ -90,7 +92,7 @@ export function brechasFavorable(v: VistaEvaluacion, lp: PerfilOrg): string[] {
 interface FilaConclusion {
   id: string; evaluation_id: string; evaluation_number: number; evaluation_snapshot_hash: string; rule_set_version: string; regulatory_profile: string | null;
   legal_profile_version: string | null; legal_review_id: string | null; dd_snapshot_id: string | null; dd_snapshot_number: number | null; dd_content_hash: string | null;
-  result: Resultado; reason: string; recorded_at: Date; supersedes_id: string | null; first_name: string | null; last_name: string | null;
+  result: Resultado; reason: string; satellite_loss_acknowledgment: string | null; recorded_at: Date; supersedes_id: string | null; first_name: string | null; last_name: string | null;
 }
 
 /**
@@ -100,7 +102,7 @@ interface FilaConclusion {
 export async function conclusionEfectiva(db: Db, orgId: string, v: VistaEvaluacion) {
   const row = (await sql<FilaConclusion>`
     SELECT c.id, c.evaluation_id, c.evaluation_number, c.evaluation_snapshot_hash, c.rule_set_version, c.regulatory_profile, c.legal_profile_version, c.legal_review_id,
-           c.dd_snapshot_id, c.dd_snapshot_number, c.dd_content_hash, c.result, c.reason, c.recorded_at, c.supersedes_id, u.first_name, u.last_name
+           c.dd_snapshot_id, c.dd_snapshot_number, c.dd_content_hash, c.result, c.reason, c.satellite_loss_acknowledgment, c.recorded_at, c.supersedes_id, u.first_name, u.last_name
     FROM risk_conclusions c JOIN users u ON u.id = c.recorded_by
     WHERE c.organization_id = ${orgId} AND c.evaluation_id = ${v.id} ORDER BY c.recorded_at DESC, c.id DESC LIMIT 1`.execute(db)).rows[0] ?? null;
   if (!row) return { record: null, effective: 'UNDETERMINED' as const, valid: false, invalid_reasons: [] as string[] };
@@ -153,6 +155,12 @@ export class RiskConclusionService {
     return { NEGLIGIBLE: { allowed: fav.length === 0, missing: fav, gaps_to_resolve: carencias }, NON_NEGLIGIBLE: { allowed: comunes.length === 0, missing: comunes, gaps_to_resolve: [] as Array<{ scope: string; code: string }> } };
   }
 
+  /** Pérdida detectada en las parcelas de origen del lote (señal para quien concluye; no bloquea por sí sola). */
+  private async perdidas(db: Db, orgId: string, lotId: string) {
+    const g = await this.risk.snapshot(db, orgId, lotId);
+    return lossSignals(db as Kysely<Database>, orgId, g.origins.map((o) => ({ plot_code: o.plot_code, plot_version_id: o.current_version_id })));
+  }
+
   /** Carencias de la evaluación: reglas no evaluables y categorías sin ninguna regla. Misma fuente que la base (`risk_evaluation_gaps`). */
   private async carencias(db: Db, evaluationId: string) {
     return (await sql<{ scope: string; code: string }>`SELECT scope, code FROM risk_evaluation_gaps(${evaluationId}::uuid) ORDER BY scope, code`.execute(db)).rows;
@@ -175,7 +183,7 @@ export class RiskConclusionService {
     const ef = await conclusionEfectiva(this.db, orgId, v);
     const rows = (await sql<FilaConclusion & { recorded_by_name: string }>`
       SELECT c.id, c.evaluation_id, c.evaluation_number, c.evaluation_snapshot_hash, c.rule_set_version, c.regulatory_profile, c.legal_profile_version, c.legal_review_id, c.dd_snapshot_id,
-             c.dd_snapshot_number, c.dd_content_hash, c.result, c.reason, c.recorded_at, c.supersedes_id, u.first_name, u.last_name
+             c.dd_snapshot_number, c.dd_content_hash, c.result, c.reason, c.satellite_loss_acknowledgment, c.recorded_at, c.supersedes_id, u.first_name, u.last_name
       FROM risk_conclusions c JOIN users u ON u.id = c.recorded_by WHERE c.organization_id = ${orgId} AND c.subject_id = ${meta.subject_id} ORDER BY c.recorded_at DESC, c.id DESC`.execute(this.db)).rows;
     // El historial es el del LOTE (todas sus evaluaciones): una conclusión sobre una evaluación anterior se conserva y se lee. La VIGENTE es solo la última de ESTA evaluación.
     const vigenteId = rows.find((r) => r.evaluation_id === evaluationId)?.id ?? null;
@@ -193,10 +201,11 @@ export class RiskConclusionService {
         rules: { version: v.rules.version, adopted: v.rules.adopted_by_organization, regulatory_profile: v.rules.regulatory_profile }, snapshot_hash: meta.snapshot_hash },
       limitations: limitaciones,
       options: this.opciones(v, lp, esEvaluador, carencias),
+      satellite_loss: await this.perdidas(this.db, orgId, meta.subject_id),
       can_record: ctx.permissions.includes('risk:conclude'), recorder_is_evaluator: esEvaluador,
       current: ef.record ? { id: ef.record.id, result: ef.record.result, effective: ef.effective, valid: ef.valid, invalid_reasons: ef.invalid_reasons } : null,
       history: rows.map((r) => ({
-        id: r.id, result: r.result, reason: r.reason, recorded_at: r.recorded_at, recorded_by: [r.first_name, r.last_name].filter(Boolean).join(' ') || null, is_latest_record: r.id === vigenteId,
+        id: r.id, result: r.result, reason: r.reason, loss_acknowledgment: r.satellite_loss_acknowledgment, recorded_at: r.recorded_at, recorded_by: [r.first_name, r.last_name].filter(Boolean).join(' ') || null, is_latest_record: r.id === vigenteId,
         on_this_evaluation: r.evaluation_id === evaluationId,
         valid_now: r.id === vigenteId ? ef.valid : false, invalid_reasons: r.id === vigenteId ? ef.invalid_reasons : [], supersedes_id: r.supersedes_id,
         links: { evaluation_number: r.evaluation_number, evaluation_snapshot_hash: r.evaluation_snapshot_hash, rule_set_version: r.rule_set_version, regulatory_profile: r.regulatory_profile,
@@ -234,6 +243,11 @@ export class RiskConclusionService {
       if (!op.allowed) {
         throw new AppError(422, 'CONCLUSION_PRECONDITIONS_NOT_MET', 'Faltan condiciones para registrar esta conclusión: no se registra y el estado se conserva.', op.missing.map((m) => ({ field: 'result', reason: m })));
       }
+      const perdidas = dto.result === 'NEGLIGIBLE' ? await this.perdidas(trx as unknown as Db, orgId, meta.subject_id) : [];
+      const acuse = dto.loss_acknowledgment?.trim() ?? '';
+      if (perdidas.length && acuse.length < 20) {
+        throw new AppError(422, 'CONCLUSION_LOSS_NOT_ACKNOWLEDGED', 'Hay pérdida satelital detectada en el origen del lote: una conclusión favorable exige reconocerla y justificarla por escrito (mínimo 20 caracteres).', perdidas.map((p) => ({ field: 'loss_acknowledgment', reason: `${p.plot_code}:${p.level}` })));
+      }
       const resoluciones = dto.gap_resolutions ?? [];
       const invalida = (reason: string, field = 'gap_resolutions') => new AppError(422, 'CONCLUSION_GAP_RESOLUTION_INVALID', 'Las resoluciones de carencias no son válidas: la conclusión no se registra y el estado se conserva.', [{ field, reason }]);
       if (dto.result === 'NON_NEGLIGIBLE' && resoluciones.length) throw invalida('NOT_APPLICABLE_TO_RESULT');
@@ -267,9 +281,9 @@ export class RiskConclusionService {
         WHERE c.organization_id = ${orgId} AND c.subject_id = ${meta.subject_id} ORDER BY s.snapshot_number DESC LIMIT 1`.execute(trx)).rows[0] ?? null;
       await sql`
         INSERT INTO risk_conclusions (id, organization_id, evaluation_id, subject_id, evaluation_number, evaluation_snapshot_hash, rule_set_version, regulatory_profile, legal_profile_version, legal_review_id,
-                                      dd_snapshot_id, dd_snapshot_number, dd_content_hash, result, reason, recorded_by, operation_id, supersedes_id)
+                                      dd_snapshot_id, dd_snapshot_number, dd_content_hash, result, reason, recorded_by, operation_id, supersedes_id, satellite_loss_acknowledgment, satellite_loss_signals)
         VALUES (${id}, ${orgId}, ${evaluationId}, ${meta.subject_id}, ${meta.evaluation_number}, ${meta.snapshot_hash}, ${meta.rule_set_version}, ${dto.result === 'NEGLIGIBLE' ? v.rules.regulatory_profile : null},
-                ${dto.result === 'NEGLIGIBLE' ? v.rules.regulatory_profile : null}, ${reviewId}, ${dd?.id ?? null}, ${dd?.snapshot_number ?? null}, ${dd?.content_hash ?? null}, ${dto.result}, ${dto.reason.trim()}, ${user.id}, ${dto.operation_id}, ${actual?.id ?? null})`.execute(trx);
+                ${dto.result === 'NEGLIGIBLE' ? v.rules.regulatory_profile : null}, ${reviewId}, ${dd?.id ?? null}, ${dd?.snapshot_number ?? null}, ${dd?.content_hash ?? null}, ${dto.result}, ${dto.reason.trim()}, ${user.id}, ${dto.operation_id}, ${actual?.id ?? null}, ${perdidas.length ? acuse : null}, ${perdidas.length ? JSON.stringify(perdidas) : null}::jsonb)`.execute(trx);
       const soporteIds = dto.supports.map(() => randomUUID());
       for (const [i, s] of dto.supports.entries()) {
         await sql`INSERT INTO risk_conclusion_supports (id, organization_id, conclusion_id, kind, document_version_id, citation, url)

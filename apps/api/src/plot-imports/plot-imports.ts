@@ -120,7 +120,8 @@ export class PlotFileImportsService {
           if (plot.status !== 'ACTIVE') row.errors.push('PLOT_INACTIVE');
         }
       }
-      if (!row.geometry) row.errors.push('GEOMETRY_REQUIRED');
+      // Sin geometría y sin causa del lector: aviso genérico. Con causa concreta no se duplica.
+      if (!row.geometry) { if (!feature.errors.length) row.errors.push('GEOMETRY_REQUIRED'); }
       else if (structuralIssues(row.geometry).length) row.errors.push('GEOMETRY_STRUCTURE_INVALID');
       if (row.errors.length) { row.geometry = null; continue; }
       const g = await sql<{ valid: boolean; reason: string | null; area: string | null; same: boolean; previous: unknown }>`
@@ -158,10 +159,14 @@ export class PlotFileImportsService {
     const b = await this.batch(this.db, user, org, id);
     if (b.status === 'COMMITTED') throw conflict('IMPORT_ALREADY_COMMITTED', 'Esta importación ya fue confirmada.');
     const original = Buffer.from(this.cipher.decrypt(b.original_enc, aad(org, id, 'original')), 'base64');
-    const file = await readPlotFile(b.filename, original, dto.options);
+    // El ámbito geográfico lo fija el país de la organización en servidor, nunca el cliente.
+    const country = (await this.db.selectFrom('organizations').select('country').where('id', '=', org).executeTakeFirst())?.country;
+    const clientOptions: ReaderOptions = { ...dto.options };
+    delete clientOptions.region;
+    const file = await readPlotFile(b.filename, original, { ...clientOptions, ...(country === 'EC' ? { region: 'EC' as const } : {}) });
     if (!file.selected_layer) throw new AppError(422, 'LAYER_REQUIRED', 'Selecciona la capa o pestaña que deseas importar.');
     const rows = await this.resolve(this.db, ctx, file.features, dto.options, dto.default_crop?.trim() ?? '', false, dto.default_producer_code?.trim() ?? '', dto.default_plot_code?.trim() ?? '');
-    const plan: Plan = { options: { ...dto.options, layer: file.selected_layer }, source_crs: file.source_crs, default_crop: dto.default_crop?.trim() ?? '', default_producer_code: dto.default_producer_code?.trim() ?? '', default_plot_code: dto.default_plot_code?.trim() ?? '', rows };
+    const plan: Plan = { options: { ...clientOptions, layer: file.selected_layer }, source_crs: file.source_crs, default_crop: dto.default_crop?.trim() ?? '', default_producer_code: dto.default_producer_code?.trim() ?? '', default_plot_code: dto.default_plot_code?.trim() ?? '', rows };
     const hash = digest(JSON.stringify(plan));
     await sql`UPDATE plot_file_imports SET plan_enc=${this.cipher.encrypt(JSON.stringify(plan), aad(org,id,'plan'))},plan_hash=${hash},status='PREVIEWED' WHERE organization_id=${org} AND id=${id} AND status <> 'COMMITTED'`.execute(this.db);
     return { plan_hash: hash, can_commit: rows.length > 0 && rows.every(r => r.action !== 'ERROR'), source_crs: file.source_crs, target_crs: 'EPSG:4326', summary: this.summary(rows), rows };

@@ -23,6 +23,8 @@ export interface DdContent {
   plots: Array<{ production_country?: { declaration_number: number; country: string | null; declared_at: string }; plot_id: string; plot_code: string; version_id: string | null; version_number: number | null; geometry_type: string | null; geometry_hash: string | null; validation_status: string | null; gis_status: string | null; geometry: unknown | null }>;
   quality: Array<{ reception_id: string; delivery_code: string; decision: string }>;
   documents: Array<{ document_id: string; version_id: string; title: string; document_type: string; classification: string; version_number: number; sha256: string; file_name: string; expires_at: string | null; expired: boolean; scan: string | null; used_by: string; reference: string }>;
+  /** Documentos de la organización exportadora (RUC, SURO, Agrocalidad, IESS, tributario): versión vigente, con su revisión. INFORMATIVO: no es un requisito ni cuenta para READY. La clave solo existe si la organización tiene alguno (el contenido y su hash de expedientes anteriores quedan como antes). */
+  organization_documents?: Array<{ document_id: string; version_id: string; title: string; document_type: string; version_number: number; sha256: string; file_name: string; expires_at: string | null; expired: boolean; scan: string | null; review: 'ACCEPTED' | 'REJECTED' | 'PENDING_REVIEW' }>;
   evidence: Array<{ id: string; claim_type: string; entity_type: string; entity_id: string; status: string; row_version: string }>;
   risk: null | { evaluation_id: string; evaluation_number: number; snapshot_hash: string; rule_set_version: string; rule_set_approval: string;
     /** D-07.1: ¿esta organización adoptó el catálogo con el que se evaluó? Sin adopción no hay ni severidad. */
@@ -54,7 +56,7 @@ export interface DdContent {
        * Cobertura del SUJETO, parcela a parcela. Sin esto el requisito mentiría: un catálogo completo y
        * revisado dice que **existe** una lista de obligaciones, **no** que este lote las tenga resueltas.
        */
-      subjects: Array<{ plot_id: string; assessed_version: string | null; unresolved: string[]; not_satisfied: string[]; stale_evidence: string[]; foreign_evidence: string[] }>;
+      subjects: Array<{ plot_id: string; assessed_version: string | null; unresolved: string[]; not_satisfied: string[]; stale_evidence: string[]; foreign_evidence: string[]; without_items?: true }>;
     };
     /**
      * GEOLOCATION_PROFILE: la CONFIGURACIÓN versionada que la organización adoptó, con la revisión que la sustenta, su aplicabilidad y los
@@ -70,7 +72,7 @@ export interface DdContent {
      */
     satellite_analysis?: {
       selected_provider: string | null;
-      analyses: Array<{ plot_code: string | null; plot_version_id: string; provider_code: string; is_synthetic: boolean; scope?: 'LOCAL_TRIAL'; operation?: string; coverage_status: 'COVERED' | 'PARTIAL' | 'NOT_COVERED' | 'UNKNOWN'; coverage_note?: string | null; limitations?: string | null; analysis_date: string | null; method: string | null; raw_sha256: string | null; result_id: string }>;
+      analyses: Array<{ plot_code: string | null; plot_version_id: string; provider_code: string; is_synthetic: boolean; scope?: 'LOCAL_TRIAL'; operation?: string; coverage_status: 'COVERED' | 'PARTIAL' | 'NOT_COVERED' | 'UNKNOWN'; coverage_note?: string | null; limitations?: string | null; analysis_date: string | null; method: string | null; raw_sha256: string | null; result_id: string; sufficiency?: { assessment_id: string; sufficiency: 'SUFFICIENT' | 'INSUFFICIENT'; declared_coverage: string; computed_coverage: string; reason: string; assessed_at: string; rules_version: string } }>;
     };
   };
 }
@@ -236,12 +238,13 @@ export function evaluateRequirements(c: DdContent): Requirement[] {
       `Perfil ${lp.version} completo y revisado, pero el lote no tiene parcelas de origen sobre las que evaluar la legalidad.`, 'docs/13 §Legalidad Ecuador'));
   } else {
     const sinEvaluar = lp.subjects.filter((s) => s.assessed_version === null).map((s) => s.plot_id);
+    const sinItems = lp.subjects.filter((s) => s.without_items).map((s) => s.plot_id);
     const conOtraVersion = lp.subjects.filter((s) => s.assessed_version !== null && s.assessed_version !== lp.version).map((s) => s.plot_id);
     const incumplidas = lp.subjects.flatMap((s) => s.not_satisfied);
     const sinResolver = lp.subjects.flatMap((s) => s.unresolved);
     const sustituidas = lp.subjects.flatMap((s) => s.stale_evidence);
     const ajenas = lp.subjects.flatMap((s) => s.foreign_evidence);
-    const refs = [...new Set([...sinEvaluar, ...conOtraVersion])];
+    const refs = [...new Set([...sinEvaluar, ...conOtraVersion, ...sinItems])];
     if (incumplidas.length) {
       out.push(r('LEGAL_PROFILE', 'Perfil jurídico aplicable (legalidad y evidencias exigibles)', 'INVALID',
         `Obligación(es) del perfil ${lp.version} declaradas NO satisfechas en el origen del lote: ${[...new Set(incumplidas)].join(', ')}.`,
@@ -249,6 +252,7 @@ export function evaluateRequirements(c: DdContent): Requirement[] {
     } else {
       const motivos = [
         ...(sinEvaluar.length ? [`${sinEvaluar.length} parcela(s) sin evaluación legal`] : []),
+        ...(sinItems.length ? [`${sinItems.length} parcela(s) con evaluación VACÍA: el perfil adoptado no aportó ninguna obligación que revisar, así que no acredita cumplimiento`] : []),
         ...(conOtraVersion.length ? [`${conOtraVersion.length} parcela(s) evaluadas con otra versión del perfil (se adoptó ${lp.version})`] : []),
         ...(sinResolver.length ? [`obligaciones sin resolver: ${[...new Set(sinResolver)].join(', ')}`] : []),
         ...(sustituidas.length ? [`evidencia SUSTITUIDA por una versión posterior: ${[...new Set(sustituidas)].join(', ')}`] : []),
@@ -343,6 +347,7 @@ export function manifestOf(c: DdContent) {
       ...c.deliveries.map((d) => ({ kind: 'delivery', id: d.id, version: d.row_version })),
       ...c.plots.map((p) => ({ kind: 'plot_version', id: p.version_id ?? p.plot_id, version: String(p.version_number ?? 'sin versión'), hash: p.geometry_hash })),
       ...c.documents.map((d) => ({ kind: 'document_version', id: d.version_id, version: String(d.version_number), hash: d.sha256 })),
+      ...(c.organization_documents ?? []).map((d) => ({ kind: 'organization_document_version', id: d.version_id, version: String(d.version_number), hash: d.sha256 })),
       ...c.shipment_links.map((l) => ({ kind: 'shipment_reservation', id: l.reservation_id, version: `${l.shipment_code}:${l.item_id}`, hash: `${l.quantity} ${l.unit}` })),
       ...c.evidence.map((e) => ({ kind: 'evidence', id: e.id, version: e.row_version })),
       ...(c.risk ? [{ kind: 'risk_evaluation', id: c.risk.evaluation_id, version: String(c.risk.evaluation_number), hash: c.risk.snapshot_hash }, { kind: 'risk_rule_set', id: c.risk.rule_set_version, version: c.risk.rule_set_approval }] : []),
@@ -372,7 +377,7 @@ export function buildPackage(p: {
   dd_case: { id: string; case_number: string; scope_note: string; organization: string };
   snapshot: { id: string; number: number; captured_at: string; captured_by: string; content_hash: string; readiness: Readiness; approved_by: string | null };
   content: DdContent; requirements: Requirement[]; manifest: unknown;
-}, profile: RedactionProfile) {
+}, profile: RedactionProfile, shape: { omitAbsentOrganizationNote?: boolean } = {}) {
   const redactions: string[] = [];
   const plots = p.content.plots.map((pl) => {
     if (profile.geometry || pl.geometry == null) return pl;
@@ -396,11 +401,29 @@ export function buildPackage(p: {
     submission: { status: 'NOT_SUBMITTED', note: 'La presentación oficial es una dimensión independiente (no implementada).' },
     case: p.dd_case, snapshot: p.snapshot, readiness: p.snapshot.readiness, requirements: p.requirements, requirements_summary: summary(p.requirements), manifest: p.manifest,
     content: { ...p.content, plots, documents, producer_identity: 'No incluida: la identidad protegida no se copia al paquete.' },
-    attachments: { included: false, note: 'Los archivos no se incrustan en esta versión: se referencian por versión exacta y SHA-256.', items: documents.map((d) => ({ version_id: d.version_id, sha256: d.sha256, file_name: d.file_name })) },
+    attachments: { included: false, note: 'Los archivos no se incrustan en esta versión: se referencian por versión exacta y SHA-256.', items: [...documents, ...(p.content.organization_documents ?? [])].map((d) => ({ version_id: d.version_id, sha256: d.sha256, file_name: d.file_name })) },
+    organization_documents_note: p.content.organization_documents ? 'Documentos de la organización exportadora: informativos, con su estado de revisión. No son requisitos del expediente, no cuentan para READY y un documento aportado no prueba cumplimiento.' : undefined,
     redaction_profile: profile, redactions,
   };
+  // `canonical` escribe una clave sin valor como null. Los paquetes exportados antes de c21cacd (2026-12-14) no tenían esta clave: para descargarlos hay que omitirla.
+  if (shape.omitAbsentOrganizationNote && pkg.organization_documents_note === undefined) delete pkg.organization_documents_note;
   const body = JSON.stringify(JSON.parse(canonical(pkg)), null, 2);
   return { pkg, body, hash: sha256(body), redactions };
+}
+
+/**
+ * Texto de un MET que descansa en la evaluación HUMANA de suficiencia (SAT-07) y no en cobertura del proveedor: se dice así, sin afirmar cobertura que no existe.
+ * null = todas las versiones tienen cobertura declarada COVERED (vale el texto del proveedor).
+ */
+function satisfiedBySufficiency(c: DdContent): string | null {
+  const sa = c.profiles.satellite_analysis;
+  if (!sa?.selected_provider) return null;
+  // El análisis aplicable por versión es el primero del proveedor seleccionado que no es sintético ni ensayo local (mismo orden que el contenido).
+  const aplicables = c.plots.map((p) => sa.analyses.find((a) => a.plot_version_id === p.version_id && a.provider_code === sa.selected_provider && !a.is_synthetic && a.scope !== 'LOCAL_TRIAL'));
+  const porPersona = aplicables.filter((a) => a && a.coverage_status !== 'COVERED' && a.sufficiency?.sufficiency === 'SUFFICIENT');
+  if (!porPersona.length) return null;
+  const coberturas = [...new Set(porPersona.map((a) => a!.coverage_status))].join(', ');
+  return `Proveedor ${sa.selected_provider}: satisfecho por evaluación HUMANA de suficiencia (SUFFICIENT) en ${porPersona.length} de ${c.plots.length} versión(es) de parcela de origen. El proveedor NO aporta cobertura completa o calculable en ellas (declarada ${coberturas}). Insumo con sus límites; no es conclusión regulatoria ni indica ausencia de deforestación.`;
 }
 
 /**
@@ -411,9 +434,9 @@ export function buildPackage(p: {
 export function deforestationRequirement(c: DdContent): Requirement {
   const code = 'DEFORESTATION_ANALYSIS';
   const r = (code: string, label: string, status: ReqStatus, detail: string, source: string, references: string[] = []): Requirement => ({ code, label, status, detail, source, references });
-  const label = 'Análisis de deforestación con cobertura';
+  const label = 'Análisis de deforestación: insumo suficiente';
   const source = 'docs/13 SATELLITE_COVERAGE_UNKNOWN';
-  if (c.profiles.satellite_provider) return r(code, label, 'MET', c.profiles.satellite_provider, source);
+  if (c.profiles.satellite_provider) return r(code, label, 'MET', satisfiedBySufficiency(c) ?? c.profiles.satellite_provider, source);
   const sa = c.profiles.satellite_analysis;
   if (!sa) return r(code, label, 'NOT_EVALUABLE', 'Sin proveedor satelital (P0-028): no evaluado. Sin alertas no prueba ausencia de deforestación.', source);
   const motivos: string[] = [];
@@ -428,8 +451,11 @@ export function deforestationRequirement(c: DdContent): Requirement {
   const ajenos = sa.selected_provider ? reales.filter((a) => a.provider_code !== sa.selected_provider) : reales;
   if (ajenos.length) motivos.push(`${ajenos.length} análisis de otro proveedor (${[...new Set(ajenos.map((a) => a.provider_code))].join(', ')}) no corresponden al proveedor seleccionado`);
   for (const a of delProveedor) {
-    if (a.coverage_status !== 'COVERED') {
-      motivos.push(`análisis recibido de ${a.provider_code} para ${a.plot_code ?? 'una parcela'} con cobertura ${a.coverage_status}: recibirlo no acredita cobertura suficiente (el proveedor no la declara completa)`);
+    if (a.sufficiency?.sufficiency === 'INSUFFICIENT') {
+      motivos.push(`la evidencia de ${a.plot_code ?? 'una parcela'} fue evaluada como INSUFICIENTE (${a.sufficiency.reason}); una evaluación nueva puede corregirla`);
+      if (a.plot_code) pendientes.add(a.plot_code);
+    } else if (!a.sufficiency && a.coverage_status !== 'COVERED') {
+      motivos.push(`análisis recibido de ${a.provider_code} para ${a.plot_code ?? 'una parcela'} con cobertura ${a.coverage_status}: recibirlo no acredita cobertura suficiente; falta que una persona con permiso de evaluación (distinta de quien encargó el análisis) declare la suficiencia de la evidencia (SAT-07)`);
       if (a.plot_code) pendientes.add(a.plot_code);
     }
   }

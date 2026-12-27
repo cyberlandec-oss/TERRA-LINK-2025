@@ -50,6 +50,8 @@ export interface AppConfig {
   loginRateLimit: LoginRateLimitConfig;
   /** Vigencia de las invitaciones (P0-002), en horas. */
   invitationTtlHours: number;
+  /** D-19: verificación del correo por enlace. `local` entrega el enlace en pantalla (NO prueba el control del buzón); `disabled` no entrega nada (producción hasta tener un canal de correo). */
+  mail: { transport: 'local' | 'disabled'; verificationTtlHours: number };
   /** Claves de cifrado de datos personales (obligatorias). */
   pii: PiiKeyConfig;
   /** Almacenamiento privado S3 compatible (originales importados). */
@@ -133,6 +135,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       maxPerIp: positiveInt('LOGIN_RL_MAX_PER_IP', env, 50),
     },
     invitationTtlHours: positiveInt('INVITATION_TTL_HOURS', env, 72),
+    mail: { transport: (env.MAIL_TRANSPORT ?? (env.NODE_ENV === 'production' ? 'disabled' : 'local')) === 'local' ? 'local' : 'disabled', verificationTtlHours: positiveInt('EMAIL_VERIFICATION_TTL_HOURS', env, 24) },
     objectStore: {
       endpoint: env.S3_ENDPOINT ?? `http://localhost:${env.S3_PORT ?? '9000'}`,
       region: env.S3_REGION ?? 'us-east-1',
