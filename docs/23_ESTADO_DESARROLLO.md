@@ -1,6 +1,13 @@
 # Estado compartido de desarrollo
 
 
+## Archivos exportables por rol y descarga de expedientes anteriores — DONE_LOCAL (validado sobre 9a2ae3f, 2026-12-26)
+- **Comprobación:** exportaciones pedidas por API con las cuentas DEMO de cada rol y botones de descarga de la web; `.xlsx` y `.csv` abiertos en Excel 16; JSON, GeoJSON, PDF e imágenes interpretados. Detalle y matriz por cuenta en `validation-results/exportables/INFORME.md` (ignorado por git).
+- **Defecto corregido:** desde `c21cacd` (2026-12-14) los paquetes DD exportados antes devolvían `500 PACKAGE_INTEGRITY` (una clave ausente se serializaba como `null`). La descarga reproduce ahora el formato anterior solo si coincide exactamente con el hash registrado.
+- **Validación:** `npm run validate` APROBADA sobre `9a2ae3f` (`validation-results/2026-12-27T01-06-27-093Z/`; API 1366, web 33, e2e 256). Desplegado (`9a2ae3f+sucio`); las 6 descargas autorizadas de expediente responden 200.
+- **Datos:** el recorrido dejó registros de auditoría de descarga en la base local; no se crearon cuentas ni se modificaron datos de negocio. Informe de importación, presupuesto, intercambio y GeoJSON del comprador se comprobaron en la base de prueba aislada.
+- **Límites y pendientes:** 12 PDF de prueba almacenados no se abren (solo cabecera `%PDF-`) y la carga los acepta; sin comprobación en programa GIS ni en teléfono; el botón GeoJSON del comprador no se pulsó con datos DEMO. No acredita producción ni conformidad EUDR.
+
 ## i18n EN — requisitos del expediente, vista del comprador y rechazo 422 de acuse — DONE_LOCAL (validado sobre 70725e5, 2026-12-26)
 - **Qué cambió:** traducción en la capa web al renderizar (sin alterar el contenido original en español de cada instantánea ni sus huellas): etiquetas, detalles, guía de resolución y estados de requisitos; pantalla del comprador completa con selector de idioma y aviso de vigencia; mensaje `422` por falta de acuse ante pérdida satelital y pie del panel de error.
 - **Validación:** `npm run validate` APROBADA sobre `70725e5` (`validation-results/2026-12-26T21-36-57-514Z/`; unitarias+integración de la API 1365 en 1104 s, e2e 256 en 502 s; web 33 pruebas vitest). Dirigidas: vitest, tipos, lint y E2E de concesiones (con comprobación en inglés de la vista del comprador y la tabla de requisitos), conclusión y productos.
