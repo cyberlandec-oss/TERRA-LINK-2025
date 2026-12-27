@@ -28,6 +28,11 @@
   - El súper administrador tiene todas las acciones que pide el CRM: otorgar, extender, suspender y nuevo enlace, además de reactivar.
   - El código de Terra Link no cambió en esta prueba; las correcciones fueron en el CRM.
   - Detalle: MKT-16 §15 y `docs/marketing/evidencia/demo-completa-2026-12-26/` del repositorio del sitio.
+- **2026-12-27 (repositorio del sitio, `main` `a50c4b3`):**
+  - El logo oficial de Terra Link, el mismo de esta plataforma (`apps/web/public/brand`), se incorporó al sitio, al CRM y a los correos.
+  - El blog tiene una guía para solicitar la demo y cinco artículos de capacidades. La página Plataforma se actualizó.
+  - Prueba de Lead Scoring desde la evaluación de la Home y el formulario de demo: APROBADA, 30/30 (MKT-16 §16).
+  - Sin cambios de código en Terra Link.
 - **Siguiente:**
   - seguir afinando el flujo de demo en local;
   - después, E4 (VPS de demos) y el servidor de correo.
