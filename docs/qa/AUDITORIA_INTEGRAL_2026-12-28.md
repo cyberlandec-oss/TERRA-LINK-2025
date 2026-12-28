@@ -132,3 +132,39 @@ Hallazgos de la app móvil:
 | Duplicado DEMO-RV-009 / DEMO-RV-003 | Resuelto como «Es duplicado (sin fusionar)» |
 | Exportadora Pacífico | Una elevación de plataforma de 15 minutos, solicitada y aprobada, que vence sola |
 | Revisión por rol | `revision-por-rol.mjs` hace su propio recorrido de mitigación (aporte y rechazo), como en ejecuciones anteriores |
+
+## 7. Entrega de correcciones (2026-12-28)
+
+**Validación completa:** `npm run validate` **APROBADA** sobre `c7e0940`.
+- typecheck, lint, build y OpenAPI validado (sin cambios de contrato: 356 rutas).
+- API 1394/1394, web 27/27, mcp 20/20, E2E 258/258 en navegador.
+- Registro en `validation-results/2026-12-28T06-29-42-286Z` (ignorado por git).
+- Candidatos anteriores, conservados:
+  - `bde9042` FALLÓ (2/1393): el retroceso de la migración 0097 chocaba con el disparador append-only del catálogo KDE; se corrigió en `c355659`.
+  - `c355659` se APROBÓ, pero al comprobarlo en el despliegue apareció H-10, así que su corrección es el candidato nuevo `c7e0940`.
+- App móvil (`npm run check`): typecheck, pruebas de núcleo (incluida la nueva de roles) y paquete Android OK. `expo-doctor` no se pudo ejecutar por falta de red hacia expo.dev, no por un fallo del proyecto.
+
+| # | Corrección | Comprobado en el despliegue local (datos DEMO) |
+| --- | --- | --- |
+| H-01 | «Completar borrador» pide Producto, Centro de acopio (opcional) y Parcela(s) de origen; la API ya los admitía | ENT-2026-00003 completada y **Registrada** por recepcion.acopio con Cacao clasificado, centro DEMO-CA-01 y parcela DEMO-PAR-002 |
+| H-02 | Con una elevación aprobada y vigente en la sesión, Miembros lista las membresías **sin datos personales** (rol y estado); sin ella explica cómo solicitarla | Exportadora Pacífico: 6 membresías, roles en español, ningún correo |
+| H-03 | El aviso de Traspasos pasa a «Qué exige registrar la salida» (D4 opción a) | Título nuevo presente; el antiguo, ausente |
+| H-04 | Puesta en marcha, legalidad, perfil jurídico y economía solo enlazan a lo que el rol puede abrir | Nuevo recorrido de las 4 cuentas afectadas: las 4 fuentes de enlaces sin permiso desaparecieron |
+| H-05 | Retirado el «Pendiente de implementación» obsoleto para la administración de plataforma | — |
+| H-06 | Con la provisión deshabilitada, `/plataforma/demos` lo explica en vez de mostrar un error | Aviso visible y sin error genérico |
+| H-07 | El catálogo **KDE 1.8.0** (migración aditiva 0097) publica la nota vigente de `DOWNSTREAM_READINESS`; la 1.1.0 no se modifica. Se actualiza la nota de habilitación posterior de la entrega | Migración aplicada en local; versión vigente 1.8.0 |
+| H-08 | Las fechas usan la región del idioma activo (28/12/2026) | Acceso de plataforma muestra «28/12/2026, 6:53:02 a. m.» |
+| M-01 | La pestaña Captura se oculta sin permiso de captura. Antes ya bloqueaba con aviso, así que no era un callejón sin salida | Pruebas del núcleo móvil |
+| M-02 | El selector de organización muestra los roles en español | Prueba unitaria nueva |
+| **H-10** (nuevo) | Una elevación aprobada **vencida** seguía ocupando el índice de «elevación viva» y **impedía para siempre solicitar otra** en esa organización. Ahora, al solicitar, las ya vencidas por hora del servidor se cierran como `EXPIRED` con auditoría `elevation.expire`, y una viva sigue bloqueando. El commit y la prueba lo llaman «H-09», porque ese número ya estaba usado en este informe | Exportadora Pacífico: la elevación vencida de las 05:04 pasó a EXPIRED y la nueva se solicitó, aprobó y usó |
+
+**Observación menor para la próxima entrega (H-11).**
+- El auditor ve el enlace «Extracción» de un documento con datos personales y, al abrirlo, la página explica que su rol no lo permite (403 con mensaje claro).
+- No es un callejón sin salida, pero el enlace podría ocultarse según la clasificación del documento.
+
+**Datos cambiados en esta comprobación (DEMO, ficticios).**
+- ENT-2026-00003 pasó de borrador a registrada.
+- Una elevación vencida se cerró como EXPIRED.
+- Se solicitó y aprobó una elevación nueva de 15 minutos, que vence sola.
+- La migración 0097 se aplicó (aditiva).
+- No hubo seed, resets ni respaldos.

@@ -3,11 +3,11 @@
 ## Auditoría integral por roles, aprobaciones y app móvil (2026-12-28)
 - Informe: `qa/AUDITORIA_INTEGRAL_2026-12-28.md`.
 - **Alcance:** 22 contextos usuario×organización, 1001 páginas recorridas sin caídas, circuitos de aprobación entre roles ejecutados con datos DEMO, y comprobación móvil (`npm run check -- --api`).
-- **Pendientes de desarrollo** (siguiente entrega recomendada, una sola validación):
-  - **H-01:** el borrador de entrega no permite elegir producto ni origen en la web.
-  - **H-02:** la elevación aprobada no se puede usar desde Miembros.
-  - **H-03 a H-08:** avisos obsoletos, enlaces sin permiso, demos deshabilitadas y formato de fecha.
-  - **M-01 y M-02 (móvil):** pestaña Captura sin control por permiso; códigos de rol sin traducir.
+- **Entrega de correcciones H-01 a H-08, M-01, M-02 y H-10 (nuevo): HECHA.**
+  - `npm run validate` **APROBADA** sobre `c7e0940`: API 1394/1394, web 27/27, mcp 20/20, E2E 258/258.
+  - Comprobada en el despliegue local con datos DEMO (detalle en §7 del informe).
+  - Migración aditiva 0097: catálogo KDE 1.8.0.
+  - Pendiente menor: H-11 (enlace a la extracción de un documento con datos personales para el auditor; la página ya lo explica).
 - **A-11 y D-57:** su código está incluido en la validación APROBADA de `7994583`, así que pueden registrarse como DONE_LOCAL.
 - **Sin cambios:** porcentajes 42/60 (70 %) y 30/44 (68,2 %); intervenciones externas P1–P8.
 
