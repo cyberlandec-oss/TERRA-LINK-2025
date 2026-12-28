@@ -7,6 +7,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useI18n } from './i18n';
 import { MyLocationPanel } from './mi-ubicacion-panel';
 import { accuracyCircle, useMyLocation, type MyLocation } from './mi-ubicacion';
+import { loadBaseStyle } from './map-style';
 import { Alert } from './ui';
 
 // A-01 — Dibujar la parcela SOBRE UN MAPA, con cartografía 100 % LOCAL.
@@ -14,7 +15,8 @@ import { Alert } from './ui';
 //   · Teselas vectoriales (PMTiles), estilo y tipografías salen del servicio local `maps` (infra/maps). No hay teselas,
 //     geocodificación, CDN ni estilos de terceros; cualquier URL que no sea del servicio local se bloquea (`transformRequest`),
 //     no se reemplaza por otra fuente. Nada de la parcela, de las coordenadas ni de las personas sale del equipo hacia el mapa.
-//   · La cartografía es una REFERENCIA VISUAL de OpenStreetMap: no acredita límites de propiedad, precisión GPS, deforestación
+//   · Desde zoom 10 el mapa base es la imagen Sentinel-2 L2A de 10 m (servicio interno field-imagery vía `maps`); más lejos, OpenStreetMap.
+//   · La cartografía es una REFERENCIA VISUAL: no acredita límites de propiedad, precisión GPS, deforestación
 //     ni conformidad, y NO se ajusta ningún vértice a elementos del mapa (lo que se marca es lo que se guarda).
 //   · Si faltan los datos (servicio apagado, archivo sin preparar, navegador sin WebGL) se dice, y la entrada por tabla de
 //     coordenadas y el croquis sin mapa base siguen disponibles.
@@ -64,16 +66,8 @@ export function MapCapture({ mode, vertices, initialCenter, onChange, readOnly =
     maplibregl.addProtocol('pmtiles', protocol.tile);
     (async () => {
       let style: maplibregl.StyleSpecification; let meta: MapMeta = {};
-      try {
-        const res = await fetch(`${MAPS_URL}/estilo.json`);
-        if (!res.ok) throw new Error('estilo');
-        style = JSON.parse((await res.text()).split('__MAPS__').join(MAPS_URL));
-      } catch { if (!cancelled) setState({ kind: 'unavailable', reason: 'SERVICE' }); return; }
-      try {
-        const head = await fetch(`${MAPS_URL}/tiles/ecuador.pmtiles`, { headers: { Range: 'bytes=0-0' } });
-        if (!(head.status === 200 || head.status === 206)) throw new Error('teselas');
-        meta = await fetch(`${MAPS_URL}/metadata.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
-      } catch { if (!cancelled) setState({ kind: 'unavailable', reason: 'DATA' }); return; }
+      try { ({ style, meta } = await loadBaseStyle(MAPS_URL)); }
+      catch { if (!cancelled) setState({ kind: 'unavailable', reason: 'SERVICE' }); return; }
       if (cancelled || !box.current) return;
       let map: maplibregl.Map;
       try {
@@ -87,7 +81,8 @@ export function MapCapture({ mode, vertices, initialCenter, onChange, readOnly =
       mapRef.current = map;
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
       map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
-      map.on('load', () => {
+      // Listo en cuanto carga el estilo: las teselas satelitales que aún no estén hechas aparecen a medida que llegan.
+      map.once('style.load', () => {
         map.addSource('captura', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
         map.addLayer({ id: 'captura-relleno', type: 'fill', source: 'captura', filter: ['==', '$type', 'Polygon'], paint: { 'fill-color': '#2b6650', 'fill-opacity': 0.22 } });
         map.addLayer({ id: 'captura-borde', type: 'line', source: 'captura', paint: { 'line-color': '#1f4d3b', 'line-width': 2.5 } });
@@ -189,8 +184,8 @@ export function MapCapture({ mode, vertices, initialCenter, onChange, readOnly =
     <div className="map-capture">
       <p className="field-help">
         {readOnly
-          ? t('Mapa de referencia (OpenStreetMap, servido desde este mismo despliegue). Desplaza y acerca; con el mapa enfocado: flechas desplazan, + y − acercan. Aquí no se traza nada: los vértices se añaden con la acción de captura.')
-          : t('Mapa de referencia (OpenStreetMap, servido desde este mismo despliegue). Desplaza y acerca; haz clic para fijar un vértice, o centra la mira y pulsa «Fijar vértice en la mira». Con el mapa enfocado: flechas desplazan, + y − acercan, Enter fija un vértice en la mira. Puedes arrastrar un vértice para corregirlo.')}
+          ? t('Mapa satelital Sentinel-2 de 10 m (de cerca) y mapa de referencia OpenStreetMap (de lejos), servidos desde este mismo despliegue. Desplaza y acerca; con el mapa enfocado: flechas desplazan, + y − acercan. Aquí no se traza nada: los vértices se añaden con la acción de captura.')
+          : t('Mapa satelital Sentinel-2 de 10 m (de cerca) y mapa de referencia OpenStreetMap (de lejos), servidos desde este mismo despliegue. Desplaza y acerca; haz clic para fijar un vértice, o centra la mira y pulsa «Fijar vértice en la mira». Con el mapa enfocado: flechas desplazan, + y − acercan, Enter fija un vértice en la mira. Puedes arrastrar un vértice para corregirlo.')}
       </p>
       <div className="map-frame">
         <div ref={box} className="map-box" tabIndex={0} role="application"
@@ -220,7 +215,7 @@ export function MapCapture({ mode, vertices, initialCenter, onChange, readOnly =
       </div>
       {state.kind === 'ready' && (
         <p className="muted">
-          {t('Fuente cartográfica')}: OpenStreetMap{state.meta.fecha_extracto ? ` (${t('extracto del')} ${state.meta.fecha_extracto})` : ''}. {t('Es una referencia visual: no acredita límites de propiedad, precisión GPS, deforestación ni conformidad, y los vértices NO se ajustan a elementos del mapa.')}
+          {t('Fuente cartográfica')}: {t('imagen Copernicus Sentinel-2 (10 m, compuesto de las observaciones despejadas de los últimos meses) al acercar; OpenStreetMap al alejar, si este despliegue la preparó')}{state.meta.fecha_extracto ? ` (${t('extracto del')} ${state.meta.fecha_extracto})` : ''}. {t('Es una referencia visual: no acredita límites de propiedad, precisión GPS, deforestación ni conformidad, y los vértices NO se ajustan a elementos del mapa.')}
         </p>
       )}
     </div>

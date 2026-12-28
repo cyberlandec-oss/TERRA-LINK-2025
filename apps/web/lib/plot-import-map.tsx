@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as maplibre from 'maplibre-gl';
 import { Protocol } from 'pmtiles';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { loadBaseStyle } from './map-style';
 import { positions, type PlotVersion } from './plots';
 
 export function PlotImportMap({ geometry, previous }: { geometry: PlotVersion['geometry']; previous?: PlotVersion['geometry'] }) {
@@ -18,9 +19,7 @@ export function PlotImportMap({ geometry, previous }: { geometry: PlotVersion['g
     maplibre.addProtocol('pmtiles', protocol.tile);
     void (async () => {
       try {
-        const response = await fetch(`${base}/estilo.json`);
-        if (!response.ok) throw new Error('map');
-        const style = JSON.parse((await response.text()).split('__MAPS__').join(base)) as maplibre.StyleSpecification;
+        const { style } = await loadBaseStyle(base);
         if (cancelled || !container.current) return;
         map = new maplibre.Map({ container: container.current, style, center: [-78.5, -1.5], zoom: 6,
           transformRequest: url => ({ url: url.startsWith(`${base}/`) || url.startsWith(`pmtiles://${base}/`) || url.startsWith('data:') || url.startsWith('blob:') ? url : `${base}/bloqueado` }) });

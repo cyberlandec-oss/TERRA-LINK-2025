@@ -198,6 +198,9 @@ services:
     volumes:
       - map-data:/usr/share/nginx/html:ro
       - ./infra/maps/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./infra/maps/estilo.json:/etc/nginx/terra-link/estilo.json:ro
+    # imagery-internal: pide a field-imagery las teselas Sentinel-2 que aún no están hechas (mapa base de toda la plataforma).
+    networks: [default, imagery-internal]
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/salud"]
       interval: 10s

@@ -62,8 +62,9 @@ test('preparación: organización, administrador, productor vinculado, auditor y
   const det = await api(`${base}/producers/${p}`, { token: adminTok });
   await api(`${base}/producers/${p}/self-membership`, { method: 'PUT', token: adminTok, body: { expected_version: det.row_version, membership_id: mem, reason: 'Alta del productor en la plataforma' } });
   for (const code of ['MU-1', 'MU-2', 'MU-3']) plots[code] = (await api(`${base}/plots`, { method: 'POST', token: adminTok, body: { producer_id: p, plot_code: code, crop: 'Cacao' } })).id;
-  const r = await fetch(`${MAPS}/tiles/ecuador.pmtiles`, { headers: { Range: 'bytes=0-0' } }).catch(() => null);
-  hayMapa = !!r && (r.status === 200 || r.status === 206);
+  // D-60: el mapa base es Sentinel-2 y ya no exige los datos de OpenStreetMap; basta con que el servicio local sirva el estilo.
+  const r = await fetch(`${MAPS}/estilo.json`).catch(() => null);
+  hayMapa = !!r && r.ok;
 });
 
 test('[SIMULADA] mapa de dibujo: localizarse centra el mapa y muestra la lectura SIN guardar ni añadir vértices; añadir exige la acción explícita', async ({ browser }) => {

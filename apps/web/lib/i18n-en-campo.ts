@@ -522,7 +522,7 @@ export const EN_CAMPO: Record<string, string> = {
   "El servicio de mapas responde, pero faltan los datos cartográficos de Ecuador (aún no se han preparado).": "The map service responds, but the Ecuador map data is missing (it has not been prepared yet).",
   "No se pudo contactar el servicio de mapas local.": "The local map service could not be reached.",
   "No se usa ningún mapa externo como reemplazo. Puedes escribir las coordenadas en la tabla o usar el croquis sin mapa base.": "No external map is used as a replacement. You can type the coordinates in the table or use the sketch without a base map.",
-  "Mapa de referencia (OpenStreetMap, servido desde este mismo despliegue). Desplaza y acerca; haz clic para fijar un vértice, o centra la mira y pulsa «Fijar vértice en la mira». Con el mapa enfocado: flechas desplazan, + y − acercan, Enter fija un vértice en la mira. Puedes arrastrar un vértice para corregirlo.": "Reference map (OpenStreetMap, served from this same deployment). Pan and zoom; click to set a vertex, or center the crosshair and press “Set vertex at the crosshair”. With the map focused: arrows pan, + and − zoom, Enter sets a vertex at the crosshair. You can drag a vertex to correct it.",
+  "Mapa satelital Sentinel-2 de 10 m (de cerca) y mapa de referencia OpenStreetMap (de lejos), servidos desde este mismo despliegue. Desplaza y acerca; haz clic para fijar un vértice, o centra la mira y pulsa «Fijar vértice en la mira». Con el mapa enfocado: flechas desplazan, + y − acercan, Enter fija un vértice en la mira. Puedes arrastrar un vértice para corregirlo.": "10 m Sentinel-2 satellite map (close up) and OpenStreetMap reference map (zoomed out), served from this same deployment. Pan and zoom; click to set a vertex, or center the crosshair and press “Set vertex at the crosshair”. With the map focused: arrows pan, + and − zoom, Enter sets a vertex at the crosshair. You can drag a vertex to correct it.",
   "Mapa para dibujar la parcela. Centro: longitud {lon}, latitud {lat}. Zoom {z}.": "Map for drawing the plot. Center: longitude {lon}, latitude {lat}. Zoom {z}.",
   "Cargando el mapa local…": "Loading the local map…",
   "Centro de la mira": "Crosshair center",
@@ -535,6 +535,7 @@ export const EN_CAMPO: Record<string, string> = {
   "Fijar vértice en la mira": "Set vertex at the crosshair",
   "Centrar el mapa aquí": "Center the map here",
   "Fuente cartográfica": "Map source",
+  "imagen Copernicus Sentinel-2 (10 m, compuesto de las observaciones despejadas de los últimos meses) al acercar; OpenStreetMap al alejar, si este despliegue la preparó": "Copernicus Sentinel-2 imagery (10 m, composite of recent clear observations) when zoomed in; OpenStreetMap when zoomed out, if this deployment prepared it",
   "extracto del": "extract of",
   "Es una referencia visual: no acredita límites de propiedad, precisión GPS, deforestación ni conformidad, y los vértices NO se ajustan a elementos del mapa.": "It is a visual reference: it does not prove property boundaries, GPS accuracy, deforestation or conformity, and vertices are NOT snapped to map features.",
 };

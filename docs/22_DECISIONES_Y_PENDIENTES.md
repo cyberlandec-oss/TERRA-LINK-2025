@@ -199,6 +199,17 @@ cobertura y limitaciones a la vista). **No es validación jurídica ni adopción
 cambia ninguna conclusión: `UNDETERMINED`, `RISK_CATALOG_APPROVED` (sigue `NOT_EVALUABLE`), `READY` y el despacho no
 cambian. Sigue pendiente D-07.5/D-07.6 y la revisión regulatoria. Contenido y opciones: `docs/decisiones/D-07-MATRIZ-CATALOGO.md` §5.
 
+### D-60 — Mapa base satelital Sentinel-2 en toda la plataforma — **ADOPTADA por el propietario (2026-12-28)**
+- Pedido: usar Copernicus Sentinel-2 para todos los mapas, porque muestra la vegetación. Se deja el mapa de calles a color de OpenStreetMap.
+- Implementación:
+  - el estilo común (`infra/maps/estilo.json`) usa la capa satelital desde zoom 10;
+  - el servicio `field-imagery` genera las teselas (compuesto sin nubes, zooms 10–14, solo Ecuador) y `maps` las guarda y sirve;
+  - el mapa funciona aunque no estén preparados los datos de OpenStreetMap.
+  
+  Detalle en `infra/maps/README.md`.
+- No cambia roles, permisos, pantallas ni menús. Es una referencia visual: no prueba límites ni ausencia de deforestación.
+- Pendiente, a pedido del propietario: corregir lo agregado fuera del alcance de la PWA del productor (D-59 §4 y §5: entregas del técnico, zonas del administrador y pestañas nuevas). La PWA debe ser la misma plataforma, instalable solo para el productor.
+
 ### D-59 — Campo sin conexión solo por web (PWA); app nativa `apps/mobile` en SUSPENSO — **ADOPTADA por el propietario (2026-12-28)**
 
 Motivo del propietario: terminar lo antes posible y **solo en web**. El productor captura en terrenos sin señal y una PWA instalable lo resuelve sin la validación larga de una app nativa en teléfono real.

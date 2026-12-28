@@ -1,5 +1,5 @@
 FROM debian:bookworm-slim
-RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-gdal ca-certificates && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-gdal python3-numpy ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY imagery.py /app/imagery.py
 COPY imagery_test.py /app/imagery_test.py
