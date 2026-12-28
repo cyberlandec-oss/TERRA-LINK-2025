@@ -3,7 +3,10 @@
 ## D-59: campo sin conexión solo por web (PWA) y app nativa en suspenso (2026-12-28)
 - La app nativa `apps/mobile` queda **SUSPENDIDA** (se conserva y no se borra).
 - Se **reintegra la PWA `/campo-offline`** de la rama `feat/campo-offline-jornada`. La migración pasa a `0098_campo_offline_pwa` y el ADR a 0011.
-- Pruebas dirigidas tras integrar: API 4/4, web 31/31, service worker 3/3 y Chromium 1/1. Falta la validación integral del candidato.
+- **`npm run validate` APROBADA** sobre `8cc6a03` (reintegración) y sobre `717a992` (errores de red en español): API 1398/1398, web 32/32, mcp 20/20 y E2E 261.
+- Desplegada en local y comprobada con la cuenta DEMO del productor, vinculada a su ficha propia DEMO-RV-010: captura sin red, reapertura sin red y sincronización sin pendientes.
+- Detalle en `qa/CAMPO_PWA_2026-11-25.md`.
+- Pendientes: el servicio de mapas con la imagen de la zona, el teléfono real (sin APK) y las entregas sin conexión.
 
 ## Decisión D-58 y resumen de estado (2026-12-28)
 - Análisis de Koltiva, Satelligence y Sylva: `contexto/ANALISIS_COMPETIDORES_EUDR_2026-12-28.md`.
