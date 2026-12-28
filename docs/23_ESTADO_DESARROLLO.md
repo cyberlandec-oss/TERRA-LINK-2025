@@ -1,5 +1,12 @@
 # Estado compartido de desarrollo
 
+## UX — «ojito» para mostrar u ocultar la contraseña en web y móvil — DONE_LOCAL (validado sobre 7994583, 2026-12-28)
+- **Hecho:** componente web `apps/web/lib/password-input.tsx` en el inicio de sesión (sustituye el botón de texto «Mostrar»), aceptar invitación (2), autorizar acceso, solicitud de acceso a la plataforma y clave de EUDR IS. Móvil: `PasswordField` en `apps/mobile/src/ui/kit.tsx` (ojo dibujado con vistas, sin dependencias nuevas) en el inicio de sesión. Cumple UX_UI §Acceso («mostrar/ocultar contraseña»; permite pegar y gestor de contraseñas).
+- **Accesibilidad:** botón `type="button"` con `aria-pressed`, alcanzable con teclado; nombre «Mostrar clave» / «Ocultar clave» (inglés: Show/Hide password), distinto de la etiqueta «Contraseña» para que los selectores por etiqueta sigan siendo únicos.
+- **Pruebas:** E2E nueva en `organizaciones-usuarios.spec.ts`; móvil typecheck y 64/64 pruebas; vista web móvil comprobada (oculta → visible → oculta, valor conservado).
+- **`npm run validate` sobre `7994583`: APROBADA** — servicios, analizador ráster, typecheck, lint, build, OpenAPI, API 1393/1393, web 27/27, mcp 20/20, E2E 258/258. Registro `validation-results/2026-12-28T03-32-52-944Z/` (ignorado por git).
+- El mismo cambio se hizo en el CRM del repositorio del sitio (`main` `fa6daae`). El APK registrado no se recompiló: el cambio móvil entra en el próximo build nativo.
+
 ## D-57 E1 + E2 — Demo de autoservicio implementada en Terra Link y el CRM (local, 2026-12-24)
 - **Hecho:** migración aditiva `0096`; servicio y rutas `apps/api/src/demo/` (provisión firmada para el CRM, gestión del súper administrador con `demo_trial:manage`, datos de ejemplo por la API real, tarea de vencimiento, cierre y eventos); límites de demo (webhooks, satélite, concesiones); pantalla **Plataforma → Demos de autoservicio**; OpenAPI regenerado; docs 06/07/09, ADR-0010 aceptada.
 - **Pruebas dirigidas:** `test/demo-trials.int-spec.ts` 13/13; regresiones `access-grants`, `webhooks`, `organizations`, `members`, `satellite`, `authz` en verde; web `lib/` 27/27.
