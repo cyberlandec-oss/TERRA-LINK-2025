@@ -329,13 +329,18 @@ await transicion('T14', 'Destinatario externo (BUYER) consulta SOLO lo concedido
   return sinIdentidad && sinGeometria && ajeno >= 400 ? ok(`concesión LOT vigente 24 h (otorgada por la administración vía API): el destinatario ve la proyección autorizada; sin identidad=${sinIdentidad}, sin geometrías=${sinGeometria}; el recurso en el espacio de la cooperativa le responde HTTP ${ajeno}`) : { categoria: 'DEFECTO', detalle: `sinIdentidad=${sinIdentidad} sinGeometria=${sinGeometria} acceso directo=${ajeno}` };
 });
 
-await transicion('T15', 'Exportadora: ¿recibe los lotes de la cooperativa? (traspaso entre organizaciones)', 'trazabilidad.exportadora', async (page, s) => {
+await transicion('T15', 'Exportadora: traspasos entre organizaciones (D4) visibles para su rol de trazabilidad; sin acceso directo a los lotes de Río Verde', 'trazabilidad.exportadora', async (page, s) => {
+  // Hasta 2026-12-18 esto se registraba como NO_DEFINIDO. Los traspasos de custodia (D4, opción a) existen: la exportadora recibe material
+  // mediante un traspaso aceptado y recibido, nunca leyendo los lotes de otra organización.
   const exp = (await pedir(s.token, 'GET', '/api/v1/organizations')).b.find((o) => o.name.includes('Exportadora'));
-  const lotes = lista((await pedir(s.token, 'GET', `/api/v1/organizations/${exp.id}/lots?limit=100`)).b);
-  const rv = lista((await pedir(s.token, 'GET', `/api/v1/organizations/${org.id}/lots?limit=1`)).b);
-  await page.goto(`${WEB}/organizaciones/${exp.id}/lotes`);
+  const tr = await pedir(s.token, 'GET', `/api/v1/organizations/${exp.id}/custody-transfers`);
+  const rv = await pedir(s.token, 'GET', `/api/v1/organizations/${org.id}/lots?limit=1`);
+  await page.goto(`${WEB}/organizaciones/${exp.id}/traspasos`);
   await page.waitForTimeout(2500);
-  return { categoria: 'NO_DEFINIDO', detalle: `la Exportadora tiene ${lotes.length} lotes y su rol de trazabilidad no ve los de Río Verde (consulta a Río Verde: HTTP ${rv.length === 0 ? '403/404' : '200'}). La documentación define concesiones de LECTURA (P1-001) y el intercambio con GUIA (P1-006), pero no un traspaso de lotes entre organizaciones: no se implementa por interpretación` };
+  const t = await texto(page);
+  if (tr.s !== 200 || !/Traspasos/.test(t)) return { categoria: 'DEFECTO', detalle: `traspasos no disponibles para el rol de trazabilidad (HTTP ${tr.s})` };
+  if (rv.s === 200) return { categoria: 'DEFECTO', detalle: 'la exportadora lee lotes de Río Verde sin concesión ni traspaso' };
+  return ok(`pantalla de Traspasos disponible (${lista(tr.b).length} traspaso(s) visibles); los lotes de Río Verde le responden HTTP ${rv.s} (sin acceso directo, correcto)`);
 });
 
 for (const r of resultados) void r;
