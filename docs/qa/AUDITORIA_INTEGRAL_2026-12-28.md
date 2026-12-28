@@ -212,3 +212,17 @@ Hallazgos de la app móvil:
 3. Analizar la parcela, nueva instantánea, revisión, aprobación y exportación del paquete interno.
 
 El paquete exportado sería **interno**. No es una presentación DDS: la presentación en TRACES queda para después, por decisión del propietario.
+
+**Avance posterior en el análisis satelital (2026-12-28).**
+- Con la autorización del propietario, **WHISP** quedó como proveedor principal (`SELECTED`, referencia «D-09 parte B…»), solo en la base local.
+- `SATELLITE_LIVE_CALLS=enabled` se activó en el `.env` local.
+- Se creó el entorno de red «Terra Link», con acceso a `whisp.openforis.org` y `data-api.globalforestwatch.org`. Whisp responde: `GET /` da 200.
+- **Bloqueo:** sin clave, Whisp devuelve `401 auth_missing_api_key`.
+  - En esta instalación no hay clave de Whisp. El ensayo real del 2026-10-29 se hizo en el equipo del propietario.
+  - Desde esta sesión no se puede guardar una credencial de red.
+  - El `WHISP_API_KEY` del `.env` local es un marcador sin valor real.
+- **Para terminar:**
+  1. Guardar la clave real de Whisp, por una de estas dos vías: en el `.env` local (`WHISP_API_KEY`) o como secreto de red del entorno «Terra Link» (cabecera `x-api-key`, host `whisp.openforis.org`).
+  2. Reiniciar la API y el worker.
+  3. Autorizar la parcela CAD-1228171304 y analizarla.
+  4. Sacar la instantánea 3, aprobar y exportar el paquete interno.
