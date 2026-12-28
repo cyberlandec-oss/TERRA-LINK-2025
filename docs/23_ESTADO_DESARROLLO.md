@@ -1,5 +1,16 @@
 # Estado compartido de desarrollo
 
+## Auditoría integral por roles, aprobaciones y app móvil (2026-12-28)
+- Informe: `qa/AUDITORIA_INTEGRAL_2026-12-28.md`.
+- **Alcance:** 22 contextos usuario×organización, 1001 páginas recorridas sin caídas, circuitos de aprobación entre roles ejecutados con datos DEMO, y comprobación móvil (`npm run check -- --api`).
+- **Pendientes de desarrollo** (siguiente entrega recomendada, una sola validación):
+  - **H-01:** el borrador de entrega no permite elegir producto ni origen en la web.
+  - **H-02:** la elevación aprobada no se puede usar desde Miembros.
+  - **H-03 a H-08:** avisos obsoletos, enlaces sin permiso, demos deshabilitadas y formato de fecha.
+  - **M-01 y M-02 (móvil):** pestaña Captura sin control por permiso; códigos de rol sin traducir.
+- **A-11 y D-57:** su código está incluido en la validación APROBADA de `7994583`, así que pueden registrarse como DONE_LOCAL.
+- **Sin cambios:** porcentajes 42/60 (70 %) y 30/44 (68,2 %); intervenciones externas P1–P8.
+
 ## UX — «ojito» para mostrar u ocultar la contraseña en web y móvil — DONE_LOCAL (validado sobre 7994583, 2026-12-28)
 - **Hecho:** componente web `apps/web/lib/password-input.tsx` en el inicio de sesión (sustituye el botón de texto «Mostrar»), aceptar invitación (2), autorizar acceso, solicitud de acceso a la plataforma y clave de EUDR IS. Móvil: `PasswordField` en `apps/mobile/src/ui/kit.tsx` (ojo dibujado con vistas, sin dependencias nuevas) en el inicio de sesión. Cumple UX_UI §Acceso («mostrar/ocultar contraseña»; permite pegar y gestor de contraseñas).
 - **Accesibilidad:** botón `type="button"` con `aria-pressed`, alcanzable con teclado; nombre «Mostrar clave» / «Ocultar clave» (inglés: Show/Hide password), distinto de la etiqueta «Contraseña» para que los selectores por etiqueta sigan siendo únicos.
