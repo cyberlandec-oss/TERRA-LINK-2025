@@ -199,6 +199,18 @@ cobertura y limitaciones a la vista). **No es validación jurídica ni adopción
 cambia ninguna conclusión: `UNDETERMINED`, `RISK_CATALOG_APPROVED` (sigue `NOT_EVALUABLE`), `READY` y el despacho no
 cambian. Sigue pendiente D-07.5/D-07.6 y la revisión regulatoria. Contenido y opciones: `docs/decisiones/D-07-MATRIZ-CATALOGO.md` §5.
 
+### D-58 — Alcance sin presentación en TRACES y legalidad como lista configurable — **ADOPTADA por el propietario (2026-12-28)**
+
+Fuente: `docs/contexto/ANALISIS_COMPETIDORES_EUDR_2026-12-28.md` (Koltiva, Satelligence, Sylva/ITC). El propietario aceptó registrar el análisis y su recomendación.
+1. **Sin «DDS aprobada» ni presentación en TRACES en la hoja de ruta actual.**
+   - En el sistema de la UE la DDS se presenta y recibe un número de referencia; nadie la aprueba. La presenta el operador de la UE (normalmente el importador), no la cooperativa ni la exportadora de Ecuador.
+   - El conector EUDR-IS ya construido (P1-007) se **conserva desactivado** para un cliente importador futuro. No se ejecuta ni se amplía ahora.
+2. **Entregable principal:** el paquete DD descargable (`DD_PACKAGE`) para que el importador presente su DDS. Siguen vigentes READY/EXPORTED ≠ DDS y la advertencia del paquete.
+3. **Legalidad:** el perfil legal pasa a ser una **lista de verificación configurable que revisa el propio cliente**. La revisión legal externa (P3) deja de bloquear la operación. Se mantiene «no acredita cumplimiento».
+4. **Siguiente paso técnico:** exportar la geolocalización del lote como GeoJSON en el formato que pide el sistema de la UE, junto al paquete.
+
+No cambia: autorización por rol, versionado, bloqueo de lo no evaluado, análisis satelital real (Whisp) y la distinción entre DONE_LOCAL, producción y conformidad.
+
 ### D-57 — Demo de autoservicio de 3 a 5 días provisionada desde el CRM — **ACEPTADA (2026-12-24); E1 implementada en local**
 
 **Adopción (2026-12-24):** el propietario respondió «Puedes empezar». Se adoptan la opción 2 del análisis del súper administrador (cuenta de servicio + apartado «Demos» en `/plataforma`) y las recomendaciones de las 8 decisiones: entorno de demos en servidor, diagnóstico obligatorio, umbrales de MKT-16 §4, acceso por enlace para definir contraseña, productor → demo guiada, retención de 30 días, excepción a «sin cuentas DEMO» **solo** en el entorno de demos, y condiciones de demo con revisión legal. Diferencias de la implementación (cierre en lugar de eliminación física; vencimiento = solo lectura): ADR-0010, «Implementación E1». **Pendiente:** eliminación física (decisión aparte), servidor del entorno de demos (E4), revisión legal de las condiciones.

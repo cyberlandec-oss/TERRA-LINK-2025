@@ -1,5 +1,13 @@
 # Estado compartido de desarrollo
 
+## Decisión D-58 y resumen de estado (2026-12-28)
+- Análisis de Koltiva, Satelligence y Sylva: `contexto/ANALISIS_COMPETIDORES_EUDR_2026-12-28.md`.
+- **D-58 adoptada:**
+  - sin «DDS aprobada» ni presentación en TRACES en la hoja de ruta actual (conector EUDR-IS guardado y desactivado);
+  - el entregable es el paquete descargable para el importador;
+  - la legalidad pasa a lista configurable que revisa el cliente.
+- Estado y próximos pasos: `sesiones/RESUMEN_ESTADO_Y_PROXIMOS_PASOS_2026-12-28.md`. Siguiente entrega recomendada: exportación GeoJSON del lote y perfil legal configurable.
+
 ## Diligencia debida de punta a punta con configuración ficticia (2026-12-28)
 - Detalle: `qa/AUDITORIA_INTEGRAL_2026-12-28.md` §8. H-11 corregido y T15 actualizado (commit `2e436a6`, **`npm run validate` APROBADA**, registro `validation-results/2026-12-28T17-18-28-139Z`; H-11 comprobado en el despliegue local).
 - Expediente DD-2026-00002 (LOT-2026-00005, DEMO Río Verde): 14/16 requisitos cumplidos con cada rol y la configuración regulatoria FICTICIA (solo base local).
