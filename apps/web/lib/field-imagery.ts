@@ -28,8 +28,18 @@ function validPackage(value: unknown): value is ImageryPackage {
     Number.isSafeInteger(p.bytes) && p.bytes > 0 && p.bytes <= MAX_BYTES;
 }
 
+/** Fallo de red hacia el servidor de imágenes: mensaje en español con la salida posible, nunca el texto técnico del navegador. */
+const SIN_SERVIDOR_IMAGENES = 'El servidor de imágenes satelitales no responde. Puedes capturar sin fondo y descargar la imagen cuando vuelva a estar disponible.';
+async function fetchImagery(url: string, timeoutMs: number): Promise<Response> {
+  try {
+    return await fetch(url, { cache: 'no-store', credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(timeoutMs) });
+  } catch {
+    throw new Error(SIN_SERVIDOR_IMAGENES);
+  }
+}
+
 export async function listImageryPackages(): Promise<ImageryPackage[]> {
-  const response = await fetch(`${FIELD_MAPS_URL}/offline/manifest.json`, { cache: 'no-store', credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(15000) });
+  const response = await fetchImagery(`${FIELD_MAPS_URL}/offline/manifest.json`, 15000);
   if (!response.ok) throw new Error('No hay paquetes satelitales publicados en este servidor. Puedes capturar sin fondo.');
   const text = await response.text();
   if (text.length > 256000) throw new Error('El catálogo de imágenes supera el tamaño permitido.');
@@ -40,7 +50,7 @@ export async function listImageryPackages(): Promise<ImageryPackage[]> {
 
 export async function downloadImageryPackage(metadata: ImageryPackage): Promise<DownloadedImagery> {
   if (!validPackage(metadata)) throw new Error('El paquete satelital no es válido.');
-  const response = await fetch(`${FIELD_MAPS_URL}${metadata.image_url}`, { cache: 'no-store', credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(60000) });
+  const response = await fetchImagery(`${FIELD_MAPS_URL}${metadata.image_url}`, 60000);
   if (!response.ok || !response.headers.get('content-type')?.includes('image/png')) throw new Error('No se pudo descargar la imagen satelital.');
   const reader = response.body?.getReader();
   if (!reader) throw new Error('El navegador no permite verificar la descarga de imágenes.');

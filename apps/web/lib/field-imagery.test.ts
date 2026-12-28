@@ -18,6 +18,11 @@ describe('paquetes satelitales de campo', () => {
     fetcher.mockResolvedValue(new Response(JSON.stringify({ packages: [{ ...metadata, image_url: 'https://externo.invalid/a.png' }] })));
     await expect(listImageryPackages()).rejects.toThrow('no es válido');
   });
+  it('sin servidor de imágenes explica en español que se puede capturar sin fondo', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    await expect(listImageryPackages()).rejects.toThrow('El servidor de imágenes satelitales no responde. Puedes capturar sin fondo');
+    await expect(downloadImageryPackage(await fixture())).rejects.toThrow('no responde');
+  });
   it('verifica tamaño y hash antes de entregar bytes para almacenamiento', async () => {
     const metadata = await fixture();
     vi.stubGlobal('crypto', webcrypto);

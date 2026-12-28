@@ -5,7 +5,8 @@ import { fieldShellReady, prepareShell } from '../../lib/field-shell';
 import { listImageryPackages, downloadImageryPackage, type ImageryPackage } from '../../lib/field-imagery';
 import { FieldOfflineStore, fieldDeviceId, fieldStorageStatus, type FieldDraft, type FieldSample, type FieldSetup, type Geometry } from '../../lib/field-offline/store';
 
-const errorText=(error:unknown)=>error instanceof Error?error.message:'No se pudo completar la acción. Lo guardado anteriormente se conserva.';
+// Un TypeError de fetch es un fallo de red (sin señal o servidor caído): se explica en español y se dice qué se conserva.
+const errorText=(error:unknown)=>error instanceof TypeError?'No hay conexión con el servidor. Lo guardado en este teléfono se conserva; vuelve a intentarlo cuando tengas señal.':error instanceof Error?error.message:'No se pudo completar la acción. Lo guardado anteriormente se conserva.';
 export default function FieldPage() {
   const [org,setOrg]=useState(''); const [pin,setPin]=useState(''); const [accounts,setAccounts]=useState<string[]>([]); const [account,setAccount]=useState('');
   const [store,setStore]=useState<FieldOfflineStore|null>(null);const [drafts,setDrafts]=useState<FieldDraft[]>([]);const [notice,setNotice]=useState('');const [busy,setBusy]=useState(false);
