@@ -168,3 +168,47 @@ Hallazgos de la app móvil:
 - Se solicitó y aprobó una elevación nueva de 15 minutos, que vence sola.
 - La migración 0097 se aplicó (aditiva).
 - No hubo seed, resets ni respaldos.
+
+## 8. Diligencia debida de punta a punta con configuración ficticia (2026-12-28)
+
+**Objetivo.** Llevar un lote real de la organización DEMO Río Verde desde la entrega hasta un expediente de diligencia debida aprobado y exportado, con cada aprobación hecha por el rol que corresponde y sin forzar nada en la base.
+
+**Correcciones de esta entrega (commit `2e436a6`).**
+- **H-11 corregido:** el enlace «Ver o extraer» de una versión ya no se ofrece cuando el contenido del documento está restringido (`content_access = RESTRICTED`) para ese rol.
+- **T15 de `cadena-integral-web.mjs` actualizado:** decía «NO_DEFINIDO» porque se escribió antes de los traspasos de custodia. Ahora comprueba que la exportadora ve su pantalla de Traspasos y que **no** puede leer los lotes de Río Verde directamente.
+
+**Validación y despliegue.**
+- **`npm run validate` sobre `2e436a6`: APROBADA.** API 1394/1394, web 27/27, mcp 20/20, E2E 260 aprobadas. Registro `validation-results/2026-12-28T17-18-28-139Z`.
+- Web recompilada y desplegada en local.
+- H-11 comprobado: el auditor ve el aviso de contenido restringido y ningún enlace de extracción. La administración sí ve el enlace.
+
+**Configuración regulatoria FICTICIA (solo en la base local, nunca como migración): `e2e/review/dd-configuracion-ficticia.mjs`.**
+- Perfil legal **9.0.0** «FICTICIO · DEMO LOCAL» completo, con 9 materias y fuente `example.test`. La revisión legal la registró el superadministrador con un revisor ficticio.
+- Catálogo de riesgo **9.1.0** derivado de 1.0.3, vinculado a ese perfil.
+- Configuración de geolocalización **9.0.0**, aplicable a Río Verde.
+- La administración de Río Verde adoptó las tres.
+- Los perfiles reales (0.1.0 PARCIAL y 0.2.0 borrador) **no se tocaron**. La configuración ficticia no acredita nada sobre la normativa de Ecuador.
+
+**Recorrido (lote LOT-2026-00005, expediente DD-2026-00002).**
+- `cadena-integral-web.mjs`: T1–T14 aprobadas en la web. Cubren parcela, entrega, recepción, calidad, transformación, riesgo, mitigación, expediente, comprador, embarque, reserva y concesión.
+- `dd-tramo-final.mjs`, por la API real y con cada rol:
+  - **Administración:** país de producción; perfil técnico de la parcela (MEETS_PROFILE); nota de entrega ficticia analizada por el antivirus y vinculada; aporte y envío de la mitigación; nueva evaluación de riesgo. Sube además la escritura, porque el responsable EUDR **no** puede subir documentos con datos personales (comportamiento correcto).
+  - **Responsable EUDR:**
+    - evaluación legal de la parcela: 9 obligaciones satisfechas con evidencia propia del sujeto;
+    - verificación de la mitigación (persona distinta de quien la ejecutó);
+    - revisión del riesgo y conclusión humana DESPRECIABLE, con 5 carencias justificadas;
+    - instantánea 2.
+
+**Resultado de la instantánea 2.**
+- **14 de 16 requisitos cumplidos.**
+- Quedan dos requisitos, los dos por la misma causa, que es **el análisis satelital real de la parcela**:
+  - `DEFORESTATION_ANALYSIS`: no evaluable.
+  - `RISK_NO_BLOCKING_FINDINGS`: no evaluable, porque la regla `SATELLITE_COVERAGE_UNKNOWN` sigue sin evaluar.
+- El sistema **no** presume favorable lo no evaluado, y por eso el expediente sigue BLOQUEADO. Es el comportamiento que exige la documentación raíz.
+
+**Lo que falta para APROBAR y EXPORTAR.**
+1. Registrar en la plataforma la selección de Whisp como proveedor principal (decisión D-09 parte B) y activar las llamadas reales en la instalación local. Esto lo debe autorizar el propietario en esta sesión.
+2. Dar acceso de red a `whisp.openforis.org` y la clave de Whisp.
+3. Analizar la parcela, nueva instantánea, revisión, aprobación y exportación del paquete interno.
+
+El paquete exportado sería **interno**. No es una presentación DDS: la presentación en TRACES queda para después, por decisión del propietario.

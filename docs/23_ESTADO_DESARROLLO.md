@@ -1,5 +1,11 @@
 # Estado compartido de desarrollo
 
+## Diligencia debida de punta a punta con configuración ficticia (2026-12-28)
+- Detalle: `qa/AUDITORIA_INTEGRAL_2026-12-28.md` §8. H-11 corregido y T15 actualizado (commit `2e436a6`, **`npm run validate` APROBADA**, registro `validation-results/2026-12-28T17-18-28-139Z`; H-11 comprobado en el despliegue local).
+- Expediente DD-2026-00002 (LOT-2026-00005, DEMO Río Verde): 14/16 requisitos cumplidos con cada rol y la configuración regulatoria FICTICIA (solo base local).
+- Bloqueo restante: el análisis satelital real de la parcela (DEFORESTATION_ANALYSIS y RISK_NO_BLOCKING_FINDINGS). Necesita la selección registrada de Whisp (D-09 B), las llamadas reales activas en local, red hacia whisp.openforis.org y la clave.
+- La presentación oficial en TRACES queda diferida por decisión del propietario.
+
 ## Auditoría integral por roles, aprobaciones y app móvil (2026-12-28)
 - Informe: `qa/AUDITORIA_INTEGRAL_2026-12-28.md`.
 - **Alcance:** 22 contextos usuario×organización, 1001 páginas recorridas sin caídas, circuitos de aprobación entre roles ejecutados con datos DEMO, y comprobación móvil (`npm run check -- --api`).
