@@ -42,6 +42,8 @@ export const EN: Record<string, string> = {
   'Contraseña': 'Password',
   'Ocultar': 'Hide',
   'Mostrar': 'Show',
+  'Mostrar clave': 'Show password',
+  'Ocultar clave': 'Hide password',
   'Ingresando…': 'Signing in…',
   'o': 'or',
   'Entrar con {proveedor}': 'Sign in with {proveedor}',

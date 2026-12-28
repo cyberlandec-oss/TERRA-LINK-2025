@@ -15,7 +15,7 @@ import { sessionLimitNotice, type StoredSession } from '../core/session';
 import { SERVER_URL_HELP, validateServerUrl } from '../core/server-url';
 import { FRESH_MAX_AGE_S, ageSeconds, isFresh, locationErrorMessage, qualityNotice, qualityOf, readingFrom, type Reading } from '../core/ubicacion';
 import type { DatasetPlot, DraftView, LocalStore, RecoveryReport } from '../core/store';
-import { Badge, Button, Card, Field, Notice, T, s } from './kit';
+import { Badge, Button, Card, Field, PasswordField, Notice, T, s } from './kit';
 import { Altas } from './altas';
 import { MapaCard } from './mapa-card';
 import { Soportes, SUPPORT_STATE } from './soportes';
@@ -136,7 +136,7 @@ function Login({ onDone }: { onDone: (x: StoredSession) => void }) {
         {isWebPreview ? <Text style={s.muted}>Servidor: SIMULADO en el navegador (sin conexión con la API).</Text>
           : <Field label="Servidor (URL de la API)" value={api} onChangeText={setApi} autoCapitalize="none" autoCorrect={false} keyboardType="url" />}
         <Field label="Correo" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" />
-        <Field label="Contraseña" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" />
+        <PasswordField label="Contraseña" value={password} onChangeText={setPassword} autoComplete="password" />
         {error && <Notice tone="blocked" title="No se pudo iniciar sesión">{error}</Notice>}
         <Button label={busy ? 'Conectando…' : 'Iniciar sesión'} onPress={() => void go()} disabled={busy || !email || !password} />
       </ScrollView>

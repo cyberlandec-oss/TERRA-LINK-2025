@@ -59,6 +59,20 @@ test('login con credenciales incorrectas muestra error recuperable', async ({ pa
   await expect(page.locator('.error[role="alert"]')).toContainText('Correo o contraseña incorrectos.');
 });
 
+test('el ojito muestra y oculta la contraseña sin enviar el formulario', async ({ page }) => {
+  await page.goto('/');
+  const campo = page.getByLabel('Contraseña');
+  await campo.fill('clave-de-prueba-123');
+  await expect(campo).toHaveAttribute('type', 'password');
+  await page.getByRole('button', { name: 'Mostrar clave' }).click();
+  await expect(campo).toHaveAttribute('type', 'text');
+  await expect(page.getByRole('button', { name: 'Ocultar clave' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(campo).toHaveValue('clave-de-prueba-123');
+  await expect(page.locator('.error[role="alert"]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ocultar clave' }).click();
+  await expect(campo).toHaveAttribute('type', 'password');
+});
+
 test('SUPER_ADMIN crea organizaciones e invita al administrador', async ({ browser }) => {
   superPage = await (await browser.newContext()).newPage();
   await login(superPage, SUPER_EMAIL, process.env.E2E_SUPER_PASSWORD!);

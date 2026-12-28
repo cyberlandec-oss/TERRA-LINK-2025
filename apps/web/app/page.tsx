@@ -5,6 +5,7 @@ import { Logo } from '../lib/brand';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ApiError, api, session } from '../lib/api';
 import { LanguageSwitcher, useI18n } from '../lib/i18n';
+import { PasswordInput } from '../lib/password-input';
 
 // UI-01 Acceso (docs/UX_UI.md §10.1). Sin registro público ni recuperación: no están implementados.
 // Acceso federado (OIDC con PKCE) solo si el despliegue lo habilita; el acceso con contraseña sigue siempre disponible.
@@ -27,7 +28,6 @@ export default function LoginPage() {
   const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<Mensaje | null>(null);
   const [busy, setBusy] = useState(false);
   const [sso, setSso] = useState<{ enabled: boolean; label: string | null } | null>(null);
@@ -81,12 +81,7 @@ export default function LoginPage() {
             <label htmlFor="email">{t('Correo')}</label>
             <input id="email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
             <label htmlFor="password">{t('Contraseña')}</label>
-            <div className="password-row">
-              <input id="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-              <button type="button" className="secondary inline" aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>
-                {showPassword ? t('Ocultar') : t('Mostrar')}
-              </button>
-            </div>
+            <PasswordInput id="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
             {error && (
               <div className="error" role="alert">
                 <p className="alert-title">{error.title}</p>

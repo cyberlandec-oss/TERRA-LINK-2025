@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Logo } from '../../lib/brand';
 import { ApiError, api, session } from '../../lib/api';
 import { Alert, ErrorPanel, Loading } from '../../lib/ui';
+import { PasswordInput } from '../../lib/password-input';
 
 // A-11 fase 2 / D-56 — Consentimiento para conectar un asistente de IA (Claude.ai, ChatGPT) por OAuth.
 // La API llega aquí con `?solicitud=<id>`. La PERSONA, con su sesión de Terra Link, ve qué aplicación pide acceso, a qué
@@ -87,7 +88,7 @@ export default function AutorizarPage() {
           </div>
           <div>
             <label htmlFor="az-pass">Contraseña</label>
-            <input id="az-pass" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+            <PasswordInput id="az-pass" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
           </div>
           <div className="actions"><button type="submit" disabled={busy} aria-busy={busy}>{busy ? 'Entrando…' : 'Iniciar sesión'}</button></div>
         </form>
