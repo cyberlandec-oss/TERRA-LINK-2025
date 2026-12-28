@@ -100,6 +100,7 @@ import * as m0095 from './migrations/0095_a11_aplicaciones_conectadas';
 import * as m0096 from './migrations/0096_d57_demo_autoservicio';
 import * as m0097 from './migrations/0097_kde_nota_operaciones_posteriores';
 import * as m0098 from './migrations/0098_campo_offline_pwa';
+import * as m0099 from './migrations/0099_zonas_imagen_campo';
 
 // Las migraciones se registran explícitamente (orden por nombre). Nunca editar una ya publicada.
 const MIGRATIONS: Record<string, Migration> = {
@@ -201,6 +202,7 @@ const MIGRATIONS: Record<string, Migration> = {
   '0096_d57_demo_autoservicio': m0096,
   '0097_kde_nota_operaciones_posteriores': m0097,
   '0098_campo_offline_pwa': m0098,
+  '0099_zonas_imagen_campo': m0099,
 };
 
 class StaticMigrationProvider implements MigrationProvider {

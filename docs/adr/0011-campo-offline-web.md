@@ -31,6 +31,17 @@ El propietario sustituye el cierre Android nativo y teléfono físico por un rec
 - No hay permiso de jornada firmado: la sincronización P0-024 reautoriza en el servidor cada operación, y esa es la autoridad.
 - Cantidades: decimal exacto en kg (texto, hasta 3 decimales), sin coma flotante.
 
+## Ampliación 2026-12-28: zonas preparadas desde la web (D-59 §5)
+
+- Tabla `field_imagery_zones` (migración 0099), aditiva y por organización.
+- El corredor `FieldImageryRunner` corre en el worker y reclama con `FOR UPDATE SKIP LOCKED` y token de arrendamiento. La llamada al servicio va fuera de toda transacción.
+- Solo acepta metadatos que describen exactamente `/offline/<id>.png`: SHA-256, tamaño ≤ 25 MB y fecha.
+- Servicio `field-imagery` (`infra/field-imagery/imagery.py`): la misma lógica sirve como servicio interno y como comando.
+  - Lista cerrada de orígenes (`earth-search.aws.element84.com`, `sentinel-cogs.s3…amazonaws.com/*.tif`).
+  - Publicación atómica (archivo temporal y luego renombrado), sin sobrescribir.
+  - No registra coordenadas en sus registros.
+- La PWA combina las zonas de su organización (API autenticada) con el manifiesto público y verifica igual el tamaño, la huella y la firma PNG.
+
 ## Límites declarados
 
 No hay login ni renovación de autorización sin red. Revocaciones solo pueden conocerse al reconectar. El navegador puede denegar persistencia, quedarse sin espacio o perder datos si el usuario borra el sitio: informar, no prometer almacenamiento infalible. El PIN no sustituye el cifrado del dispositivo ni protege frente a scripts maliciosos del mismo origen mientras el almacén esté desbloqueado. Sentinel-2 tiene resolución nativa de 10 m; ampliar no crea detalle ni prueba linderos, titularidad o conformidad EUDR. La fecha de preparación no es la fecha de adquisición.

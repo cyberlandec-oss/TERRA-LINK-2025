@@ -645,6 +645,13 @@ si una variable está puesta se mira su **efecto** (por ejemplo `live_calls_enab
 - `npx jest --runInBand test/shipments.int-spec.ts` (desde `apps/api`): autorización, reservas concurrentes e idempotentes, preflight real bloqueado y mecánica de despacho con preflight sintético.
 - `node e2e/review/embarques-web.mjs`: flujo en navegador con datos DEMO (comprador, embarque, reserva, preflight bloqueado, cancelación), roles sin permiso, auditor y 390 px. Cancela al empezar los embarques de revisión que quedaran en preparación. Evidencia en `docs/qa/embarques/`.
 
+## Zonas de imagen de campo desde la web (D-59 §5, 2026-12-28)
+
+- Servicio `field-imagery` (perfil `app`): `docker compose --profile app up -d field-imagery maps`.
+- Con API y worker por npm, se levanta con `docker run` según `infra/maps/README.md`; el worker usa `FIELD_IMAGERY_URL`, por omisión `http://127.0.0.1:8093`.
+- `npm run validate` construye la imagen y ejecuta sus pruebas sin red (pasos `servicio-zonas-imagen` y `servicio-zonas-imagen-pruebas`).
+- Prueba de integración: `npm test -w apps/api -- --runInBand test/zonas-imagen-campo.int-spec.ts`. Prueba de navegador: `npm run test:e2e -- zonas-campo`.
+
 ## Cartografía local y prueba manual de A-01 (2026-10-20)
 
 ```

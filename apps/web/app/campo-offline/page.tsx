@@ -41,10 +41,10 @@ function PlotsField() {
     setStore(current);setAccount(current.account);setPin('');setAccounts(await FieldOfflineStore.accounts());refresh(current);
     const status=await fieldStorageStatus();setPersistent(status.persistent);setShell(await prepareShell());
     setNotice(status.persistent?'Autorización y aplicación guardadas. Descarga la imagen de tu zona para completar la preparación.':'El navegador no concedió almacenamiento persistente. Puedes guardar, pero no garantizamos retención: instala la PWA y revisa la configuración de almacenamiento.');
-    try{const available=await listImageryPackages();setPackages(available);setPackageId(available[0]?.id??'');}catch(e){setNotice(errorText(e));}
+    try{const available=await listImageryPackages({apiBase:API_URL,token:sessionStorage.getItem('tl_token')??'',organizationId:org});setPackages(available);setPackageId(available[0]?.id??'');}catch(e){setNotice(errorText(e));}
   });
   const unlock=()=>run(async()=>{const current=await FieldOfflineStore.unlock(account,pin);setStore(current);setOrg(current.setup.grant.payload.organization_id);setPin('');refresh(current);setNotice('Capturas recuperadas desde almacenamiento local.');});
-  const loadPackages=()=>run(async()=>{const available=await listImageryPackages();setPackages(available);setPackageId(available[0]?.id??'');});
+  const loadPackages=()=>run(async()=>{const available=await listImageryPackages({apiBase:API_URL,token:sessionStorage.getItem('tl_token')??'',organizationId:org});setPackages(available);setPackageId(available[0]?.id??'');});
   const downloadMap=()=>run(async()=>{if(!store)throw new Error('Prepara o desbloquea tu cuenta.');const metadata=packages.find(p=>p.id===packageId);if(!metadata)throw new Error('Selecciona una zona disponible.');await store.saveMap(await downloadImageryPackage(metadata));refresh(store);setNotice('Imagen completa, verificada y guardada en este navegador.');});
   const acquire=()=>run(async()=>{
     if(!store)throw new Error('Prepara o desbloquea tu cuenta.');await store.writable();
@@ -76,7 +76,7 @@ function PlotsField() {
       {!store&&accounts.length>0&&<><h3>Recuperar trabajo local</h3><label>Perfil preparado<select value={account} onChange={e=>setAccount(e.target.value)}>{accounts.map((id,index)=><option key={id} value={id}>Perfil local {index+1}</option>)}</select></label><button disabled={busy} onClick={unlock}>Desbloquear capturas con PIN</button></>}
       {store&&<><p>Productor: {store.setup.producer.producer_code}. Autorización de campo hasta {store.setup.grant.payload.expires_at}. No autoriza envíos sin sesión online.</p><p>Aplicación: {shell?'Descargada':'Pendiente'} · Almacenamiento persistente: {persistent?'Concedido':'No concedido'} · Imagen: {image?'Verificada y guardada':'No disponible'}</p>
       <button disabled={busy} onClick={loadPackages}>Consultar zonas satelitales disponibles</button>
-      <label>Zona de imagen<select value={packageId} onChange={e=>setPackageId(e.target.value)}><option value="">Selecciona una zona</option>{packages.map(p=><option key={p.id} value={p.id}>{p.id} · {p.acquired_at.slice(0,10)} · {p.resolution_m} m</option>)}</select></label><button disabled={busy||!packageId} onClick={downloadMap}>Descargar imagen de la zona</button>
+      <label>Zona de imagen<select value={packageId} onChange={e=>setPackageId(e.target.value)}><option value="">Selecciona una zona</option>{packages.map(p=><option key={p.id} value={p.id}>{p.name??p.id} · {p.acquired_at.slice(0,10)} · {p.resolution_m} m</option>)}</select></label><button disabled={busy||!packageId} onClick={downloadMap}>Descargar imagen de la zona</button>
       {image&&<button disabled={busy} onClick={()=>run(async()=>{await store.removeMap();refresh(store);setNotice('Fondo retirado de este navegador. Las capturas y evidencias se conservan.');})}>Retirar solo el fondo descargado</button>}
       <button disabled={busy} onClick={()=>{setStore(null);setImage(null);setDrafts([]);setSamples([]);setPin('');setFile(undefined);setCode('');setReview(null);setReviewConfirmed(false);setNotice('Almacén bloqueado. Tus capturas cifradas permanecen.');}}>Bloquear trabajo local</button></>}
     </section>

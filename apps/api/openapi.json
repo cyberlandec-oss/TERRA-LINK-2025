@@ -77,6 +77,152 @@
         ]
       }
     },
+    "/api/v1/organizations/{orgId}/field-imagery/zones": {
+      "post": {
+        "operationId": "FieldImageryController_create",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateZoneDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "field-imagery"
+        ]
+      },
+      "get": {
+        "operationId": "FieldImageryController_list",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "field-imagery"
+        ]
+      }
+    },
+    "/api/v1/organizations/{orgId}/field-imagery/zones/{id}": {
+      "get": {
+        "operationId": "FieldImageryController_get",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "field-imagery"
+        ]
+      }
+    },
+    "/api/v1/organizations/{orgId}/field-imagery/zones/{id}/withdraw": {
+      "post": {
+        "operationId": "FieldImageryController_withdraw",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawZoneDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "field-imagery"
+        ]
+      }
+    },
     "/api/v1/organizations/{orgId}/plot-imports": {
       "post": {
         "operationId": "PlotFileImportsController_upload",
@@ -15228,6 +15374,46 @@
         "required": [
           "device_id",
           "operations"
+        ]
+      },
+      "CreateZoneDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "plot_ids": {
+            "description": "Parcelas de la organización a cubrir (se calcula el rectángulo con margen). Exclusivo con bbox.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "bbox": {
+            "description": "Rectángulo [oeste, sur, este, norte] en grados WGS84. Exclusivo con plot_ids.",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "until": {
+            "type": "string",
+            "description": "Fecha máxima de la imagen (AAAA-MM-DD). Por omisión, hoy."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "WithdrawZoneDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
         ]
       },
       "PreviewDto": {

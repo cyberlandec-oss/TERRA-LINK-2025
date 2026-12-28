@@ -286,6 +286,13 @@ Nuevo permiso de **plataforma** `risk_catalog:link_profile` (solo `SUPER_ADMIN`,
 
 Permiso de **plataforma** `legal_profile:record_review`, solo `SUPER_ADMIN`: capacidad específica sobre el perfil jurídico global; no pasa a ningún rol de organización y no cambia los permisos base de los demás roles. **Registrar el acto no es emitir una conclusión jurídica** ni concede concluir riesgo. Contrato: `09_CONTRATOS_API.md`; datos: `06_DICCIONARIO_DATOS.md`.
 
+## Zonas de imagen satelital de campo (D-59 §5; catálogo `2026-12-28.26`)
+
+- **`field_imagery:manage`, solo ORG_ADMIN.** Permite preparar zonas desde parcelas (exige además `plot:read` y `plot:read_geometry`) o con un rectángulo manual, verlas con su estado y error, y retirarlas con motivo auditado.
+- Preparar una zona envía al catálogo público Sentinel-2 un rectángulo con margen, nunca identidades. Por eso no se delega a otros roles.
+- **Ver las zonas LISTAS** de la propia organización basta con `sync:use` (técnico de campo, productor, gerente). Se ven sin códigos de error ni datos internos.
+- La regla anti-escalada sigue intacta: ningún rol asignable por ORG_ADMIN contiene el permiso nuevo.
+
 ## Configuración de reglas de geolocalización (2026-10-22)
 
 Permiso de **plataforma** `geo_config:manage` (solo `SUPER_ADMIN`): preparar versiones y registrar su revisión (capacidad específica sobre el catálogo global; no pasa a ningún rol de organización). La organización consulta con `traceability:read_catalog` y adopta con `risk:approve_rules`. **Ningún permiso para concluir riesgo**; los permisos base de los demás roles no cambian.

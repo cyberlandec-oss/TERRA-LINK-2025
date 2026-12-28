@@ -220,6 +220,11 @@ Motivo del propietario: terminar lo antes posible y **solo en web**. El producto
    - El servidor vuelve a autorizar cada entrega con la asignación de ese momento.
    - La entrega queda **declarada (DRAFT)**: no es recepción, pesaje ni inventario. El centro de acopio la confirma.
    - Descartadas: el aviso de entrega del productor (exigía un permiso nuevo) y las dos opciones juntas.
+5. **Zonas de imagen satelital preparadas desde la web (2026-12-28, pedido del propietario).**
+   - Pantalla «Zonas satelitales de campo» (`/organizaciones/:id/zonas-campo`). La administración elige parcelas con geometría, y la zona las cubre con unos 500 m de margen y un mínimo de ~1 km por lado; o escribe el rectángulo a mano. Máximo 0,1° por lado.
+   - Nuevo permiso `field_imagery:manage`, **solo ORG_ADMIN**: es un acto de configuración que envía un rectángulo WGS84, sin identidades, al catálogo público Sentinel-2.
+   - El worker prepara la zona fuera de la petición HTTP, con arrendamiento y hasta 3 intentos si el fallo es transitorio. Llama al servicio interno `field-imagery` (antes, el comando `preparar-imagen-campo.py`), que publica `/offline/<id>.png` en el servicio de mapas.
+   - La PWA lista las zonas **listas de su organización** por la API autenticada (con `sync:use`). El manifiesto público queda solo para paquetes publicados a mano. Retirar una zona deja de ofrecerla, pero no la borra de los teléfonos que ya la descargaron.
 
 ### D-58 — Alcance sin presentación en TRACES y legalidad como lista configurable — **ADOPTADA por el propietario (2026-12-28)**
 

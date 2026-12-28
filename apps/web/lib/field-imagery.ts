@@ -10,6 +10,8 @@ export interface ImageryPackage {
   image_url: string;
   bytes: number;
   synthetic?: boolean;
+  /** Nombre que la administración dio a la zona (zonas preparadas desde la web). */
+  name?: string;
 }
 export interface DownloadedImagery { metadata: ImageryPackage; blob: Blob }
 export const FIELD_MAPS_URL = (process.env.NEXT_PUBLIC_MAPS_URL ?? 'http://localhost:8090').replace(/\/$/, '');
@@ -38,7 +40,23 @@ async function fetchImagery(url: string, timeoutMs: number): Promise<Response> {
   }
 }
 
-export async function listImageryPackages(): Promise<ImageryPackage[]> {
+/** Zonas de la organización preparadas desde la web (D-59 §5): catálogo autenticado de la API, no público. */
+async function organizationZones(org: { apiBase: string; token: string; organizationId: string }): Promise<ImageryPackage[]> {
+  const response = await fetch(`${org.apiBase}/api/v1/organizations/${org.organizationId}/field-imagery/zones`, { headers: { authorization: `Bearer ${org.token}` }, cache: 'no-store', signal: AbortSignal.timeout(15000) });
+  if (!response.ok) return [];
+  const data = await response.json() as { items?: Array<{ name?: string; status?: string; package?: unknown }> };
+  return (data.items ?? []).filter(z => z.status === 'READY' && validPackage(z.package)).slice(0, 100).map(z => ({ ...(z.package as ImageryPackage), name: z.name }));
+}
+
+/** Zonas de la organización (si hay sesión) y paquetes publicados a mano en el servidor de mapas. */
+export async function listImageryPackages(org?: { apiBase: string; token: string; organizationId: string }): Promise<ImageryPackage[]> {
+  const zones = org?.token && org.organizationId ? await organizationZones(org).catch(() => [] as ImageryPackage[]) : [];
+  let published: ImageryPackage[] = [];
+  try { published = await publishedPackages(); } catch (error) { if (!zones.length) throw error; }
+  return [...zones, ...published.filter(p => !zones.some(z => z.id === p.id))];
+}
+
+async function publishedPackages(): Promise<ImageryPackage[]> {
   const response = await fetchImagery(`${FIELD_MAPS_URL}/offline/manifest.json`, 15000);
   if (!response.ok) throw new Error('No hay paquetes satelitales publicados en este servidor. Puedes capturar sin fondo.');
   const text = await response.text();
