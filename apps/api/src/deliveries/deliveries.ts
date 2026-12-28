@@ -1039,7 +1039,7 @@ export class DeliveriesService {
           limits_verification: 'NOT_AVAILABLE', samples: sampleViews,
           note: 'Estado de calidad separado de la recepción física. La decisión es humana y queda con su responsable; sin catálogo de límites el sistema no verificó límites. No es liberación jurídica ni conformidad.' },
         // Tres estados distintos: recepción física (registrada), decisión de calidad (arriba) y habilitación posterior (aquí).
-        downstream_enablement: { status: 'NOT_EVALUATED', note: 'Ninguna operación posterior (lote, procesamiento, inventario) existe ni se habilita por esta recepción o su decisión de calidad; sin catálogo de límites no se habilitará por un texto (P0-016/P0-017).' },
+        downstream_enablement: { status: 'NOT_EVALUATED', note: 'Esta recepción o su decisión de calidad no habilitan por sí solas ninguna operación posterior: lotes, procesamiento e inventario (P0-016/P0-017) aplican sus propias comprobaciones; sin catálogo de límites, la calidad no se verifica contra límites.' },
       });
     }
     const declared = e.quantity_declared;

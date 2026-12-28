@@ -16,7 +16,7 @@ interface Vinculo { id: string; issuer: string; subject_hint: string; email_clai
 
 export default function CuentaPage() {
   const ws = useWorkspace();
-  const { t } = useI18n();
+  const { t, dt } = useI18n();
   const [cfg, setCfg] = useState<{ enabled: boolean; label: string | null } | null>(null);
   const [links, setLinks] = useState<Vinculo[] | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
@@ -121,8 +121,8 @@ export default function CuentaPage() {
                   <tr key={l.id}>
                     <td><code>{l.issuer}</code></td>
                     <td><code>{l.subject_hint}</code></td>
-                    <td>{new Date(l.created_at).toLocaleString()}</td>
-                    <td>{l.last_login_at ? new Date(l.last_login_at).toLocaleString() : t('Nunca')}</td>
+                    <td>{dt(l.created_at)}</td>
+                    <td>{l.last_login_at ? dt(l.last_login_at) : t('Nunca')}</td>
                     <td><button type="button" className="secondary inline" disabled={busy} onClick={() => void desvincular(l.id)}>{t('Desvincular')}</button></td>
                   </tr>
                 ))}</tbody>

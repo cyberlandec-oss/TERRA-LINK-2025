@@ -76,7 +76,7 @@ Tras las aprobaciones, las colas «Mi trabajo» de la Cooperativa quedaron en 0 
 | **Teléfono físico** | **No ejecutado.** Sigue siendo el gate P8: APK `ARM64-soportes-70348c7.apk` preparado, no probado |
 
 Hallazgos de la app móvil:
-- **M-01 (media).** Las pestañas Inicio, Captura, Altas, Pendientes y Diagnóstico se muestran a **todos** los roles. Solo «Altas» mira los permisos. Un Comprador o un Auditor puede preparar capturas que el servidor rechazará al sincronizar: el servidor protege, pero el usuario llega a un callejón. Corrección: ocultar «Captura» según los permisos de captura, igual que «Altas» (`src/ui/screens.tsx`).
+- **M-01 (baja, corregida en la revisión).** Las pestañas se mostraban a todos los roles. Al revisar el código para corregirlo se comprobó que «Captura» ya bloqueaba con un aviso claro («Tu rol en esta organización no permite capturar en parcelas»), así que no se podían preparar capturas: no era un callejón sino una pestaña innecesaria. Ahora la pestaña se oculta sin permiso de captura.
 - **M-02 (baja).** El selector de organización muestra los códigos internos de rol (`FIELD_TECHNICIAN`, `ORG_ADMIN`) en vez del nombre en español.
 - **M-03 (alta).** Es el móvil quien crea los borradores de entrega que luego no se pueden completar en la web (H-01).
 

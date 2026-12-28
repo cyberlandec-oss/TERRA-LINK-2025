@@ -933,3 +933,39 @@ test('P0-030 reportes: sin permiso no hay menú ni acceso; la exportación exige
   await ctx.close();
 });
 
+
+// Auditoría 2026-12-28 (H-01): un borrador guardado sin producto ni origen —como los que llegan del móvil— se
+// completa en la web con producto, centro y parcela de origen, y luego se registra. Material propio de la prueba.
+test('H-01 borrador de entrega: completar producto, centro y origen en la web y registrar', async ({ browser }) => {
+  const { ctx, page } = await open(browser, token);
+  const orgId = orgUrl.split('/organizaciones/')[1];
+  const h = { authorization: `Bearer ${token}` };
+  const o = `${API_URL}/api/v1/organizations/${orgId}`;
+  const producer = await (await page.request.post(`${o}/producers`, { headers: h, data: { producer_code: 'BOR-E2E-1', legal_name: 'Finca Borrador E2E' } })).json();
+  expect((await page.request.post(`${o}/plots`, { headers: h, data: { producer_id: producer.id, plot_code: 'BOR-E2E-P1', crop: 'Cacao' } })).status()).toBe(201);
+  expect((await page.request.post(`${o}/products`, { headers: h, data: { code: 'CACAO_BORRADOR_E2E', name: 'Cacao borrador E2E', product_state: 'CACAO_BABA', unit: 'KG' } })).status()).toBe(201);
+  expect((await page.request.post(`${o}/locations`, { headers: h, data: { code: 'CA-BOR-E2E', name: 'Centro Borrador E2E', location_type: 'COLLECTION_CENTER' } })).status()).toBe(201);
+  const borrador = await page.request.post(`${o}/deliveries`, { headers: h, data: { operation_id: crypto.randomUUID(), producer_id: producer.id, notes: 'borrador sin producto' } });
+  expect(borrador.status()).toBe(201);
+  const cuerpo = await borrador.json();
+  const draftId = (cuerpo.delivery ?? cuerpo).id as string;
+  expect((cuerpo.delivery ?? cuerpo).status).toBe('DRAFT');
+  await page.goto(`${orgUrl}/entregas/${draftId}`);
+  await expect(page.getByRole('heading', { name: 'Completar borrador' })).toBeVisible();
+  await expect(page.getByText('Producto: falta').first()).toBeVisible();
+  await page.getByLabel('Producto', { exact: true }).selectOption({ label: 'Cacao borrador E2E (CACAO_BORRADOR_E2E)' });
+  await page.getByLabel('Centro de acopio (opcional)').selectOption({ label: 'Centro Borrador E2E (CA-BOR-E2E)' });
+  await page.getByRole('checkbox', { name: 'BOR-E2E-P1' }).check();
+  await page.getByLabel('Cantidad declarada (kg)').fill('80');
+  await page.getByLabel('Fecha de entrega').fill(new Date().toISOString().slice(0, 10));
+  await page.getByRole('button', { name: 'Guardar borrador' }).click();
+  await expect(page.getByText('Producto: falta')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Registrar entrega' }).click();
+  await expect(page.getByRole('heading', { name: 'Completar borrador' })).toHaveCount(0);
+  const final = await (await page.request.get(`${o}/deliveries/${draftId}`, { headers: h })).json();
+  expect(final.status).toBe('REGISTERED');
+  expect(final.product?.code).toBe('CACAO_BORRADOR_E2E');
+  expect(final.location?.code).toBe('CA-BOR-E2E');
+  expect(final.origins.map((x: { plot_code: string }) => x.plot_code)).toEqual(['BOR-E2E-P1']);
+  await ctx.close();
+});

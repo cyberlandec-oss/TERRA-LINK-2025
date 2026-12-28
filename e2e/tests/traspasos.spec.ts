@@ -67,7 +67,8 @@ test('preparación: tres organizaciones, administraciones, un técnico sin permi
 test('vínculo: la emisora propone y muestra el código una sola vez; la receptora lo confirma; sin código válido no hay vínculo', async ({ browser }) => {
   const a = await abrir(browser, 'adminA', `/organizaciones/${orgA}/traspasos`);
   await expect(a.page.getByRole('heading', { name: 'Traspasos', level: 1 })).toBeVisible();
-  await expect(a.page.getByText('La salida real está bloqueada')).toBeVisible();
+  await expect(a.page.getByText('Qué exige registrar la salida')).toBeVisible();
+  await expect(a.page.getByText('La salida real está bloqueada')).toHaveCount(0);
   await expect(a.page.getByText('Todavía no tienes vínculos.')).toBeVisible();
   await expect(a.page.getByText('Necesitas un vínculo activo con otra organización para ofrecer un traspaso.')).toBeVisible();
   await a.page.getByRole('button', { name: 'Proponer un vínculo nuevo' }).click();

@@ -5,7 +5,10 @@ import {
   ApiError, ROLE_LABELS, api, invitationLink,
   type Invitation, type Member, type Organization,
 } from '../../../../lib/api';
+import Link from 'next/link';
 import { ErrorPanel, Loading, StatusBadge } from '../../../../lib/ui';
+
+interface RedactedMember { membership_id: string; status: string; roles: string[]; redacted: true }
 
 const INVITATION_STATUS: Record<Invitation['status'], string> = {
   PENDING: 'Pendiente', ACCEPTED: 'Aceptada', REVOKED: 'Revocada', EXPIRED: 'Vencida',
@@ -18,6 +21,9 @@ export function MembersSection({ org, canManage }: { org: Organization; canManag
   const [invitations, setInvitations] = useState<Invitation[] | null>(null);
   const [roles, setRoles] = useState<string[]>([]);
   const [onboardingOnly, setOnboardingOnly] = useState(false);
+  // Plataforma sin membresía: con una elevación aprobada y vigente en esta sesión la API entrega los miembros sin
+  // datos personales (D-04); sin ella responde ELEVATION_REQUIRED y se indica cómo solicitarla.
+  const [elevados, setElevados] = useState<RedactedMember[] | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
 
   const load = useCallback(async () => {
@@ -30,13 +36,21 @@ export function MembersSection({ org, canManage }: { org: Organization; canManag
         onboarding = a.onboarding_only;
         setOnboardingOnly(onboarding);
       }
-      // En modo incorporación (plataforma sin membresía) la API no entrega miembros (D-04).
-      const [m, i] = await Promise.all([
+      // En modo incorporación (plataforma sin membresía) la API solo entrega miembros con elevación vigente (D-04).
+      const elevacion = onboarding
+        ? api<RedactedMember[]>(`/api/v1/organizations/${org.id}/members`).catch((e: ApiError) => {
+          if (e.status === 403 && e.body.code === 'ELEVATION_REQUIRED') return null;
+          throw e;
+        })
+        : Promise.resolve(null);
+      const [m, i, el] = await Promise.all([
         onboarding ? Promise.resolve(null) : api<Member[]>(`/api/v1/organizations/${org.id}/members`),
         api<Invitation[]>(`/api/v1/organizations/${org.id}/invitations`),
+        elevacion,
       ]);
       setMembers(m);
       setInvitations(i);
+      setElevados(el);
     } catch (err) {
       setError(err as ApiError);
     }
@@ -51,11 +65,30 @@ export function MembersSection({ org, canManage }: { org: Organization; canManag
   return (
     <section className="card">
       <h2>{onboardingOnly ? 'Incorporación del administrador' : 'Miembros'}</h2>
-      {onboardingOnly && (
+      {onboardingOnly && !elevados && (
         <p className="notice">
-          Desde la administración de plataforma solo puedes invitar al administrador de la organización. Ver o gestionar
-          miembros requiere una elevación auditada que aún no está definida (decisión D-04).
+          Desde la administración de plataforma solo puedes invitar al administrador de la organización. Para ver los
+          miembros necesitas un acceso de plataforma aprobado por quien administra la organización y vigente en esta
+          sesión: <Link href={`/organizaciones/${org.id}/acceso-plataforma`}>solicitar acceso de plataforma</Link>.
         </p>
+      )}
+      {onboardingOnly && elevados && (
+        <>
+          <p className="notice">
+            Acceso de plataforma vigente: solo lectura y sin datos personales. Ves cuántas membresías hay, con qué roles y
+            en qué estado, no quiénes son. Cada consulta queda registrada.
+          </p>
+          {elevados.length === 0 ? <p className="muted">La organización no tiene miembros.</p> : (
+            <ul className="plain" aria-label="Miembros (sin datos personales)">
+              {elevados.map((m, n) => (
+                <li key={m.membership_id}>
+                  Miembro {n + 1} · {m.roles.map((r) => ROLE_LABELS[r] ?? r).join(', ') || 'Sin roles'}{' '}
+                  <StatusBadge tone={m.status === 'ACTIVE' ? 'valid' : 'neutral'}>{m.status === 'ACTIVE' ? 'Activo' : 'Inactivo'}</StatusBadge>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
       {error && <ErrorPanel error={error} onRetry={load} />}
       {!members && !error && !onboardingOnly && <Loading label="Cargando miembros…" />}

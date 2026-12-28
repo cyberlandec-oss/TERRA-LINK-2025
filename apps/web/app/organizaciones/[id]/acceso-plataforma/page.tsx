@@ -30,11 +30,11 @@ const ESTADO: Record<string, { tono: Tone; texto: string }> = {
   ENDED: { tono: 'neutral', texto: 'Finalizado' },
 };
 const ACCION: Record<string, string> = { 'members:read': 'Ver los miembros de la organización (solo lectura)' };
-const fecha = (s?: string | null) => (s ? new Date(s).toLocaleString() : '—');
 
 export default function AccesoPlataformaPage() {
   const ws = useWorkspace();
-  const { t } = useI18n();
+  const { t, dt } = useI18n();
+  const fecha = (v?: string | null) => (v ? dt(v) : '—');
   const orgId = ws.activeOrg?.id;
   const base = `/api/v1/organizations/${orgId}/platform-elevations`;
   const puedeDecidir = ws.can('membership:assign');

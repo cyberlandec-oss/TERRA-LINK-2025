@@ -20,6 +20,22 @@ export type CaptureGate =
   | { allowed: true; until: string; note: string }
   | { allowed: false; reason: 'NO_SESSION' | 'SESSION_EXPIRED' | 'CLOCK_BACKWARDS' | 'NO_PERMISSION' | 'ORG_NOT_ACTIVE'; note: string };
 
+/** Nombres de rol en español, iguales a los de la web (apps/web/lib/api.ts). Un código desconocido se muestra tal cual. */
+export const ROLE_LABELS: Record<string, string> = {
+  ORG_ADMIN: 'Administrador de organización',
+  MANAGER: 'Supervisor',
+  FIELD_TECHNICIAN: 'Técnico de campo',
+  RECEPTION_OPERATOR: 'Operador de recepción',
+  QUALITY_OPERATOR: 'Operador de calidad',
+  TRACEABILITY_MANAGER: 'Responsable de trazabilidad',
+  EUDR_MANAGER: 'Responsable EUDR',
+  EXPORT_MANAGER: 'Responsable de exportación',
+  BUYER: 'Comprador',
+  AUDITOR: 'Auditor',
+  PRODUCER: 'Productor',
+};
+export const roleLabel = (code: string): string => ROLE_LABELS[code] ?? code;
+
 /** Permisos que habilitan la captura de campo de parcelas (asignadas o de toda la organización). */
 export const CAPTURE_PERMISSIONS = ['plot:update', 'plot:update_assigned', 'plot:update_own'];
 

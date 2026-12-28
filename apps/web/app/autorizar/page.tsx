@@ -100,7 +100,7 @@ export default function AutorizarPage() {
           <dl>
             <dt>Volverás a</dt><dd><code data-testid="destino-retorno">{sol.redirect_origin}</code></dd>
             <dt>Podrá</dt><dd>{sol.scope_description}</dd>
-            <dt>Vence la solicitud</dt><dd>{new Date(sol.expires_at).toLocaleString()}</dd>
+            <dt>Vence la solicitud</dt><dd>{new Date(sol.expires_at).toLocaleString('es-EC')}</dd>
           </dl>
           <Alert tone="info" title="Antes de autorizar">
             <p>{sol.notice}</p>

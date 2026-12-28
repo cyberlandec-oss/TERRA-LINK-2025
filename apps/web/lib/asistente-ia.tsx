@@ -40,7 +40,7 @@ export function configuracionClaude(token: string, apiUrl: string, webUrl: strin
 }
 
 export function AsistenteIaSection() {
-  const { t } = useI18n();
+  const { t, dt } = useI18n();
   const [tokens, setTokens] = useState<Token[] | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [errorAccion, setErrorAccion] = useState<ApiError | null>(null);
@@ -154,8 +154,8 @@ export function AsistenteIaSection() {
               <td>{x.name}</td>
               <td><code>{x.token_prefix}…</code></td>
               <td><StatusBadge tone={ESTADO[x.status].tone}>{t(ESTADO[x.status].label)}</StatusBadge></td>
-              <td>{new Date(x.expires_at).toLocaleString()}</td>
-              <td>{x.last_used_at ? new Date(x.last_used_at).toLocaleString() : t('Nunca')}</td>
+              <td>{dt(x.expires_at)}</td>
+              <td>{x.last_used_at ? dt(x.last_used_at) : t('Nunca')}</td>
               <td>{x.status === 'ACTIVE' && (
                 <button type="button" className="secondary inline" disabled={busy} onClick={() => void revocar(x.id)}
                   aria-label={t('Revocar {nombre}', { nombre: x.name })}>{t('Revocar')}</button>
@@ -179,7 +179,7 @@ const MOTIVO: Record<NonNullable<AppConectada['revoked_reason']>, string> = {
 };
 
 export function AplicacionesConectadasSection() {
-  const { t } = useI18n();
+  const { t, dt } = useI18n();
   const [datos, setDatos] = useState<{ enabled: boolean; items: AppConectada[] } | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [errorAccion, setErrorAccion] = useState<ApiError | null>(null);
@@ -221,8 +221,8 @@ export function AplicacionesConectadasSection() {
                 <StatusBadge tone={x.status === 'ACTIVE' ? 'valid' : 'blocked'}>{x.status === 'ACTIVE' ? t('Activa') : t('Revocada')}</StatusBadge>
                 {x.revoked_reason && <span className="field-help"> {t(MOTIVO[x.revoked_reason])}</span>}
               </td>
-              <td>{new Date(x.created_at).toLocaleString()}</td>
-              <td>{x.last_used_at ? new Date(x.last_used_at).toLocaleString() : t('Nunca')}</td>
+              <td>{dt(x.created_at)}</td>
+              <td>{x.last_used_at ? dt(x.last_used_at) : t('Nunca')}</td>
               <td>{x.status === 'ACTIVE' && (
                 <button type="button" className="secondary inline" disabled={busy} onClick={() => void revocar(x.id)}
                   aria-label={t('Revocar {nombre}', { nombre: x.client_name })}>{t('Revocar')}</button>

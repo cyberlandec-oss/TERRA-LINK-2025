@@ -167,6 +167,8 @@ describeDb('P1-004 onboarding y madurez 0–6 (PostgreSQL real)', () => {
     // El onboarding no abre módulos: sin permiso, el paso no ofrece enlace.
     expect(paso(t, 'EQUIPO')).toMatchObject({ state: 'RESTRINGIDO', action_href: null });
     expect(paso(t, 'PARCELAS').action_href).toContain('/parcelas');
+    // Puede ver el estado de Centros, pero la pantalla exige gestionarlos: sin enlace que acabe en «sin permiso» (H-04).
+    expect(paso(t, 'CENTROS').action_href).toBeNull();
     // Y nada de otra organización.
     await http().get(`${api(vacia)}/onboarding`).set(as(ADMIN)).expect(404);
   });

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ApiError, api } from '../../../lib/api';
-import { useI18n } from '../../../lib/i18n';
+import { regionOf, useI18n } from '../../../lib/i18n';
 import { useWorkspace } from '../../../lib/workspace';
 import { Alert, EmptyState, ErrorPanel, Loading, PageHeader, StatusBadge, type Tone } from '../../../lib/ui';
 
@@ -37,7 +37,9 @@ type Accion = 'extend' | 'suspend' | 'reactivate' | 'reissue-invitation';
 
 export default function DemosPlataformaPage() {
   const ws = useWorkspace();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  // Con DEMO_PROVISIONING_ENABLED=false todas las rutas de demos responden 404 (D-57): se explica, no es un error.
+  const [deshabilitada, setDeshabilitada] = useState(false);
   const [data, setData] = useState<Listado | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [abierta, setAbierta] = useState<{ id: string; accion: Accion } | null>(null);
@@ -51,8 +53,11 @@ export default function DemosPlataformaPage() {
   const cargar = useCallback(async () => {
     if (!ws.isPlatformAdmin) return;
     setError(null);
-    try { setData(await api<Listado>('/api/v1/platform/demo-trials')); }
-    catch (e) { setError(e as ApiError); }
+    try { setData(await api<Listado>('/api/v1/platform/demo-trials')); setDeshabilitada(false); }
+    catch (e) {
+      if ((e as ApiError).status === 404) { setDeshabilitada(true); return; }
+      setError(e as ApiError);
+    }
   }, [ws.isPlatformAdmin]);
   useEffect(() => { void cargar(); }, [cargar]);
 
@@ -75,7 +80,7 @@ export default function DemosPlataformaPage() {
     return <ErrorPanel error={new ApiError(403, { code: 'PERMISSION_DENIED', message: 'Esta pantalla es de la administración de la plataforma.', request_id: null })} />;
   }
 
-  const fecha = (s: string | null) => (s ? new Date(s).toLocaleDateString() : '—');
+  const fecha = (s: string | null) => (s ? new Date(s).toLocaleDateString(regionOf(locale)) : '—');
   const necesitaMotivo = abierta?.accion === 'suspend' || abierta?.accion === 'reactivate';
 
   return (
@@ -84,7 +89,7 @@ export default function DemosPlataformaPage() {
       <Alert tone="info" title={t('Qué es y qué no es esto')}>
         <p>{t('Cada demo es una organización nueva marcada como demo, con datos de ejemplo sintéticos y fecha de vencimiento. Nunca toca una organización real. El prospecto entra como administrador de su demo. Al vencer queda en solo lectura; al terminar la retención se cierra y se borran sus datos de contacto. Desde una demo no se comparten datos con cuentas reales ni se usan webhooks o proveedores satelitales.')}</p>
       </Alert>
-      {data && !data.enabled && (
+      {(deshabilitada || (data && !data.enabled)) && (
         <Alert tone="review" title={t('La provisión de demos está deshabilitada en esta instalación')}>
           <p>{t('Se activa solo en el entorno de demos, con DEMO_PROVISIONING_ENABLED y el secreto compartido con el CRM.')}</p>
         </Alert>
@@ -92,7 +97,7 @@ export default function DemosPlataformaPage() {
       {ok && <Alert tone="valid" title={t(ok)}><p>{t('El cambio quedó registrado en la auditoría.')}</p></Alert>}
       {enlace && <EnlaceUnaVez empresa={enlace.empresa} link={enlace.link} />}
 
-      {error ? <ErrorPanel error={error} onRetry={cargar} /> : !data ? <Loading label={t('Cargando demos…')} /> : (
+      {deshabilitada ? null : error ? <ErrorPanel error={error} onRetry={cargar} /> : !data ? <Loading label={t('Cargando demos…')} /> : (
         <>
           <p className="muted">{t('Cupo diario')}: {data.quota_per_day} · {t('Extensiones máximas')}: {data.max_extensions} · {t('Retención tras vencer (días)')}: {data.retention_days}</p>
           {data.trials.length === 0 ? (

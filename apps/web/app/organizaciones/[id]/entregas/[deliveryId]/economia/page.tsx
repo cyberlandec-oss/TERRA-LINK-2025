@@ -152,7 +152,7 @@ export default function EconomiaEntregaPage() {
         <p>
           Un <strong>precio registrado no demuestra que se haya pagado</strong>, y un <strong>pago informado</strong> lo
           declara una persona: Terra Link <strong>no ejecuta transferencias</strong> ni consulta ningún banco.
-          Esto tampoco es el <a href={`/organizaciones/${orgId}/presupuesto`}>presupuesto de preparación</a>,
+          Esto tampoco es el {ws.can('cost:read') ? <a href={`/organizaciones/${orgId}/presupuesto`}>presupuesto de preparación</a> : 'presupuesto de preparación'},
           que es lo que cuesta cumplir EUDR.
         </p>
       </Alert>

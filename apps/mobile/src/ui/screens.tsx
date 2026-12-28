@@ -11,7 +11,7 @@ import { fixtureJpeg, fixtureLocation } from '../core/fixtures';
 import { ApiFailure, SessionManager } from '../app/session-manager';
 import { EncryptionRequiredError, isStorageFull, storageFullMessage } from '../core/ports';
 import type { SyncSummary } from '../core/sync';
-import { sessionLimitNotice, type StoredSession } from '../core/session';
+import { CAPTURE_PERMISSIONS, roleLabel, sessionLimitNotice, type StoredSession } from '../core/session';
 import { SERVER_URL_HELP, validateServerUrl } from '../core/server-url';
 import { FRESH_MAX_AGE_S, ageSeconds, isFresh, locationErrorMessage, qualityNotice, qualityOf, readingFrom, type Reading } from '../core/ubicacion';
 import type { DatasetPlot, DraftView, LocalStore, RecoveryReport } from '../core/store';
@@ -81,6 +81,9 @@ export function Root() {
   if (fatal) return <View style={s.screen}><Header sub={session.email} /><ScrollView contentContainerStyle={s.body}><Notice tone="blocked" title="Almacenamiento protegido no disponible">{fatal}</Notice><Button kind="secondary" label="Volver" onPress={() => setFatal(null)} /></ScrollView></View>;
   if (!orgId || !store) return <OrgPicker session={session} onPick={(id) => void chooseOrg(session, id)} onLogout={() => void logout()} />;
   const org = session.organizations.find((o) => o.organization_id === orgId);
+  // Sin permiso de captura en parcelas la pestaña no se ofrece: el servidor la rechazaría al sincronizar (auditoría
+  // 2026-12-28, M-01). Si la sesión vence, la pestaña sigue visible para conservar el acceso a lo capturado.
+  const puedeCapturar = !!org?.permissions.some((p) => CAPTURE_PERMISSIONS.includes(p));
   return (
     <View style={s.screen}>
       <Header sub={`${org?.name ?? ''} · ${session.email}`} />
@@ -92,7 +95,7 @@ export function Root() {
         {tab === 'diag' && <Diagnostics session={session} orgId={orgId} store={store} recovery={recovery} />}
       </ScrollView>
       <View style={[s.tabs, { paddingBottom: insets.bottom }]} accessibilityRole="tablist">
-        {([['home', 'Inicio'], ['capture', 'Captura'], ['altas', 'Altas'], ['pending', 'Pendientes'], ['diag', 'Diagnóstico']] as const).map(([k, l]) => (
+        {([['home', 'Inicio'], ['capture', 'Captura'], ['altas', 'Altas'], ['pending', 'Pendientes'], ['diag', 'Diagnóstico']] as const).filter(([k]) => k !== 'capture' || puedeCapturar).map(([k, l]) => (
           <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} accessibilityLabel={l} style={[s.tab, tab === k && { borderTopWidth: 3, borderColor: T.forest }]} onPress={() => setTab(k)}>
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[s.tabText, tab === k && { color: T.forest }]}>{l}</Text>
           </Pressable>
@@ -151,7 +154,7 @@ function OrgPicker({ session, onPick, onLogout }: { session: StoredSession; onPi
       <ScrollView contentContainerStyle={s.body}>
         <Text accessibilityRole="header" style={s.h1}>Elige la organización</Text>
         <Text style={s.muted}>Cada organización tiene sus propios datos y capturas en este dispositivo; no se mezclan.</Text>
-        {session.organizations.map((o) => <Button key={o.organization_id} kind="secondary" label={`${o.name} · ${o.roles.join(', ')}`} onPress={() => onPick(o.organization_id)} />)}
+        {session.organizations.map((o) => <Button key={o.organization_id} kind="secondary" label={`${o.name} · ${o.roles.map(roleLabel).join(', ')}`} onPress={() => onPick(o.organization_id)} />)}
         {!session.organizations.length && <Notice tone="review">No tienes membresías activas.</Notice>}
         <Button kind="secondary" label="Cerrar sesión" onPress={onLogout} />
       </ScrollView>

@@ -9,9 +9,9 @@ export const EN_TRASPASOS: Record<string, string> = {
   'Qué es un traspaso y qué no': 'What a transfer is and what it is not',
   'Un traspaso mueve la custodia física de una cantidad de un lote a otra organización. No es una compraventa, no es una exportación y no equivale a presentar una declaración DDS. La receptora no hereda el expediente, la severidad ni la conclusión de la emisora: su lote nace con origen incompleto y solo conserva una instantánea técnica del origen declarado.':
     'A transfer moves the physical custody of a quantity of a lot to another organization. It is not a sale, not an export and not the same as submitting a DDS statement. The receiving organization does not inherit the sender’s file, severity or conclusion: its lot is born with incomplete origin and keeps only a technical snapshot of the declared origin.',
-  'La salida real está bloqueada': 'The real dispatch is blocked',
-  'Falta resolver la condición de diligencia debida que habilita la salida (D-34 y la decisión D4). Puedes proponer vínculos, ofrecer, reservar y aceptar; el registro de la salida se rechaza hasta que esa compuerta se resuelva.':
-    'The due diligence condition that enables dispatch (D-34 and decision D4) is still unresolved. You can propose links, offer, reserve and accept; recording the dispatch is rejected until that gate is resolved.',
+  'Qué exige registrar la salida': 'What recording the dispatch requires',
+  'La salida real se registra cuando el traspaso está aceptado y reservado, y el lote de la emisora tiene cantidad positiva y calidad liberada por decisión humana (D4 opción a). No exige diligencia debida aprobada ni conclusión de riesgo, y el origen incompleto sigue incompleto en ambas organizaciones. Si falta algo, el servidor indica cada causa.':
+    'The real dispatch is recorded when the transfer is accepted and reserved, and the sender’s lot has a positive quantity and quality released by a human decision (D4 option a). It does not require approved due diligence or a risk conclusion, and incomplete origin stays incomplete in both organizations. If something is missing, the server reports each cause.',
   'Cargando traspasos…': 'Loading transfers…',
   'Traspasos de tu organización': 'Your organization’s transfers',
   'Todos': 'All',

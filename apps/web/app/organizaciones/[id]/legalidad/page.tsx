@@ -33,6 +33,14 @@ const ASPECTOS_SOPORTE: Aspecto[] = (() => {
 export default function LegalidadPage() {
   const { t, dt } = useI18n();
   const ws = useWorkspace();
+  // El enlace «Ir a …» solo se ofrece si el rol puede abrir ese módulo, con la misma regla que el menú (H-04).
+  const puedeAbrir = (m: 'captura' | 'entregas' | 'lotes' | 'riesgo' | 'mitigaciones') => ({
+    captura: (ws.can('plot:update') || ws.can('plot:update_assigned') || ws.can('plot:update_own')) && ws.can('plot:read_geometry'),
+    entregas: ws.can('delivery:read') || ws.can('delivery:read_assigned'),
+    lotes: ws.can('lot:read'),
+    riesgo: ws.can('risk:read'),
+    mitigaciones: ws.can('mitigation:read'),
+  })[m];
   const orgId = ws.activeOrg?.id ?? '';
   const puede = ws.can('document:read');
   const [docs, setDocs] = useState<Doc[] | null>(null);
@@ -118,7 +126,7 @@ export default function LegalidadPage() {
         {GUIA_REGISTROS.map((a) => (
           <div key={a.id}>
             <AspectoCard a={a} tipos={tipos} />
-            {a.donde && <p><Link href={`${base}/${a.donde.modulo === 'captura' ? 'captura' : a.donde.modulo}`}>{t('Ir a')} {t(a.donde.etiqueta)}</Link></p>}
+            {a.donde && puedeAbrir(a.donde.modulo) && <p><Link href={`${base}/${a.donde.modulo}`}>{t('Ir a')} {t(a.donde.etiqueta)}</Link></p>}
           </div>
         ))}
         <p className="muted">{t(FUENTE_GUIA)} {t('Incorporada el {f}.', { f: FECHA_FUENTES })} {t(NOTA_VIGENCIA)}</p>

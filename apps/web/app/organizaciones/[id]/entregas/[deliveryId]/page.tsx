@@ -71,7 +71,7 @@ export default function DeliveryDetailPage() {
             <ol>{d.corrections.map((c) => <li key={c.number}>Corrección {c.number} ({c.changed_fields.join(', ')}): {c.reason} — {c.by}, {new Date(c.at).toLocaleString('es-EC')}</li>)}</ol>
           </div>
         )}
-        {d.actions.edit && <DraftForm d={d} base={base} onDone={reload} />}
+        {d.actions.edit && <DraftForm d={d} base={base} orgId={orgId} onDone={reload} />}
       </section>
 
       <section className="card" aria-labelledby="dl-gates">
@@ -126,17 +126,59 @@ function useSubmit(onDone: Reload) {
   return { error, busy, run, feedback: error ? <><ErrorPanel error={error} /><ErrorDetails details={error.body.details} /></> : null as ReactNode };
 }
 
-function DraftForm({ d, base, onDone }: { d: Delivery; base: string; onDone: Reload }) {
+function DraftForm({ d, base, orgId, onDone }: { d: Delivery; base: string; orgId: string; onDone: Reload }) {
   const s = useSubmit(onDone);
-  const [f, setF] = useState({ quantity: d.quantity_declared?.value ?? '', delivery_date: d.delivery_date ?? '', notes: d.notes ?? '' });
+  const [opts, setOpts] = useState<DeliveryOptions | null>(null);
+  const [optsError, setOptsError] = useState<ApiError | null>(null);
+  const [f, setF] = useState({ product_id: d.product?.id ?? '', location_id: d.location?.id ?? '', quantity: d.quantity_declared?.value ?? '', delivery_date: d.delivery_date ?? '', notes: d.notes ?? '' });
+  // El origen restringido para este rol no se muestra ni se reemplaza: sin ver lo declarado no se edita.
+  const origenEditable = !d.origins_restricted;
+  const inicial = d.origins.map((o) => o.plot_id);
+  const [plots, setPlots] = useState<string[]>(inicial);
+  useEffect(() => {
+    api<DeliveryOptions>(`/api/v1/organizations/${orgId}/delivery-options?producer_id=${d.producer.id}`).then(setOpts).catch((e) => setOptsError(e as ApiError));
+  }, [orgId, d.producer.id]);
+  const origenCambiado = origenEditable && (plots.length !== inicial.length || plots.some((p) => !inicial.includes(p)));
+  const body = () => ({
+    expected_version: d.row_version,
+    ...(f.product_id !== (d.product?.id ?? '') ? { product_id: f.product_id || null } : {}),
+    ...(f.location_id !== (d.location?.id ?? '') ? { location_id: f.location_id || null } : {}),
+    ...(f.quantity ? { quantity_declared: f.quantity.replace(',', '.'), unit: 'KG' } : {}),
+    ...(f.delivery_date ? { delivery_date: f.delivery_date } : {}),
+    notes: f.notes,
+    ...(origenCambiado ? { origins: plots.map((plot_id) => ({ plot_id })) } : {}),
+  });
   return (
-    <form className="form" onSubmit={(e) => { e.preventDefault(); void s.run(() => api<Delivery>(base, { method: 'PATCH', body: { expected_version: d.row_version, ...(f.quantity ? { quantity_declared: f.quantity.replace(',', '.'), unit: 'KG' } : {}), ...(f.delivery_date ? { delivery_date: f.delivery_date } : {}), notes: f.notes } })); }}>
+    <form className="form" onSubmit={(e) => { e.preventDefault(); void s.run(() => api<Delivery>(base, { method: 'PATCH', body: body() })); }}>
       <h3>Completar borrador</h3>
+      {optsError && <ErrorPanel error={optsError} />}
       <div className="grid-2">
+        <div><label htmlFor="df-product">Producto</label>
+          <select id="df-product" value={f.product_id} onChange={(e) => setF({ ...f, product_id: e.target.value })}>
+            <option value="">Selecciona…</option>
+            {d.product && !opts?.products.some((p) => p.id === d.product?.id) && <option value={d.product.id}>{d.product.name} ({d.product.code})</option>}
+            {opts?.products.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.code})</option>)}
+          </select></div>
+        <div><label htmlFor="df-center">Centro de acopio <span className="muted">(opcional)</span></label>
+          <select id="df-center" value={f.location_id} onChange={(e) => setF({ ...f, location_id: e.target.value })}>
+            <option value="">Sin indicar</option>
+            {d.location && !opts?.locations.some((l) => l.id === d.location?.id) && <option value={d.location.id}>{d.location.name} ({d.location.code})</option>}
+            {opts?.locations.map((l) => <option key={l.id} value={l.id}>{l.name} ({l.code})</option>)}
+          </select></div>
         <div><label htmlFor="df-qty">Cantidad declarada (kg)</label><input id="df-qty" inputMode="decimal" value={f.quantity} onChange={(e) => setF({ ...f, quantity: e.target.value })} /></div>
         <div><label htmlFor="df-date">Fecha de entrega</label><input id="df-date" type="date" value={f.delivery_date} onChange={(e) => setF({ ...f, delivery_date: e.target.value })} /></div>
       </div>
+      {origenEditable ? (
+        <fieldset><legend>Parcela(s) de origen</legend>
+          {!opts && !optsError && <p className="muted">Cargando parcelas del productor…</p>}
+          {opts && opts.plots.length === 0 && inicial.length === 0 && <p className="muted">El productor no tiene parcelas activas: el origen quedará como faltante.</p>}
+          {[...(opts?.plots ?? []), ...d.origins.filter((o) => !opts?.plots.some((p) => p.id === o.plot_id)).map((o) => ({ id: o.plot_id, plot_code: o.plot_code }))].map((p) => (
+            <label key={p.id} className="checkbox-row"><input type="checkbox" checked={plots.includes(p.id)} onChange={(e) => setPlots((x) => (e.target.checked ? [...x, p.id] : x.filter((y) => y !== p.id)))} /> {p.plot_code}</label>
+          ))}
+        </fieldset>
+      ) : <p className="field-help">El origen declarado no es visible para tu rol: no se modifica desde aquí.</p>}
       <label htmlFor="df-notes">Observaciones</label><textarea id="df-notes" maxLength={500} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} />
+      <p className="field-help">Guarda el borrador para actualizar los pendientes; «Registrar entrega» se habilita cuando no quedan datos obligatorios por completar.</p>
       {s.feedback}
       <div className="actions">
         <button type="submit" className="secondary" disabled={s.busy}>Guardar borrador</button>

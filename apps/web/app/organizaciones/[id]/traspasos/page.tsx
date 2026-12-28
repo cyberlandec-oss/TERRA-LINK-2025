@@ -58,8 +58,8 @@ export default function TraspasosPage() {
       <Alert tone="info" title={t('Qué es un traspaso y qué no')}>
         <p>{t('Un traspaso mueve la custodia física de una cantidad de un lote a otra organización. No es una compraventa, no es una exportación y no equivale a presentar una declaración DDS. La receptora no hereda el expediente, la severidad ni la conclusión de la emisora: su lote nace con origen incompleto y solo conserva una instantánea técnica del origen declarado.')}</p>
       </Alert>
-      <Alert tone="review" title={t('La salida real está bloqueada')}>
-        <p>{t('Falta resolver la condición de diligencia debida que habilita la salida (D-34 y la decisión D4). Puedes proponer vínculos, ofrecer, reservar y aceptar; el registro de la salida se rechaza hasta que esa compuerta se resuelva.')}</p>
+      <Alert tone="info" title={t('Qué exige registrar la salida')}>
+        <p>{t('La salida real se registra cuando el traspaso está aceptado y reservado, y el lote de la emisora tiene cantidad positiva y calidad liberada por decisión humana (D4 opción a). No exige diligencia debida aprobada ni conclusión de riesgo, y el origen incompleto sigue incompleto en ambas organizaciones. Si falta algo, el servidor indica cada causa.')}</p>
       </Alert>
       {aviso && <Alert tone="valid" title={aviso} />}
       {error && <ErrorPanel error={error} onRetry={cargar} />}

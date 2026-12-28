@@ -136,7 +136,7 @@ export default function PerfilJuridicoPage() {
         meta="Aquí se configura qué materias y fuentes orientan los soportes de legalidad de tu organización. El perfil se adopta y se revisa aparte; adoptarlo o revisarlo no certifica los documentos ni acredita legalidad."
       />
       <Alert tone="info" title="Para aportar soportes no hace falta adoptar un perfil">
-        <p>Para <strong>aportar y consultar soportes</strong>, ver qué documentar y qué observaciones hay, usa <a href={`/organizaciones/${orgId}/legalidad`}>Legalidad y soportes</a>: no depende de que este perfil esté aprobado.</p>
+        <p>Para <strong>aportar y consultar soportes</strong>, ver qué documentar y qué observaciones hay, usa {ws.can('document:read') ? <a href={`/organizaciones/${orgId}/legalidad`}>Legalidad y soportes</a> : <>«Legalidad y soportes» (requiere permiso para consultar documentos)</>}: no depende de que este perfil esté aprobado.</p>
       </Alert>
       {error && <ErrorPanel error={error} onRetry={cargar} />}
       {!cat && !error && <Loading label="Cargando catálogo…" />}

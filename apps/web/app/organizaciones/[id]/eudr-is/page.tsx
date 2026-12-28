@@ -25,7 +25,7 @@ const RESULTADO: Record<string, { label: string; tone: 'valid' | 'review' | 'blo
   UNEXPECTED_RESPONSE: { label: 'Respuesta inesperada', tone: 'review' },
   UNREACHABLE: { label: 'No se pudo conectar', tone: 'review' },
 };
-const fecha = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : '—');
+const fecha = (iso: string | null) => (iso ? new Date(iso).toLocaleString('es-EC') : '—');
 
 export default function EudrIsPage() {
   const ws = useWorkspace();
