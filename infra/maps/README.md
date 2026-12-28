@@ -8,6 +8,21 @@ Fuente inicial abierta: [Sentinel-2 L2A COG / AWS Open Data](https://registry.op
 
 Preparar fuera de campo: ejecutar `preparar-imagen-campo.py --bbox=W,S,E,N --id=<zona> --until=AAAA-MM-DD` en la imagen GDAL existente `terra-link-plot-reader:local`, montando este directorio como `/scripts` de solo lectura y un directorio nuevo como `/salida`. Límite 0,1 grados por eje. No sobrescribe una salida existente. Publicar con `node infra/maps/publicar-imagen-campo.mjs infra/maps/prepared/<salida>` y recargar nginx si se acaba de actualizar su configuración. Los comandos exactos ejecutados y el paquete de ejemplo se documentan en el reporte de QA de campo. Las imágenes generadas se excluyen de Git, no contienen datos reales de productores; conservar y respaldar el volumen derivado cuando corresponda.
 
+**Receta comprobada (2026-12-28, zona DEMO Río Verde).** Sirve cuando la red sale por un proxy con su propio certificado y la API corre con npm, sin imagen Docker propia.
+```
+mkdir -p infra/maps/prepared/<zona> && chmod 0777 infra/maps/prepared/<zona>   # el contenedor escribe como usuario sin privilegios
+docker run --rm --network host -e HTTPS_PROXY -e https_proxy="$HTTPS_PROXY" -e GDAL_HTTP_PROXY="${HTTPS_PROXY#http://}" \
+  -e SSL_CERT_FILE=/ca.crt -e CURL_CA_BUNDLE=/ca.crt -v <certificado-del-proxy>:/ca.crt:ro \
+  -v $PWD/infra/maps:/scripts:ro -v $PWD/infra/maps/prepared/<zona>:/salida --entrypoint /usr/bin/python3 \
+  terra-link-plot-reader:local /scripts/preparar-imagen-campo.py --bbox=W,S,E,N --id=<zona> --until=AAAA-MM-DD
+docker compose --profile app up -d maps
+TL_PUBLICAR_IMAGEN=node:22-alpine node infra/maps/publicar-imagen-campo.mjs infra/maps/prepared/<zona>
+```
+- Hosts que se usan: `earth-search.aws.element84.com` (catálogo) y `sentinel-cogs.s3.us-west-2.amazonaws.com` (imágenes).
+- Sin proxy sobran las variables y el certificado.
+- `TL_PUBLICAR_IMAGEN` solo hace falta si no existe la imagen `terra-link-api:local`.
+- `infra/maps/prepared/` está excluido de git.
+
 Primera entrega: catálogo de zonas preparado por el administrador, no descarga arbitraria desde el navegador. Para otra finca hay que preparar su zona antes de salir. No hay Google Maps, credenciales GEE, WhispMap incrustado ni llamadas automáticas WHISP.
 
 Mapa base **real** para dibujar parcelas desde la web, servido **desde este mismo despliegue**. Nada de Terra Link (parcelas, coordenadas,

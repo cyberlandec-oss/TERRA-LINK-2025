@@ -6,7 +6,8 @@
 - **`npm run validate` APROBADA** sobre `8cc6a03` (reintegración) y sobre `717a992` (errores de red en español): API 1398/1398, web 32/32, mcp 20/20 y E2E 261.
 - Desplegada en local y comprobada con la cuenta DEMO del productor, vinculada a su ficha propia DEMO-RV-010: captura sin red, reapertura sin red y sincronización sin pendientes.
 - Detalle en `qa/CAMPO_PWA_2026-11-25.md`.
-- Pendientes: el servicio de mapas con la imagen de la zona, el teléfono real (sin APK) y las entregas sin conexión.
+- **Fondo satelital funcionando:** zona `rio-verde-demo` (Sentinel-2 del 25/09/2025, 0 % de nubes en la zona), publicada en `maps`. La PWA la descarga, verifica y muestra sin red con la captura encima.
+- Pendientes: preparar zonas desde la web, probar en un teléfono real (sin APK) y capturar entregas sin conexión.
 
 ## Decisión D-58 y resumen de estado (2026-12-28)
 - Análisis de Koltiva, Satelligence y Sylva: `contexto/ANALISIS_COMPETIDORES_EUDR_2026-12-28.md`.
