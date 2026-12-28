@@ -14,5 +14,6 @@ Los ADR de este paquete empiezan PROPUESTOS. No son decisiones aceptadas del rep
 | [0008](0008-sso-identidad-federada.md) | Inicio de sesión federado (P1-015) | PROPUESTO — bloqueado por decisión de negocio |
 | [0009](0009-consumo-limites-y-coste.md) | Consumo, límites y coste (P1-015) | PARCIALMENTE ADOPTADO — límites sí, coste abierto |
 | [0010](0010-demo-autoservicio.md) | Demo de autoservicio de 3 a 5 días provisionada desde el CRM (D-57) | PROPUESTA — pendiente del propietario |
+| [0011](0011-campo-offline-web.md) | Campo offline PWA, cierre exclusivamente web (numerado 0010 en su rama original) | ACEPTADA — DONE_LOCAL en 742b0da (rama `feat/campo-offline-jornada`); **reintegrada en la línea actual el 2026-12-28 (D-59)** |
 
 Para nueva decisión usar [plantilla ADR](../templates/ADR.md). Registrar alcance, alternativas, motivo, impactos, evidencia, responsable, aceptación y pruebas. Decisión de framework no cambia por preferencia del agente; cambio requiere caso concreto y transición revisada.

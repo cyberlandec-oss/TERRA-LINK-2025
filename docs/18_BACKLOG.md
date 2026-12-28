@@ -1,5 +1,9 @@
 # Backlog ejecutable
 
+## Ajuste autorizado 2026-11-25 — P0-023/P0-024, cierre web PWA
+
+El propietario sustituye el gate Android/teléfono por navegador persistente y origen seguro. Se desarrolla primero PRODUCER: preparación online, autorización 24 h independiente del JWT, mapa descargado, punto/perímetro/evidencia cifrados y recuperables, sync idempotente y revisión explícita de conflictos. El importador multiformato permanece conectado. Los antecedentes móviles siguientes se conservan como historia, no como gate de esta entrega. Estado: EN DESARROLLO, pendiente de validación integral sobre commit; ver [ADR-0010](adr/0010-campo-offline-web.md).
+
 Estado inicial histórico para todas las historias: `PENDIENTE_DE_VERIFICAR`. El estado vigente se contrasta con `23_ESTADO_DESARROLLO.md` y `24_TRAZABILIDAD_REQUISITOS.md`; los cortes fechados anteriores se conservan como evidencia histórica. P0-001–026 conservan IDs y temas de S1 §100. Las historias 027–031 hacen explícitas capacidades incluidas en otras secciones de las fuentes. Criterios son propuesta de ingeniería. Antes de implementar, acreditar lo que ya existe y abrir solo gaps.
 
 ## TECH-001 — Foundation y auditoría del repositorio
@@ -150,6 +154,8 @@ Aceptación: guards por requisito, revisión autorizada, snapshot/manifest, expo
 Estado (2026-10-10): **ABIERTA**. Capacidades independientes implementadas y probadas localmente (expediente, guards, instantánea/manifest, revisión, borrador interno exportado y auditado, desactualización por cambio relevante, redacción). No demostrable todavía: aprobar una preparación READY y exportar `DD_PACKAGE` con datos reales (bloqueados por catálogo de riesgo no aprobado, conclusión UNDETERMINED, perfil jurídico P1-005, D-05, satélite P0-028 y embarques P0-017/P0-029); el generador se probó solo con una fixture sintética.
 
 ### P0-023 — Captura offline
+
+**SUSPENDIDA en su canal nativo (D-59, 2026-12-28):** la captura sin conexión se cubre con la PWA `/campo-offline` (ADR-0011). La app `apps/mobile` se conserva sin desarrollo ni validación; el teléfono físico (P8) deja de ser un pendiente activo.
 **Corte vigente (2026-10-29):** implementación local y emulador acreditados hasta `70348c7`, incluidos soportes PDF/imagen; APK arm64 preparado, teléfono físico pendiente. La historia no se cierra con el emulador. Ver `23_ESTADO_DESARROLLO.md` y `qa/EVIDENCIA_MOVIL_ALTAS_MAPA_2026-10-28.md`. Los estados fechados anteriores son históricos.
 
 Depende P0-004/006/007/008 y auth real. Como técnico, necesito trabajar sin red.
@@ -160,6 +166,8 @@ Revisión (2026-10-11): la captura termina al vencer la sesión del servidor (si
 Avance (2026-10-28): captura sin conexión de productor y parcela nuevos (referencia local persistida), vértices de polígono, entrega declarada y fotos sobre entidades locales, con cola en dependencia y corrección de altas rechazadas; pantalla «Altas». **Actualización (2026-10-28, `b995aa3`, APK `0f68196`):** Altas completas (productor sin parcelas, corrección de rechazos, formularios por permisos) y mapa móvil implementados; emulador demostró la cadena de Altas, el mapa con y sin red, adjunto interrumpido, conflicto, cuentas, SQLCipher (`docs/qa/EVIDENCIA_MOVIL_ALTAS_MAPA_2026-10-28.md`). Sigue **ABIERTA**: faltan repetir con este APK persistencia tras cierre forzado, respuesta perdida, ubicación denegada, sesión vencida, almacenamiento lleno y foto con análisis, y, al final, el teléfono físico.
 
 ### P0-024 — Sync
+
+**SUSPENDIDA en su canal nativo (D-59, 2026-12-28):** la captura sin conexión se cubre con la PWA `/campo-offline` (ADR-0011). La app `apps/mobile` se conserva sin desarrollo ni validación; el teléfono físico (P8) deja de ser un pendiente activo.
 **Corte vigente (2026-10-29):** implementación local y emulador acreditados hasta `70348c7`, incluidos soportes PDF/imagen; APK arm64 preparado, teléfono físico pendiente. La historia no se cierra con el emulador. Ver `23_ESTADO_DESARROLLO.md` y `qa/EVIDENCIA_MOVIL_ALTAS_MAPA_2026-10-28.md`. Los estados fechados anteriores son históricos.
 
 Depende P0-023/015. Como técnico, necesito sincronizar sin pérdidas.

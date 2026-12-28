@@ -199,6 +199,21 @@ cobertura y limitaciones a la vista). **No es validación jurídica ni adopción
 cambia ninguna conclusión: `UNDETERMINED`, `RISK_CATALOG_APPROVED` (sigue `NOT_EVALUABLE`), `READY` y el despacho no
 cambian. Sigue pendiente D-07.5/D-07.6 y la revisión regulatoria. Contenido y opciones: `docs/decisiones/D-07-MATRIZ-CATALOGO.md` §5.
 
+### D-59 — Campo sin conexión solo por web (PWA); app nativa `apps/mobile` en SUSPENSO — **ADOPTADA por el propietario (2026-12-28)**
+
+Motivo del propietario: terminar lo antes posible y **solo en web**. El productor captura en terrenos sin señal y una PWA instalable lo resuelve sin la validación larga de una app nativa en teléfono real.
+1. **App nativa `apps/mobile` (Expo): SUSPENDIDA, no eliminada.**
+   - Estaba avanzada: P0-023/024 con 11/14 criterios, 64 pruebas del núcleo, recorrido contra la API real y APK generado. Le faltaba sobre todo la prueba en teléfono físico (P8).
+   - Se conserva intacta en el repositorio. Está fuera de los paquetes de la raíz y no forma parte de `npm run validate`.
+   - No se desarrolla ni se valida mientras dure la suspensión. Su gate P8 deja de ser un pendiente activo.
+2. **PWA `/campo-offline`: canal de campo oficial.**
+   - Se reintegra el trabajo de la rama `feat/campo-offline-jornada` (ADR-0011, antes 0010), con la migración renumerada a `0098_campo_offline_pwa`.
+   - Cubre al productor: parcela (punto y perímetro), evidencias, fondo satelital descargado, almacén cifrado con PIN, permiso de jornada de 24 h y sincronización idempotente con conflictos visibles.
+3. **Pendientes de la PWA:**
+   - comprobarla instalada en el navegador de un teléfono, sin APK ni tienda;
+   - decidir si las **entregas** también se capturan sin conexión;
+   - evaluar si unificarla con la sincronización P0-024 que usaba la app nativa, para no mantener dos mecanismos.
+
 ### D-58 — Alcance sin presentación en TRACES y legalidad como lista configurable — **ADOPTADA por el propietario (2026-12-28)**
 
 Fuente: `docs/contexto/ANALISIS_COMPETIDORES_EUDR_2026-12-28.md` (Koltiva, Satelligence, Sylva/ITC). El propietario aceptó registrar el análisis y su recomendación.

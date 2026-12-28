@@ -1,5 +1,10 @@
 # Estado compartido de desarrollo
 
+## D-59: campo sin conexión solo por web (PWA) y app nativa en suspenso (2026-12-28)
+- La app nativa `apps/mobile` queda **SUSPENDIDA** (se conserva y no se borra).
+- Se **reintegra la PWA `/campo-offline`** de la rama `feat/campo-offline-jornada`. La migración pasa a `0098_campo_offline_pwa` y el ADR a 0011.
+- Pruebas dirigidas tras integrar: API 4/4, web 31/31, service worker 3/3 y Chromium 1/1. Falta la validación integral del candidato.
+
 ## Decisión D-58 y resumen de estado (2026-12-28)
 - Análisis de Koltiva, Satelligence y Sylva: `contexto/ANALISIS_COMPETIDORES_EUDR_2026-12-28.md`.
 - **D-58 adoptada:**
