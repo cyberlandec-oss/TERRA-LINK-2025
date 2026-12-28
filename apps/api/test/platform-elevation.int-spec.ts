@@ -169,6 +169,24 @@ describeDb('D-04 elevación supervisada: aprobación de un tercero, alcance cerr
     expect(vista.find((x: { id: string }) => x.id === e.id).status).toBe('EXPIRED');
   });
 
+  it('tras el vencimiento se puede volver a solicitar; mientras sigue viva, no (H-09)', async () => {
+    await limpiar(orgA);
+    const e = (await solicitar(orgA).expect(201)).body.elevation;
+    await aprobar(orgA, e.id, ADMIN_A2).expect(201);
+    // Viva: una segunda solicitud sigue rechazada.
+    expect((await solicitar(orgA).expect(409)).body.error.code).toBe('ELEVATION_ALREADY_OPEN');
+    // Vencida (sin que nadie la revoque): la nueva solicitud se admite y la anterior queda cerrada como EXPIRED.
+    await sql`UPDATE platform_elevations SET expires_at = now() - interval '1 second' WHERE id = ${e.id}`.execute(h.db);
+    const nueva = (await solicitar(orgA).expect(201)).body.elevation;
+    expect(nueva.status).toBe('PENDING');
+    const fila = (await sql<{ status: string }>`SELECT status FROM platform_elevations WHERE id = ${e.id}`.execute(h.db)).rows[0];
+    expect(fila.status).toBe('EXPIRED');
+    const aud = (await sql<{ n: number }>`SELECT count(*)::int AS n FROM audit_logs WHERE action = 'elevation.expire' AND entity_id = ${e.id}`.execute(h.db)).rows[0];
+    expect(aud.n).toBe(1);
+    // La vencida no se reactiva ni sirve: la nueva, aún pendiente, tampoco habilita nada.
+    await miembros(orgA, SUPER).expect(403);
+  });
+
   it('el solicitante puede terminarla antes, sin necesitar a nadie', async () => {
     await limpiar(orgA);
     const e = (await solicitar(orgA).expect(201)).body.elevation;
