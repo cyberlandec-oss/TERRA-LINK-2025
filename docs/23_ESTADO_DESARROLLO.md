@@ -8,7 +8,8 @@
 - Detalle en `qa/CAMPO_PWA_2026-11-25.md`.
 - **Fondo satelital funcionando:** zona `rio-verde-demo` (Sentinel-2 del 25/09/2025, 0 % de nubes en la zona), publicada en `maps`. La PWA la descarga, verifica y muestra sin red con la captura encima.
 - **Entregas sin conexión del técnico de campo** (D-59 §4): `65fca72`, validación APROBADA (API 1398, web 35, mcp 20, E2E 262). Desplegada y comprobada con `tecnico1.cooperativa`: entrega registrada sin red, reapertura sin red y sincronización con código `ENT-2026-00006`. También corrige el `delivery_code` vacío en la sincronización.
-- Pendientes: preparar zonas desde la web (en curso) y probar en un teléfono real (sin APK).
+- **Zonas satelitales preparadas desde la web** (D-59 §5): `4c8195e`, validación APROBADA (API 1403, web 36, mcp 20, E2E 263). Desplegada y comprobada con Sentinel-2 real: la administración DEMO pide la zona desde dos parcelas, el worker la deja lista y el productor la descarga en la PWA.
+- Pendiente de la PWA: probarla instalada en un teléfono real (sin APK).
 
 ## Decisión D-58 y resumen de estado (2026-12-28)
 - Análisis de Koltiva, Satelligence y Sylva: `contexto/ANALISIS_COMPETIDORES_EUDR_2026-12-28.md`.
