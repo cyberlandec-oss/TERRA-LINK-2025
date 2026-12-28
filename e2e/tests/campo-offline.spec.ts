@@ -84,3 +84,45 @@ test('PWA PRODUCER: sesión vencida, reapertura persistente, punto → perímetr
     await second.close();
   }finally{await ctx?.close();await rm(directory,{recursive:true,force:true});}
 });
+
+test('PWA FIELD_TECHNICIAN: entrega sin conexión, reapertura sin red y sincronización con código del servidor; 390 px',async({},info)=>{
+  test.setTimeout(180000);
+  const suffix=randomBytes(5).toString('hex');
+  async function api(path:string,token='',method='GET',body?:unknown){
+    const r=await fetch(API_URL+path,{method,headers:{'content-type':'application/json',...(token?{authorization:`Bearer ${token}`}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
+    expect(r.status,`${method} ${path}`).toBeLessThan(300);return r.json();
+  }
+  const superToken=(await api('/api/v1/auth/login','','POST',{email:SUPER_EMAIL,password:process.env.E2E_SUPER_PASSWORD})).access_token;
+  const org=(await api('/api/v1/organizations',superToken,'POST',{name:`PWA entregas ${suffix}`,organization_type:'COOPERATIVE',country:'EC'})).id;
+  const base=`/api/v1/organizations/${org}`;
+  async function actor(role:string,by:string){const email=`${role}-${suffix}@e2e.local`;const password=randomBytes(18).toString('base64url');const inv=await api(base+'/invitations',by,'POST',{email,role_code:role});await api('/api/v1/invitations/accept','','POST',{token:inv.token,first_name:'Campo',last_name:'Sintético',password});return {email,password,token:(await api('/api/v1/auth/login','','POST',{email,password})).access_token};}
+  const admin=await actor('ORG_ADMIN',superToken);const tech=await actor('FIELD_TECHNICIAN',admin.token);
+  await api(base+'/products',admin.token,'POST',{code:'CACAO_BABA',name:'Cacao en baba',product_state:'CACAO_BABA',unit:'KG'});
+  await api(base+'/locations',admin.token,'POST',{code:'CA-PWA',name:'Centro PWA',location_type:'COLLECTION_CENTER'});
+  const assigned=await api(base+'/producers',tech.token,'POST',{producer_code:'PWA-ASIG',legal_name:'Finca asignada PWA'});
+  const directory=await mkdtemp(join(tmpdir(),'tl-field-deliveries-'));let ctx:BrowserContext|undefined;
+  const launch=async(offline=false)=>{ctx=await chromium.launchPersistentContext(directory,{headless:true,baseURL:WEB_URL,viewport:{width:390,height:844},offline});return ctx.pages()[0]??await ctx.newPage();};
+  try{
+    let page=await launch();await page.goto(`/campo-offline?org=${org}&modo=entregas`);
+    await page.evaluate(token=>sessionStorage.setItem('tl_token',token),tech.token);
+    await page.getByLabel('PIN local de 8 a 12 cifras').fill('40517293');await page.getByRole('button',{name:'Preparar entregas con conexión'}).click();
+    await expect(page.locator('main [role=alert]')).toContainText('1 productores asignados',{timeout:60000});
+    await ctx!.setOffline(true);
+    await page.getByLabel('Productor').selectOption(assigned.id);
+    await page.getByLabel('Cantidad declarada (kg)').fill('0');await page.getByRole('button',{name:'Guardar entrega en este teléfono'}).click();
+    await expect(page.locator('main [role=alert]')).toContainText('mayor que cero');
+    await page.getByLabel('Cantidad declarada (kg)').fill('87,25');await page.getByRole('button',{name:'Guardar entrega en este teléfono'}).click();
+    await expect(page.locator('main [role=alert]')).toContainText('pendiente de enviar');
+    await ctx!.close();
+    page=await launch(true);await page.goto(`/campo-offline?org=${org}&modo=entregas`);
+    await page.getByLabel('PIN local de 8 a 12 cifras').fill('40517293');await page.getByRole('button',{name:'Desbloquear sin conexión'}).click();
+    await expect(page.getByText('PWA-ASIG · Finca asignada PWA · 87.25 kg')).toBeVisible();await expect(page.getByText('1 entregas locales · 1 pendientes')).toBeVisible();
+    await page.screenshot({path:info.outputPath('entregas-sin-red-390.png'),fullPage:true});
+    await ctx!.setOffline(false);await page.evaluate(token=>sessionStorage.setItem('tl_token',token),tech.token);
+    await page.getByRole('button',{name:'Sincronizar entregas'}).click();
+    await expect(page.locator('main [role=alert]')).toContainText('1 declaradas, 0 rechazadas, 0 pendientes');
+    await expect(page.getByText(/Declarada en el servidor · ENT-\d{4}-\d{5}/)).toBeVisible();
+    const list=await api(`${base}/deliveries`,admin.token);const items=(list.items??list) as Array<{quantity_declared:{value:string;unit:string};status:string}>;
+    expect(items).toHaveLength(1);expect(items[0].quantity_declared).toEqual({value:'87.25',unit:'KG'});expect(items[0].status).toBe('DRAFT');
+  } finally {await ctx?.close().catch(()=>undefined);await rm(directory,{recursive:true,force:true});}
+});

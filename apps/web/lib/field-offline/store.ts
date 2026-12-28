@@ -10,21 +10,23 @@ export interface FieldOperation {operation_id:string;grant_id:string;plot_code:s
 export interface FieldEvidence {id:string;name:string;mime:string;data:string;status:'PENDING'|'SYNCED'|'REJECTED';message?:string;document_id?:string}
 export interface FieldDraft {operation:FieldOperation;status:'PENDING'|'SYNCED'|'CONFLICT'|'REJECTED'|'REVIEWED';message?:string;plot_id?:string;row_version?:number;replacement_operation_id?:string;evidence:FieldEvidence[]}
 interface Snapshot {setup:FieldSetup;drafts:FieldDraft[];last_seen:number;map?:{metadata:ImageryPackage;data:string}}
-interface Vault {id:string;salt:string;iv:string;data:ArrayBuffer;revision:number}
+export interface Vault {id:string;salt:string;iv:string;data:ArrayBuffer;revision:number}
 const DB='terra-link-field-offline-v1';
 const DEVICE='tl.field.device';
 const ITERATIONS=600000;
-const encode=(bytes:Uint8Array)=>{let result='';for(const byte of bytes)result+=String.fromCharCode(byte);return btoa(result);};
-const decode=(value:string)=>Uint8Array.from(atob(value.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+/** Almacenes de entregas del técnico (deliveries.ts): comparten base y cifrado, pero no son jornadas de productor. */
+export const DELIVERY_VAULT_PREFIX='entregas:';
+export const encode=(bytes:Uint8Array)=>{let result='';for(const byte of bytes)result+=String.fromCharCode(byte);return btoa(result);};
+export const decode=(value:string)=>Uint8Array.from(atob(value.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 export const fieldAccount=(setup:FieldSetup)=>`${setup.grant.payload.user_id}:${setup.grant.payload.organization_id}`;
 export function fieldDeviceId():string {let id=localStorage.getItem(DEVICE);if(!id){id=crypto.randomUUID();localStorage.setItem(DEVICE,id);}return id;}
 
-async function database():Promise<IDBDatabase> {
+export async function database():Promise<IDBDatabase> {
   if(!window.isSecureContext || !crypto.subtle || !window.indexedDB)throw new Error('Necesitas HTTPS (o localhost), WebCrypto y almacenamiento IndexedDB.');
   return new Promise((resolve,reject)=>{const request=indexedDB.open(DB,1);request.onupgradeneeded=()=>request.result.createObjectStore('vaults',{keyPath:'id'});request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(new Error('No se pudo abrir el almacenamiento de campo. Lo guardado no se borró.'));});
 }
-async function readVault(id:string):Promise<Vault|undefined> {const db=await database();return new Promise((resolve,reject)=>{const tx=db.transaction('vaults','readonly');const req=tx.objectStore('vaults').get(id);req.onsuccess=()=>resolve(req.result as Vault|undefined);req.onerror=()=>reject(req.error);tx.oncomplete=()=>db.close();});}
-async function writeVault(vault:Vault,expected:number):Promise<void> {
+export async function readVault(id:string):Promise<Vault|undefined> {const db=await database();return new Promise((resolve,reject)=>{const tx=db.transaction('vaults','readonly');const req=tx.objectStore('vaults').get(id);req.onsuccess=()=>resolve(req.result as Vault|undefined);req.onerror=()=>reject(req.error);tx.oncomplete=()=>db.close();});}
+export async function writeVault(vault:Vault,expected:number):Promise<void> {
   const db=await database();
   return new Promise((resolve,reject)=>{
     const tx=db.transaction('vaults','readwrite');const object=tx.objectStore('vaults');const read=object.get(vault.id);let stale=false;
@@ -33,7 +35,7 @@ async function writeVault(vault:Vault,expected:number):Promise<void> {
     tx.onabort=tx.onerror=()=>{db.close();reject(new Error(stale?'Otra pestaña modificó el trabajo local. Bloquea y vuelve a desbloquear antes de continuar; no se sobrescribieron capturas.':'No se pudo guardar: falta espacio o el navegador bloqueó el almacenamiento. Tus borradores anteriores se conservan.'));};
   });
 }
-async function derive(pin:string,salt:Uint8Array):Promise<CryptoKey> {const raw=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:salt as Uint8Array<ArrayBuffer>,iterations:ITERATIONS},raw,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
+export async function derive(pin:string,salt:Uint8Array):Promise<CryptoKey> {const raw=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:salt as Uint8Array<ArrayBuffer>,iterations:ITERATIONS},raw,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
 
 export async function verifyFieldGrant(setup:FieldSetup,device:string,now=Date.now(),checkExpiry=true):Promise<void> {
   const {payload:p,signature,public_key}=setup.grant;
@@ -48,7 +50,7 @@ export async function verifyFieldGrant(setup:FieldSetup,device:string,now=Date.n
 export class FieldOfflineStore {
   private serial:Promise<unknown>=Promise.resolve();
   private constructor(readonly account:string,private readonly key:CryptoKey,private readonly salt:string,private state:Snapshot,private revision=0) {}
-  static async accounts():Promise<string[]> {const db=await database();return new Promise((resolve,reject)=>{const tx=db.transaction('vaults','readonly');const request=tx.objectStore('vaults').getAllKeys();request.onsuccess=()=>resolve(request.result.map(String));request.onerror=()=>reject(request.error);tx.oncomplete=()=>db.close();});}
+  static async accounts():Promise<string[]> {const db=await database();return new Promise((resolve,reject)=>{const tx=db.transaction('vaults','readonly');const request=tx.objectStore('vaults').getAllKeys();request.onsuccess=()=>resolve(request.result.map(String).filter(id=>!id.startsWith(DELIVERY_VAULT_PREFIX)));request.onerror=()=>reject(request.error);tx.oncomplete=()=>db.close();});}
   static async create(setup:FieldSetup,pin:string):Promise<FieldOfflineStore> {
     if(!/^\d{8,12}$/.test(pin))throw new Error('Usa un PIN de 8 a 12 cifras para proteger tus capturas.');
     await verifyFieldGrant(setup,fieldDeviceId());

@@ -22,6 +22,15 @@ El propietario sustituye el cierre Android nativo y teléfono físico por un rec
 - Fondo satelital: datos abiertos descargados y preparados en el servidor. PNG georreferenciado por zona WGS84, fecha y resolución declaradas, hash y tamaño verificados antes de persistirlo. Imágenes independientes de la escritura de captura. Sin fondo se sigue capturando; no se declara preparación completa con una imagen ausente/incompleta.
 - Fuente inicial de evaluación: Sentinel-2 L2A, Copernicus/Element 84 AWS Open Data. No Google Maps ni WhispMap incrustado; WHISP queda online y no se activa automáticamente.
 
+## Ampliación 2026-12-28: entregas del técnico (D-59 §4)
+
+- `/campo-offline?modo=entregas` reutiliza el shell y el service worker. La consulta no cambia la navegación cacheada.
+- Su almacén cifrado tiene prefijo `entregas:`, en la misma base IndexedDB y con el mismo PBKDF2/AES-GCM, sin mezclarse con las jornadas del productor.
+- Con conexión: `GET me`, `POST devices`, `GET sync/pull` (productores asignados, parcelas, productos y centros). Sin red: validación local contra esos datos y la operación `DELIVERY_CREATE` con su huella canónica (la misma que recalcula el servidor).
+- Al reconectar: `sync/push` en lotes de 20.
+- No hay permiso de jornada firmado: la sincronización P0-024 reautoriza en el servidor cada operación, y esa es la autoridad.
+- Cantidades: decimal exacto en kg (texto, hasta 3 decimales), sin coma flotante.
+
 ## Límites declarados
 
 No hay login ni renovación de autorización sin red. Revocaciones solo pueden conocerse al reconectar. El navegador puede denegar persistencia, quedarse sin espacio o perder datos si el usuario borra el sitio: informar, no prometer almacenamiento infalible. El PIN no sustituye el cifrado del dispositivo ni protege frente a scripts maliciosos del mismo origen mientras el almacén esté desbloqueado. Sentinel-2 tiene resolución nativa de 10 m; ampliar no crea detalle ni prueba linderos, titularidad o conformidad EUDR. La fecha de preparación no es la fecha de adquisición.

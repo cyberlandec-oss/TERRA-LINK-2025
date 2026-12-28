@@ -163,6 +163,7 @@ describeDb('D altas sin conexión: referencias locales y dependencias', () => {
     expect(statuses(r)).toEqual(['ACCEPTED', 'ACCEPTED', 'ACCEPTED']);
     const res = r.body.results[2].result;
     expect(res).toMatchObject({ entity: 'DELIVERY', local_ref: ld });
+    expect(res.delivery_code).toMatch(/^ENT-\d{4}-\d{5}$/); // el dispositivo muestra el código asignado por el servidor
     const det = (await http().get(`${base(org)}/deliveries/${res.server_id}`).set(as(ADMIN)).expect(200)).body;
     const dl = det.delivery ?? det;
     expect(dl.status).toBe('DRAFT'); // borrador: la declaración no se registró ni se convirtió en recepción

@@ -211,8 +211,15 @@ Motivo del propietario: terminar lo antes posible y **solo en web**. El producto
    - Cubre al productor: parcela (punto y perímetro), evidencias, fondo satelital descargado, almacén cifrado con PIN, permiso de jornada de 24 h y sincronización idempotente con conflictos visibles.
 3. **Pendientes de la PWA:**
    - comprobarla instalada en el navegador de un teléfono, sin APK ni tienda;
-   - decidir si las **entregas** también se capturan sin conexión;
-   - evaluar si unificarla con la sincronización P0-024 que usaba la app nativa, para no mantener dos mecanismos.
+   - ~~decidir si las **entregas** también se capturan sin conexión~~ → **resuelto (2026-12-28):** las declara el **técnico de campo**, no el productor (decisión del propietario, ver abajo);
+   - evaluar si unificarla con la sincronización P0-024 que usaba la app nativa, para no mantener dos mecanismos. *Avance:* las entregas de la PWA ya usan P0-024; las parcelas del productor siguen con `field-offline/sync`.
+4. **Entregas sin conexión en la PWA (2026-12-28, elegido por el propietario entre tres opciones).**
+   - Las registra el **FIELD_TECHNICIAN** para sus productores asignados. Usa su permiso vigente `delivery:create_assigned`, así que **no cambia el catálogo de roles**.
+   - El productor sigue solo **viendo** sus entregas (`delivery:read_own`, AJ-02).
+   - Modo `/campo-offline?modo=entregas`: mismo shell instalable, almacén propio cifrado con PIN y envío por `sync/push` (`DELIVERY_CREATE`), que es idempotente.
+   - El servidor vuelve a autorizar cada entrega con la asignación de ese momento.
+   - La entrega queda **declarada (DRAFT)**: no es recepción, pesaje ni inventario. El centro de acopio la confirma.
+   - Descartadas: el aviso de entrega del productor (exigía un permiso nuevo) y las dos opciones juntas.
 
 ### D-58 — Alcance sin presentación en TRACES y legalidad como lista configurable — **ADOPTADA por el propietario (2026-12-28)**
 

@@ -383,9 +383,9 @@ export class SyncService {
           try {
             // Idempotente por operation_id (la entrega guarda el identificador de operación): un reintento tras una respuesta perdida no duplica.
             const r = await this.deliveries.create(user, orgId, { operation_id: op.operation_id, producer_id: producerId!, product_id: p.product_id, location_id: p.location_id, delivery_date: p.delivery_date, quantity_declared: p.quantity_declared, unit: p.unit, origins, notes: p.notes, register: p.register === true } as never, requestId);
-            const d = r.delivery as { id: string; code?: string; status?: string };
+            const d = r.delivery as { id: string; delivery_code?: string; status?: string };
             await trx.insertInto('sync_entity_refs').values({ organization_id: orgId, user_id: user.id, local_ref: op.entity_id, entity_type: 'DELIVERY', server_id: d.id, operation_id: op.operation_id, device_id: deviceId, produced_row_version: null }).onConflict((oc) => oc.doNothing()).execute();
-            return this.store(trx, user, ctx, deviceId, op, hash, 'ACCEPTED', { entity: 'DELIVERY', local_ref: op.entity_id, server_id: d.id, delivery_code: d.code ?? null, delivery_status: d.status ?? null, replayed: r.replayed,
+            return this.store(trx, user, ctx, deviceId, op, hash, 'ACCEPTED', { entity: 'DELIVERY', local_ref: op.entity_id, server_id: d.id, delivery_code: d.delivery_code ?? null, delivery_status: d.status ?? null, replayed: r.replayed,
               note: 'Declaración registrada. No es una recepción, un pesaje confirmado ni un movimiento de inventario: esas son transiciones aparte, con su autorización.' }, null);
           } catch (e) {
             if (e instanceof AppError && e.status < 500) return this.store(trx, user, ctx, deviceId, op, hash, 'REJECTED', null, err(e.code, e.message, e.details));

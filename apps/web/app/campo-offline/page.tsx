@@ -3,11 +3,20 @@ import { useEffect, useRef, useState } from 'react';
 import { API_URL } from '../../lib/api';
 import { fieldShellReady, prepareShell } from '../../lib/field-shell';
 import { listImageryPackages, downloadImageryPackage, type ImageryPackage } from '../../lib/field-imagery';
+import { DeliveriesField } from './entregas';
 import { FieldOfflineStore, fieldDeviceId, fieldStorageStatus, type FieldDraft, type FieldSample, type FieldSetup, type Geometry } from '../../lib/field-offline/store';
 
 // Un TypeError de fetch es un fallo de red (sin señal o servidor caído): se explica en español y se dice qué se conserva.
 const errorText=(error:unknown)=>error instanceof TypeError?'No hay conexión con el servidor. Lo guardado en este teléfono se conserva; vuelve a intentarlo cuando tengas señal.':error instanceof Error?error.message:'No se pudo completar la acción. Lo guardado anteriormente se conserva.';
+/** `?modo=entregas` abre el modo del técnico (mismo shell sin conexión: el service worker sirve /campo-offline con cualquier consulta). */
 export default function FieldPage() {
+  const [mode,setMode]=useState<'loading'|'plots'|'deliveries'>('loading');const [org,setOrg]=useState('');
+  useEffect(()=>{const q=new URLSearchParams(location.search);setOrg(q.get('org')??'');setMode(q.get('modo')==='entregas'?'deliveries':'plots');},[]);
+  if(mode==='loading')return <main style={{maxWidth:1000,margin:'0 auto',padding:16}}><p role="status">Cargando…</p></main>;
+  return mode==='deliveries'?<DeliveriesField org={org}/>:<PlotsField/>;
+}
+
+function PlotsField() {
   const [org,setOrg]=useState(''); const [pin,setPin]=useState(''); const [accounts,setAccounts]=useState<string[]>([]); const [account,setAccount]=useState('');
   const [store,setStore]=useState<FieldOfflineStore|null>(null);const [drafts,setDrafts]=useState<FieldDraft[]>([]);const [notice,setNotice]=useState('');const [busy,setBusy]=useState(false);
   const [now,setNow]=useState(Date.now());
