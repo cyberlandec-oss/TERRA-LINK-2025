@@ -226,3 +226,30 @@ El paquete exportado sería **interno**. No es una presentación DDS: la present
   2. Reiniciar la API y el worker.
   3. Autorizar la parcela CAD-1228171304 y analizarla.
   4. Sacar la instantánea 3, aprobar y exportar el paquete interno.
+
+**Cierre: análisis satelital real, aprobación y exportación (2026-12-28, 19:48–19:50 UTC).**
+- **Clave de plataforma de Whisp.** El propietario aportó la misma clave del ensayo del 2026-10-29. Se copió a `WHISP_API_KEY` del `.env` local sin mostrarla. El `.env` está excluido de git.
+  - Es el mecanismo ya implementado el 2026-12-18 (`platformCredential`): una sola clave para todas las organizaciones y todos los análisis.
+  - No hace falta guardar la clave en cada organización.
+- **Reinicio.** El contenedor se había reiniciado. Se levantaron `dockerd`, `npm run infra:up`, la API, el worker y la web, sin seed ni resets. Los datos estaban intactos.
+- **Análisis real.** Lo encargó la administración: `POST …/plots/CAD-1228171304/satellite/analyses` (FOREST_COVER).
+  - El worker lo llevó a `COMPLETED / RESULT_AVAILABLE` en unos 8 s (`attempts: 1`), con alcance **OPERATIONAL**: no es un ensayo ni una fixture sintética.
+  - Procedencia: Whisp API 2.3.1, openforis-whisp 3.0.0a25.
+  - Resultado: 0,62 ha, Ecuador, pérdida TMF 2000–2024 en 0, `risk_pcrop: low`, `risk_acrop: low`, `risk_timber: more_info_needed`.
+  - Cobertura declarada **UNKNOWN**: el proveedor no la declara y no se presume completa.
+- **Suficiencia (SAT-07).** El responsable EUDR registró la decisión humana `SUFFICIENT`, con un motivo que explica sus límites. Esto no cambia la cobertura UNKNOWN ni es una conclusión regulatoria.
+- **Riesgo.** Evaluación 3: «Sin hallazgos en las reglas evaluadas», sin factores desfavorables. Revisión resuelta y conclusión humana DESPRECIABLE, con 4 carencias justificadas.
+- **Instantánea 3: 16/16 requisitos cumplidos, preparación READY.**
+- **En la web, con el responsable EUDR:** «Iniciar revisión» → «Aprobar preparación» (estado **Aprobada (interna)**) → «Generar paquete» (**DD_PACKAGE**) → descarga de `DD-2026-00002.json` (20,8 kB, `readiness: READY`).
+  - El paquete lleva el aviso «Paquete interno de Terra Link. Descargarlo no es presentar una DDS ni implica aceptación en TRACES/EUDR-IS».
+  - Las capturas y el paquete están fuera del repositorio, en el directorio temporal de la sesión.
+
+**Qué acredita y qué no.**
+- **Acredita, en local:** el producto lleva un lote desde la entrega hasta un expediente aprobado y exportado, con aprobaciones separadas por rol, un análisis satelital real y bloqueos que no ceden ante lo no evaluado.
+- **No acredita:**
+  - la conformidad EUDR;
+  - la validez de la configuración legal, que es **ficticia**;
+  - la producción;
+  - la presentación en TRACES, diferida por el propietario;
+  - el gate del teléfono Android físico (P8).
+- La revisión legal real del perfil de Ecuador (P3) sigue siendo externa.

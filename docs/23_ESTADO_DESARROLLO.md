@@ -3,7 +3,11 @@
 ## Diligencia debida de punta a punta con configuración ficticia (2026-12-28)
 - Detalle: `qa/AUDITORIA_INTEGRAL_2026-12-28.md` §8. H-11 corregido y T15 actualizado (commit `2e436a6`, **`npm run validate` APROBADA**, registro `validation-results/2026-12-28T17-18-28-139Z`; H-11 comprobado en el despliegue local).
 - Expediente DD-2026-00002 (LOT-2026-00005, DEMO Río Verde): 14/16 requisitos cumplidos con cada rol y la configuración regulatoria FICTICIA (solo base local).
-- Bloqueo restante: el análisis satelital real de la parcela (DEFORESTATION_ANALYSIS y RISK_NO_BLOCKING_FINDINGS). Necesita la selección registrada de Whisp (D-09 B), las llamadas reales activas en local, red hacia whisp.openforis.org y la clave.
+- **Cerrado el mismo día:**
+  - Whisp quedó seleccionado (D-09 B, base local) con la clave de plataforma del propietario en `.env`.
+  - Análisis satelital REAL y operativo de la parcela, con suficiencia SAT-07 decidida por el responsable EUDR.
+  - Instantánea 3 con **16/16 y READY**; **aprobada** y **exportada (DD_PACKAGE)** en la web por el responsable EUDR.
+  - Es un paquete interno: no es una DDS. La configuración legal es ficticia.
 - La presentación oficial en TRACES queda diferida por decisión del propietario.
 
 ## Auditoría integral por roles, aprobaciones y app móvil (2026-12-28)
