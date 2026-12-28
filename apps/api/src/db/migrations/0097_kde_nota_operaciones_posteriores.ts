@@ -18,7 +18,13 @@ export async function up(db: Kysely<unknown>): Promise<void> {
   ]);
 }
 
+// Las dos tablas son append-only por disparador. El retroceso (solo en pruebas que reconstruyen el esquema) los
+// desactiva únicamente mientras retira lo que esta migración publicó, y los vuelve a activar.
 export async function down(db: Kysely<unknown>): Promise<void> {
+  await sql`ALTER TABLE kde_transition_gates DISABLE TRIGGER kde_transition_gates_no_mutation`.execute(db);
+  await sql`ALTER TABLE kde_catalog_releases DISABLE TRIGGER kde_catalog_releases_no_mutation`.execute(db);
   await sql`DELETE FROM kde_transition_gates WHERE release_version = '1.8.0'`.execute(db);
   await sql`DELETE FROM kde_catalog_releases WHERE version = '1.8.0'`.execute(db);
+  await sql`ALTER TABLE kde_catalog_releases ENABLE TRIGGER kde_catalog_releases_no_mutation`.execute(db);
+  await sql`ALTER TABLE kde_transition_gates ENABLE TRIGGER kde_transition_gates_no_mutation`.execute(db);
 }
