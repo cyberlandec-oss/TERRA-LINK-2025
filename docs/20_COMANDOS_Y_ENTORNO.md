@@ -717,3 +717,20 @@ El proyecto y el disco de Docker están en un disco USB mecánico (`D:`) con lat
 - `npm run map:embed` (apps/mobile) genera `src/ui/mapa-embebido.generated.ts` (no versionado; corre solo en postinstall/typecheck/test).
 - Recorrido: `node e2e/movil/recorrido-emulador.mjs <pasos>`; nuevos: relogin, altasPreparar, altasSinParcelas, altasCaptura, altasReaperturaYSync, mapaPreparar, mapaOffline, ubicacionDenegada, adjuntoInterrumpido. La sesión del servidor dura 1 h: repetir `relogin` en tandas largas. Revisión visual de Altas: `node e2e/review/movil-altas-web.mjs` (con `web:preview` en 3001).
 - Cartografía local generada el 2026-10-28 con `node infra/maps/preparar-mapa.mjs` (volumen `map-data` estaba vacío): `ecuador.pmtiles` 150 MB.
+
+## Aplicación del productor en un teléfono (D-59, 2026-12-29)
+
+Chrome solo ofrece «Instalar» en un **contexto seguro**: `https://` o `localhost`. Para probarla en un teléfono Android con la plataforma corriendo en el computador, sin publicarla:
+1. En el teléfono, activa **Opciones de desarrollador → Depuración USB** y conéctalo por USB. En el computador, instala `adb` (Android Platform Tools).
+2. Reenvía los tres puertos. Así el `localhost` del teléfono llega al computador y la web compilada con `NEXT_PUBLIC_API_URL=http://localhost:4000` funciona sin cambios:
+   `adb reverse tcp:3000 tcp:3000 && adb reverse tcp:4000 tcp:4000 && adb reverse tcp:8090 tcp:8090`
+3. En Chrome del teléfono abre `http://localhost:3000` y entra como un productor (solo rol PRODUCER).
+   - Debe aparecer «Instalar aplicación» en el menú ⋮ (o el aviso de instalación).
+   - Con un rol de oficina no debe aparecer.
+4. Abre «Captura de campo» y las parcelas con señal. Después activa el modo avión y comprueba:
+   - se ven los datos guardados, con su fecha;
+   - se pueden registrar una parcela nueva, su ubicación, sus vértices y una foto, que quedan pendientes;
+   - al quitar el modo avión se envían solos.
+5. Al terminar: `adb reverse --remove-all`.
+
+Comprobado aquí (2026-12-29) en Chromium con ventana (Xvfb) sobre `localhost`: con el productor el navegador dispara `beforeinstallprompt` y no hay errores de instalabilidad; con la administración, `no-manifest`. El teléfono físico queda como prueba del propietario.

@@ -11,7 +11,7 @@ import { API_URL, ApiError, api, session } from './api';
 // esa misma persona vuelve a entrar. Lo que el servidor rechaza o deja en conflicto queda a la vista con su motivo hasta que el
 // productor lo descarte.
 
-export type OperationType = 'PLOT_LOCATION_SAMPLE_CREATE' | 'PLOT_POLYGON_VERTEX_ADD' | 'PLOT_PHOTO_ATTACH';
+export type OperationType = 'PLOT_CREATE' | 'PLOT_LOCATION_SAMPLE_CREATE' | 'PLOT_POLYGON_VERTEX_ADD' | 'PLOT_PHOTO_ATTACH';
 
 export interface Operation {
   operation_id: string;
@@ -69,7 +69,16 @@ export async function list(userId: string, orgId: string): Promise<OutboxItem[]>
   return all.sort((a, b) => a.created_at.localeCompare(b.created_at));
 }
 async function put(item: OutboxItem) { await tx('readwrite', (s) => { s.put(item); }); }
-export async function discard(operationId: string) { await tx('readwrite', (s) => { s.delete(operationId); }); notify(); }
+/** Descarta una captura pendiente de este teléfono. Si era el alta de una parcela registrada sin señal, se descarta también lo
+ *  capturado sobre ella (no tendría parcela). Lo que dependía de otra captura deja de esperarla. */
+export async function discard(operationId: string) {
+  const item = await tx<OutboxItem>('readonly', (s) => s.get(operationId) as IDBRequest<OutboxItem>);
+  await tx('readwrite', (s) => { s.delete(operationId); });
+  if (item?.op.operation_type === 'PLOT_CREATE') {
+    for (const i of await list(item.user_id, item.organization_id)) if (i.op.payload.plot_local_ref === item.op.entity_id) await tx('readwrite', (s) => { s.delete(i.operation_id); });
+  } else if (item) await dropDependency(item.user_id, item.organization_id, operationId);
+  notify();
+}
 
 // ---------------------------------------------------------------- hash canónico (mismo algoritmo que el servidor y la app móvil)
 export const canonical = (v: unknown): string => Array.isArray(v) ? `[${v.map(canonical).join(',')}]`
@@ -96,6 +105,41 @@ export async function enqueue(item: Omit<OutboxItem, 'state' | 'error' | 'create
 
 /** ¿Es un fallo de red (sin señal) y no una respuesta del servidor? Solo entonces se guarda para después. */
 export const isOffline = (e: unknown) => e instanceof ApiError && e.status === 0;
+
+// ---------------------------------------------------------------- parcelas registradas sin señal
+// El alta sin señal es una operación PLOT_CREATE cuyo `entity_id` es una referencia LOCAL (UUID del teléfono). Lo que se capture
+// sobre esa parcela antes de enviarla viaja con `plot_local_ref` y depende del alta: el servidor resuelve la referencia con su
+// tabla de correspondencias (de este usuario y organización) y usa la versión que produjo el alta. Nunca se resuelve por nombre.
+
+export interface LocalPlot { id: string; plot_code: string; crop: string; producer_id: string; operation_id: string; state: OutboxItem['state']; error?: OutboxItem['error'] }
+
+export async function localPlots(userId: string, orgId: string, producerId?: string): Promise<LocalPlot[]> {
+  return (await list(userId, orgId)).filter((i) => i.op.operation_type === 'PLOT_CREATE' && (!producerId || i.op.payload.producer_id === producerId))
+    .map((i) => ({ id: i.op.entity_id, plot_code: String(i.op.payload.plot_code), crop: String(i.op.payload.crop), producer_id: String(i.op.payload.producer_id), operation_id: i.operation_id, state: i.state, error: i.error }));
+}
+
+/** Referencia a la parcela para el contenido de una operación: la del servidor, o la local si se registró sin señal y aún no se envió. */
+export async function plotReference(userId: string, orgId: string, plotId: string): Promise<{ ref: Record<string, string>; local: boolean; dependsOn: string[] }> {
+  const create = (await list(userId, orgId)).find((i) => i.op.operation_type === 'PLOT_CREATE' && i.op.entity_id === plotId);
+  return create ? { ref: { plot_local_ref: plotId }, local: true, dependsOn: [create.operation_id] } : { ref: { plot_id: plotId }, local: false, dependsOn: [] };
+}
+
+const REF_KEY = (local: string) => `tl_parcela_enviada_${local}`;
+function rememberServerPlot(local: string, server: string) { try { localStorage.setItem(REF_KEY(local), server); } catch { /* sin almacenamiento */ } }
+/** Identificador del servidor de una parcela registrada sin señal que ya se envió (null si aún no). */
+export function serverPlotFor(local: string): string | null { try { return localStorage.getItem(REF_KEY(local)); } catch { return null; } }
+
+/** ¿La parcela es una registrada sin señal en este teléfono (todavía sin identificador del servidor)? */
+export async function isLocalPlot(userId: string, orgId: string, plotId: string) {
+  return (await plotReference(userId, orgId, plotId)).local;
+}
+
+/** Al descartar una captura pendiente, las que dependían de ella ya no la esperan (siguen pendientes, sin esa dependencia). */
+export async function dropDependency(userId: string, orgId: string, operationId: string) {
+  for (const i of await list(userId, orgId)) {
+    if (i.state === 'PENDING' && i.op.depends_on.includes(operationId)) await put({ ...i, op: { ...i.op, depends_on: i.op.depends_on.filter((d) => d !== operationId) } });
+  }
+}
 
 // ---------------------------------------------------------------- dispositivo de este navegador
 async function deviceId(userId: string, orgId: string): Promise<string> {
@@ -134,6 +178,7 @@ async function doSync(userId: string, orgId: string) {
       const item = batch.find((b) => b.operation_id === res.operation_id);
       if (!item) continue;
       if (res.status === 'ACCEPTED' || res.status === 'DUPLICATE') {
+        if (item.op.operation_type === 'PLOT_CREATE' && typeof res.result?.server_id === 'string') rememberServerPlot(item.op.entity_id, res.result.server_id);
         if (item.op.operation_type === 'PLOT_PHOTO_ATTACH') await put({ ...item, state: 'UPLOAD_PENDING', error: null });
         else { await discard(item.operation_id); sent++; }
       } else if (res.status === 'DEPENDENCY_PENDING' || res.status === 'TRANSIENT_ERROR') {

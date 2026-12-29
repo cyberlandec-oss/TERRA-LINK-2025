@@ -6,7 +6,7 @@
 //   · el estilo y las teselas satelitales del mapa.
 // No guarda escrituras: las capturas sin señal van a la cola de sincronización P0-024 (lib/field-outbox.ts) y el servidor las
 // revalida al enviarlas. Al cerrar sesión, o si entra otro rol, la web borra estas cachés (lib/producer-app.tsx).
-const VERSION = 'v2';
+const VERSION = 'v3';
 const PAGES = `tl-productor-paginas-${VERSION}`;
 const DATA = `tl-productor-datos-${VERSION}`;
 const MAPS = `tl-productor-mapa-${VERSION}`;
@@ -14,8 +14,9 @@ const params = new URL(self.location.href).searchParams;
 const API = params.get('api') || '';
 const MAPS_ORIGIN = params.get('maps') || '';
 const SHELL = ['/', '/productor.webmanifest', '/android-chrome-192x192.png', '/android-chrome-512x512.png'];
-// Lecturas que no se sirven desde el equipo: la sesión y el borrador de polígono del servidor (sin señal se captura aparte).
-const NO_CACHE = [/^\/api\/v1\/auth\//, /\/polygon-drafts\//, /\/sync\//, /\/devices$/];
+// Lecturas que no se sirven desde el equipo: la sesión y la sincronización. El borrador de polígono abierto SÍ se guarda: sin señal
+// se le pueden seguir añadiendo vértices (se envían con su identificador y el servidor los acepta solo si sigue abierto).
+const NO_CACHE = [/^\/api\/v1\/auth\//, /\/sync\//, /\/devices$/];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(PAGES).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -40,15 +41,18 @@ async function page(request, path) {
   }
 }
 
-async function apiRead(request) {
+async function apiRead(event, request) {
   try {
     const res = await fetch(request);
     if (res.ok) {
       const copy = res.clone();
-      const body = await copy.arrayBuffer();
-      const headers = new Headers(copy.headers);
-      headers.set('x-terra-link-guardado', new Date().toISOString());
-      void caches.open(DATA).then((c) => c.put(request.url, new Response(body, { status: 200, headers })));
+      // El guardado termina aunque la página ya tenga su respuesta (si no, el navegador puede cortarlo).
+      event.waitUntil((async () => {
+        const body = await copy.arrayBuffer();
+        const headers = new Headers(copy.headers);
+        headers.set('x-terra-link-guardado', new Date().toISOString());
+        await (await caches.open(DATA)).put(request.url, new Response(body, { status: 200, headers }));
+      })());
     }
     return res;
   } catch (e) {
@@ -83,7 +87,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   if (API && url.origin === API && url.pathname.startsWith('/api/v1/') && !NO_CACHE.some((r) => r.test(url.pathname))) {
-    event.respondWith(apiRead(request));
+    event.respondWith(apiRead(event, request));
     return;
   }
   if (MAPS_ORIGIN && url.origin === MAPS_ORIGIN && (url.pathname === '/estilo.json' || url.pathname.startsWith('/satelite/'))) {

@@ -2,13 +2,13 @@
 
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ApiError, api } from './api';
+import { ApiError, api, apiWithSource } from './api';
 import { useI18n } from './i18n';
 import { accuracyLabel } from './location-capture';
 import { GeometrySketch } from './plots';
 import { type MyLocation } from './mi-ubicacion';
 import { ErrorPanel, StatusBadge } from './ui';
-import { OUTBOX_EVENT, PROVIDER_DETAIL, discard, enqueue, isOffline, list, type OutboxItem } from './field-outbox';
+import { OUTBOX_EVENT, PROVIDER_DETAIL, discard, enqueue, isOffline, list, plotReference, type OutboxItem } from './field-outbox';
 import { producerAppEnabled } from './producer-app';
 import { useWorkspace } from './workspace';
 
@@ -58,8 +58,10 @@ export function accuracySummaryLabel(a: Pick<Draft['accuracy_summary'], 'with_ac
   return a.without_accuracy > 0 ? `${base} ${t('(resumen incompleto)')}` : base;
 }
 
-export function PolygonCapture({ orgId, plotId, plotVersion, onConfirmed, plotLabel = '' }: {
+export function PolygonCapture({ orgId, plotId, plotVersion, onConfirmed, plotLabel = '', offlineOnly = false }: {
   orgId: string; plotId: string; plotVersion: number; onConfirmed: () => Promise<void>; plotLabel?: string;
+  /** Parcela registrada sin señal en este teléfono: solo captura local, sin consultar el servidor. */
+  offlineOnly?: boolean;
 }) {
   const { t, dt, num, locale } = useI18n();
   const ws = useWorkspace();
@@ -67,6 +69,8 @@ export function PolygonCapture({ orgId, plotId, plotVersion, onConfirmed, plotLa
   // misma captura; al enviarse, el servidor abre con ellos un borrador de polígono que luego se revisa y confirma aquí con señal.
   const [offline, setOffline] = useState(false);
   const [localVerts, setLocalVerts] = useState<OutboxItem[]>([]);
+  // Borrador abierto con señal y guardado en el teléfono: sin señal se continúa (los vértices llevan su identificador y versión).
+  const [savedDraft, setSavedDraft] = useState<Draft | null>(null);
   const captureKey = `tl_poligono_${ws.me.id}_${plotId}`;
   const [draft, setDraft] = useState<Draft | null | undefined>(undefined);
   const [capture, setCapture] = useState<Capture>({ kind: 'idle' });
@@ -86,34 +90,53 @@ export function PolygonCapture({ orgId, plotId, plotVersion, onConfirmed, plotLa
     return items;
   }, [ws.me.id, orgId, plotId]);
   const reload = useCallback(async () => {
+    if (offlineOnly) { setOffline(true); setSavedDraft(null); await loadLocal(); return; }
     try {
-      const r = await api<{ draft: Draft | null }>(`${base}/plots/${plotId}/polygon-drafts/current`);
+      const { data: r, savedAt } = await apiWithSource<{ draft: Draft | null }>(`${base}/plots/${plotId}/polygon-drafts/current`);
+      if (savedAt && producerAppEnabled()) { setOffline(true); setSavedDraft(r.draft); await loadLocal(); return; } // respuesta guardada: sin señal
       setDraft(r.draft);
       setError(null);
       setOffline(false);
-      // Sin borrador en el servidor y nada pendiente: la captura sin señal terminó (se confirmó o se canceló).
-      if (!r.draft && !(await loadLocal()).length) localStorage.removeItem(captureKey);
+      // Con señal y nada pendiente en el teléfono, la captura sin señal terminó: la próxima parte del estado actual del servidor.
+      if (!(await loadLocal()).length) localStorage.removeItem(captureKey);
     } catch (e) {
-      if (isOffline(e) && producerAppEnabled()) { setOffline(true); await loadLocal(); return; }
+      if (isOffline(e) && producerAppEnabled()) { setOffline(true); setSavedDraft(null); await loadLocal(); return; }
       setError(e as ApiError);
     }
-  }, [base, plotId, loadLocal, captureKey]);
+  }, [base, plotId, loadLocal, captureKey, offlineOnly]);
   useEffect(() => { void reload(); return () => { cancelled.current = true; }; }, [reload]);
   useEffect(() => { const f = () => { void loadLocal(); }; window.addEventListener(OUTBOX_EVENT, f); return () => window.removeEventListener(OUTBOX_EVENT, f); }, [loadLocal]);
+  // Aplicación del productor con señal: cada cambio del borrador actualiza la copia guardada en el teléfono, para poder continuarlo
+  // sin señal exactamente desde su última versión.
+  const draftVersion = draft === undefined ? undefined : draft?.row_version ?? 0;
+  useEffect(() => {
+    if (draftVersion === undefined || offline || offlineOnly || !producerAppEnabled()) return;
+    void api(`${base}/plots/${plotId}/polygon-drafts/current`).catch(() => undefined);
+  }, [draftVersion, offline, offlineOnly, base, plotId]);
 
   async function saveLocalVertex(sample: Sample) {
-    const stored = JSON.parse(localStorage.getItem(captureKey) ?? 'null') as null | { capture_id: string; last_seq: number; last_op: string };
-    const capture = stored ?? { capture_id: crypto.randomUUID(), last_seq: 0, last_op: '' };
+    type Stored = { capture_id: string; last_seq: number; last_op: string; draft?: { id: string; row_version: number } | null };
+    const stored = JSON.parse(localStorage.getItem(captureKey) ?? 'null') as Stored | null;
+    const capture: Stored = stored ?? { capture_id: crypto.randomUUID(), last_seq: 0, last_op: '', draft: savedDraft ? { id: savedDraft.id, row_version: savedDraft.row_version } : null };
     const seq = capture.last_seq + 1;
+    const ref = await plotReference(ws.me.id, orgId, plotId);
+    // Primer vértice: depende del alta (parcela registrada sin señal) y de una ubicación pendiente de la MISMA parcela, para que el
+    // servidor espere la versión que produce esa ubicación y no la tome por un cambio ajeno. Los siguientes dependen del anterior.
+    const pendingLocation = seq === 1 && !capture.draft
+      ? (await list(ws.me.id, orgId)).filter((i) => i.op.operation_type === 'PLOT_LOCATION_SAMPLE_CREATE' && i.plot_id === plotId && i.state === 'PENDING').map((i) => i.operation_id)
+      : [];
+    const dependsOn = seq === 1 ? [...ref.dependsOn, ...pendingLocation] : [capture.last_op];
+    const baseVersion = seq === 1 && !capture.draft && !ref.local ? plotVersion : null;
     await enqueue({
       operation_id: sample.operation_id, user_id: ws.me.id, organization_id: orgId, plot_id: plotId,
       label: t('Vértice {n} del polígono de la parcela {p}', { n: seq, p: plotLabel || plotId.slice(0, 8) }),
-      op: { operation_id: sample.operation_id, operation_type: 'PLOT_POLYGON_VERTEX_ADD', entity_id: plotId, base_version: plotVersion,
-        depends_on: capture.last_op ? [capture.last_op] : [], captured_at: sample.captured_at,
-        payload: { plot_id: plotId, latitude: sample.latitude, longitude: sample.longitude, accuracy_m: sample.accuracy_m, acquired_at: sample.captured_at,
-          source: 'DEVICE_LOCATION_SERVICE', provider_detail: PROVIDER_DETAIL, mocked: null, capture_id: capture.capture_id, vertex_seq: seq } },
+      op: { operation_id: sample.operation_id, operation_type: 'PLOT_POLYGON_VERTEX_ADD', entity_id: plotId, base_version: baseVersion,
+        depends_on: dependsOn, captured_at: sample.captured_at,
+        payload: { ...ref.ref, latitude: sample.latitude, longitude: sample.longitude, accuracy_m: sample.accuracy_m, acquired_at: sample.captured_at,
+          source: 'DEVICE_LOCATION_SERVICE', provider_detail: PROVIDER_DETAIL, mocked: null, capture_id: capture.capture_id, vertex_seq: seq,
+          ...(capture.draft ? { draft_id: capture.draft.id, draft_row_version: capture.draft.row_version } : {}) } },
     });
-    localStorage.setItem(captureKey, JSON.stringify({ capture_id: capture.capture_id, last_seq: seq, last_op: sample.operation_id }));
+    localStorage.setItem(captureKey, JSON.stringify({ ...capture, last_seq: seq, last_op: sample.operation_id }));
     setCapture({ kind: 'idle' });
     setNotice(t('Vértice {n} guardado en este teléfono.', { n: seq }));
     await loadLocal();
@@ -124,7 +147,7 @@ export function PolygonCapture({ orgId, plotId, plotVersion, onConfirmed, plotLa
     await discard(last.operation_id);
     const prev = localVerts[localVerts.length - 2];
     const stored = JSON.parse(localStorage.getItem(captureKey) ?? 'null') as null | { capture_id: string; last_seq: number };
-    if (stored) localStorage.setItem(captureKey, JSON.stringify({ capture_id: stored.capture_id, last_seq: stored.last_seq - 1, last_op: prev?.operation_id ?? '' }));
+    if (stored) localStorage.setItem(captureKey, JSON.stringify({ ...stored, last_seq: stored.last_seq - 1, last_op: prev?.operation_id ?? '' }));
     await loadLocal();
   }
 
@@ -207,7 +230,10 @@ export function PolygonCapture({ orgId, plotId, plotVersion, onConfirmed, plotLa
   });
 
   if (offline) {
-    const pts = localVerts.map((i) => [Number(i.op.payload.longitude), Number(i.op.payload.latitude)]);
+    const storedCapture = JSON.parse(localStorage.getItem(captureKey) ?? 'null') as null | { draft?: { id: string } | null };
+    const continuing = savedDraft && (!storedCapture || storedCapture.draft?.id === savedDraft.id) ? savedDraft : null;
+    const serverPts = (continuing?.vertices ?? []).filter((v) => !v.excluded).map((v) => [v.longitude, v.latitude]);
+    const pts = [...serverPts, ...localVerts.map((i) => [Number(i.op.payload.longitude), Number(i.op.payload.latitude)])];
     const localSketch = pts.length >= 2 ? { type: 'Polygon', coordinates: [[...pts, pts[0]]] } : pts.length === 1 ? { type: 'Point', coordinates: pts[0] } : null;
     return (
       <div className="capture polygon-capture" aria-live="polite">
@@ -215,15 +241,16 @@ export function PolygonCapture({ orgId, plotId, plotVersion, onConfirmed, plotLa
         <div className="alert info" role="status">
           <p className="alert-title">{t('Sin señal: los vértices se guardan en este teléfono.')}</p>
           <p>{t('Recorre el borde y guarda un vértice en cada esquina. Al volver la señal se envían solos y forman un borrador de polígono; después lo revisas y confirmas aquí, con señal. Hasta entonces no es una versión de la parcela.')}</p>
+          {continuing && <p>{t('Continúas el borrador abierto con señal ({n} vértices). Si alguien lo cambia mientras no hay señal, los vértices de este teléfono vuelven como conflicto y no se mezclan.', { n: serverPts.length })}</p>}
         </div>
         {notice && <p className="alert valid" role="status">{notice}</p>}
         <p className="muted">{t(localVerts.length === 1 ? '{n} vértice guardado en este teléfono, pendiente de enviar' : '{n} vértices guardados en este teléfono, pendientes de enviar', { n: localVerts.length })}</p>
-        {localSketch && <GeometrySketch geometry={localSketch} label={t('Vista previa de los vértices guardados en este teléfono ({n})', { n: localVerts.length })} />}
+        {localSketch && <GeometrySketch geometry={localSketch} label={t('Vista previa de los vértices guardados en este teléfono ({n})', { n: pts.length })} />}
         {capture.kind === 'idle' && (
           <div className="actions">
             <button type="button" onClick={locate}>{t('Añadir vértice')}</button>
             <button type="button" className="secondary" onClick={() => void undoLocalVertex()} disabled={!localVerts.length || localVerts[localVerts.length - 1].state !== 'PENDING'}>{t('Deshacer último')}</button>
-            <button type="button" className="secondary" onClick={() => void reload()}>{t('Reintentar con señal')}</button>
+            {!offlineOnly && <button type="button" className="secondary" onClick={() => void reload()}>{t('Reintentar con señal')}</button>}
           </div>
         )}
         {capture.kind === 'requesting' && <p className="muted" role="status">{t('Obteniendo ubicación… Si el navegador lo pregunta, permite el acceso.')}</p>}

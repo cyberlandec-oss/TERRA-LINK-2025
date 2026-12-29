@@ -53,6 +53,8 @@ export interface Plot {
   can_archive?: boolean;
   can_capture_location?: boolean;
   can_evaluate_gis?: boolean;
+  /** Solo en el teléfono del productor: parcela registrada sin señal, todavía sin identificador del servidor. */
+  offline_local?: boolean;
   geometry_access?: boolean;
 }
 

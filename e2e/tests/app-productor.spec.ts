@@ -10,7 +10,7 @@ test.describe.configure({ mode: 'serial' });
 
 const ADMIN = { email: 'admin-app@e2e.local', password: randomBytes(12).toString('base64url') };
 const PROD = { email: 'productor-app@e2e.local', password: randomBytes(12).toString('base64url') };
-let adminTok = ''; let prodTok = ''; let orgId = ''; let plotA = ''; let plotB = '';
+let adminTok = ''; let prodTok = ''; let orgId = ''; let plotA = ''; let plotB = ''; let plotC = ''; let plotD = '';
 
 async function api(path: string, init: { method?: string; body?: unknown; token?: string } = {}) {
   const res = await fetch(`${API_URL}${path}`, { method: init.method ?? 'GET', headers: { 'content-type': 'application/json', ...(init.token ? { authorization: `Bearer ${init.token}` } : {}) }, body: init.body === undefined ? undefined : JSON.stringify(init.body) });
@@ -45,6 +45,8 @@ test('preparación: organización, administración y productor vinculado', async
   await api(`${base}/producers/${p}/self-membership`, { method: 'PUT', token: adminTok, body: { expected_version: det.row_version, membership_id: mem, reason: 'Alta del productor en la plataforma' } });
   plotA = (await api(`${base}/plots`, { method: 'POST', token: adminTok, body: { producer_id: p, plot_code: 'APP-A', crop: 'Cacao' } })).id;
   plotB = (await api(`${base}/plots`, { method: 'POST', token: adminTok, body: { producer_id: p, plot_code: 'APP-B', crop: 'Cacao' } })).id;
+  plotC = (await api(`${base}/plots`, { method: 'POST', token: adminTok, body: { producer_id: p, plot_code: 'APP-C', crop: 'Cacao' } })).id;
+  plotD = (await api(`${base}/plots`, { method: 'POST', token: adminTok, body: { producer_id: p, plot_code: 'APP-D', crop: 'Cacao' } })).id;
 });
 
 test('productor: la web se declara instalable (manifiesto + service worker) y abre sin señal la página ya vista', async ({ browser }) => {
@@ -125,6 +127,82 @@ test('productor sin señal: ubicación, vértices y foto quedan en el teléfono 
   // Con señal, el borrador aparece en la pantalla de siempre para revisarlo y confirmarlo.
   await page.getByRole('button', { name: 'Reintentar con señal' }).click();
   await expect(page.getByText('Borrador abierto')).toBeVisible();
+  await ctx.close();
+});
+
+test('límites resueltos: parcela nueva sin señal, ubicación + polígono de la misma parcela y borrador abierto con señal continuado sin señal', async ({ browser }) => {
+  const ctx = await browser.newContext({ geolocation: { latitude: -1.05, longitude: -79.47, accuracy: 7 }, permissions: ['geolocation'] });
+  await ctx.addInitScript(([t]) => { if (!localStorage.getItem('tl_token_productor')) sessionStorage.setItem('tl_token', t); localStorage.setItem('tl_lang', 'es'); }, [prodTok] as const);
+  const page = await ctx.newPage();
+  await page.goto(`/organizaciones/${orgId}/captura`);
+  await page.waitForFunction(async () => (await navigator.serviceWorker.getRegistrations()).some((r) => r.active?.scriptURL.includes('/productor-sw.js')));
+  await page.reload();
+  const vertex = async (lat: number, lon: number, save: string) => {
+    await ctx.setGeolocation({ latitude: lat, longitude: lon, accuracy: 6 });
+    await page.getByRole('button', { name: 'Añadir vértice' }).click();
+    await page.getByRole('button', { name: save }).click();
+    await expect(page.getByRole('button', { name: 'Añadir vértice' })).toBeVisible();
+  };
+  // Con señal: en APP-D se abre un borrador y se guarda un vértice (queda guardado en el teléfono con su versión). APP-C se abre.
+  await page.locator('#cap-plotsel').selectOption(plotD);
+  await page.getByRole('button', { name: /Polígono por vértices/ }).click();
+  await page.getByRole('button', { name: 'Iniciar captura de polígono' }).click();
+  await vertex(-1.05, -79.47, 'Guardar vértice');
+  await page.locator('#cap-plotsel').selectOption(plotC);
+  await expect(page.getByRole('heading', { name: /Ubicación y revisión: APP-C/ })).toBeVisible();
+  await page.waitForTimeout(1500);
+
+  await ctx.setOffline(true);
+  await page.reload();
+  await expect(page.getByText(/Estás viendo datos guardados en este teléfono el/)).toBeVisible();
+  // 1) Parcela nueva sin señal, con ubicación, 3 vértices y una foto
+  await page.getByRole('button', { name: 'Registrar una parcela nueva' }).click();
+  await page.locator('#np-code').fill('APP-N');
+  await page.getByRole('button', { name: 'Crear parcela' }).click();
+  await expect(page.getByText('Parcela registrada sin señal en este teléfono.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Ubicación y revisión: APP-N/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Capturar ubicación' }).click();
+  await page.getByRole('button', { name: 'Guardar como nueva versión' }).click();
+  await expect(page.getByText('Sin señal: la ubicación quedó guardada en este teléfono.')).toBeVisible();
+  await page.getByRole('button', { name: /Polígono por vértices/ }).click();
+  for (const [la, lo] of [[-1.05, -79.47], [-1.05, -79.469], [-1.051, -79.469]]) await vertex(la, lo, 'Guardar vértice en este teléfono');
+  await page.locator('#fe-file').setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: PNG });
+  await page.locator('#fe-title-in').fill('Foto de la parcela nueva');
+  await page.getByRole('button', { name: 'Subir evidencia' }).click();
+  await expect(page.getByText(/Sin señal: la foto quedó guardada en este teléfono/)).toBeVisible();
+  // 2) APP-C: primero la ubicación y después el polígono, los dos sin señal
+  await page.locator('#cap-plotsel').selectOption(plotC);
+  await page.getByRole('button', { name: /Ubicación del navegador/ }).click();
+  await page.getByRole('button', { name: 'Capturar ubicación' }).click();
+  await page.getByRole('button', { name: 'Guardar como nueva versión' }).click();
+  await page.getByRole('button', { name: /Polígono por vértices/ }).click();
+  for (const [la, lo] of [[-1.06, -79.47], [-1.06, -79.469], [-1.061, -79.469]]) await vertex(la, lo, 'Guardar vértice en este teléfono');
+  // 3) APP-D: se continúa el borrador abierto con señal
+  await page.locator('#cap-plotsel').selectOption(plotD);
+  await page.getByRole('button', { name: /Polígono por vértices/ }).click();
+  await expect(page.getByText(/Continúas el borrador abierto con señal \(1 vértices\)/)).toBeVisible();
+  for (const [la, lo] of [[-1.05, -79.469], [-1.051, -79.469]]) await vertex(la, lo, 'Guardar vértice en este teléfono');
+  await expect(page.getByText('12 capturas guardadas en este teléfono, pendientes de enviar.')).toBeVisible();
+
+  await ctx.setOffline(false);
+  await expect(page.getByText(/capturas? guardadas? en este teléfono, pendientes? de enviar/)).toHaveCount(0, { timeout: 30_000 });
+  await expect(page.getByText('El servidor no aceptó estas capturas hechas sin señal:')).toHaveCount(0);
+  const base = `/api/v1/organizations/${orgId}`;
+  const all = await api(`${base}/plots?limit=100`, { token: adminTok });
+  const nueva = (all.items as Array<{ id: string; plot_code: string }>).find((x) => x.plot_code === 'APP-N');
+  expect(nueva).toBeTruthy();
+  expect((await api(`${base}/plots/${nueva!.id}`, { token: adminTok })).current_version?.geometry?.type).toBe('Point');
+  const active = (d: { draft: { vertices: Array<{ excluded: boolean }> } | null }) => d.draft?.vertices.filter((v) => !v.excluded).length;
+  expect(active(await api(`${base}/plots/${nueva!.id}/polygon-drafts/current`, { token: adminTok }))).toBe(3);
+  const docs = await api(`${base}/documents?owner_type=plot&owner_id=${nueva!.id}`, { token: adminTok });
+  expect((docs as Array<{ document_type: string }>).some((d) => d.document_type === 'FIELD_PHOTO')).toBe(true);
+  expect((await api(`${base}/plots/${plotC}`, { token: adminTok })).current_version?.geometry?.type).toBe('Point');
+  expect(active(await api(`${base}/plots/${plotC}/polygon-drafts/current`, { token: adminTok }))).toBe(3);
+  expect(active(await api(`${base}/plots/${plotD}/polygon-drafts/current`, { token: adminTok }))).toBe(3);
+  // Con señal, la parcela nueva aparece en la lista de siempre con su identificador del servidor.
+  await page.reload();
+  await page.locator('#cap-plotsel').selectOption(nueva!.id);
+  await expect(page.getByRole('link', { name: 'Abrir la ficha completa de la parcela' })).toBeVisible();
   await ctx.close();
 });
 

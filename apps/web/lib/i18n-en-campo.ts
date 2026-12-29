@@ -571,4 +571,11 @@ export const EN_CAMPO: Record<string, string> = {
   "¿Descartar esta captura? Se borra de este teléfono y no se envía.": "Discard this capture? It is deleted from this phone and not sent.",
   "Revisa la parcela con señal y vuelve a capturar si hace falta.": "Review the plot with signal and capture again if needed.",
   "Recorre el borde de la parcela y guarda un vértice en cada esquina. El borrador se guarda en el servidor: si recargas la página, lo recuperas. Sin señal, en la aplicación instalada del productor, los vértices se guardan en el teléfono y se envían al volver la conexión.": "Walk the plot boundary and save a vertex at each corner. The draft is saved on the server: if you reload the page, you get it back. Without signal, in the producer's installed app, vertices are saved on the phone and sent when the connection returns.",
+  "no aceptada por el servidor": "not accepted by the server",
+  "registrada sin señal, pendiente de enviar": "registered without signal, pending to be sent",
+  "Parcela registrada sin señal en este teléfono.": "Plot registered without signal on this phone.",
+  "Se enviará sola cuando vuelva la conexión; hasta entonces el servidor no la conoce. Ya puedes capturar su ubicación, su polígono y fotos: se envían después del alta.": "It will be sent automatically when the connection returns; until then the server does not know it. You can already capture its location, its polygon and photos: they are sent after the plot is registered.",
+  "Alta de la parcela {p}": "Registration of plot {p}",
+  "Esta parcela todavía no se envió: por ahora solo se guardan fotos JPEG o PNG. Los PDF se suben cuando la parcela ya esté en el servidor.": "This plot has not been sent yet: for now only JPEG or PNG photos are saved. PDFs are uploaded once the plot is on the server.",
+  "Continúas el borrador abierto con señal ({n} vértices). Si alguien lo cambia mientras no hay señal, los vértices de este teléfono vuelven como conflicto y no se mezclan.": "You are continuing the draft opened with signal ({n} vertices). If someone changes it while there is no signal, this phone's vertices come back as a conflict and are not mixed.",
 };

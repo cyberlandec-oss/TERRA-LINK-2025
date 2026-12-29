@@ -7,7 +7,7 @@ import { AVAILABILITY, type Doc } from './documents';
 import { useI18n } from './i18n';
 import { hasImageMetadata, stripImageMetadata } from './image-metadata';
 import { Alert, EmptyState, ErrorPanel, StatusBadge } from './ui';
-import { enqueue, isOffline, sha256Hex } from './field-outbox';
+import { enqueue, isOffline, plotReference, sha256Hex } from './field-outbox';
 import { producerAppEnabled } from './producer-app';
 import { useWorkspace } from './workspace';
 
@@ -18,7 +18,11 @@ import { useWorkspace } from './workspace';
 //     comentarios (solo se conserva la orientación) como «Fotografía de campo» (dato personal); el original NO se toca y el servidor
 //     rechaza una imagen que aún traiga metadatos. Actas y croquis en PDF van como «Evidencia del recorrido».
 
-export function FieldEvidence({ orgId, plotId, canUpload, plotLabel = '' }: { orgId: string; plotId: string; canUpload: boolean; plotLabel?: string }) {
+export function FieldEvidence({ orgId, plotId, canUpload, plotLabel = '', offlineOnly = false }: {
+  orgId: string; plotId: string; canUpload: boolean; plotLabel?: string;
+  /** Parcela registrada sin señal en este teléfono (aún sin identificador del servidor): las fotos van a la cola. */
+  offlineOnly?: boolean;
+}) {
   const { t, dt, num } = useI18n();
   const ws = useWorkspace();
   const [queued, setQueued] = useState<string | null>(null);
@@ -33,6 +37,7 @@ export function FieldEvidence({ orgId, plotId, canUpload, plotLabel = '' }: { or
   const op = useRef<string | null>(null);
 
   const load = useCallback(async () => {
+    if (offlineOnly) { setDocs([]); return; }
     try {
       // Solo las evidencias del recorrido (foto, croquis, acta); los demás documentos de la parcela están en «Documentos y soportes».
       setDocs((await api<Doc[]>(`/api/v1/organizations/${orgId}/documents?owner_type=plot&owner_id=${plotId}`)).filter((d) => d.document_type === 'FIELD_EVIDENCE' || d.document_type === 'FIELD_PHOTO'));
@@ -40,10 +45,25 @@ export function FieldEvidence({ orgId, plotId, canUpload, plotLabel = '' }: { or
       if ((err as ApiError).status === 403) { setDenied(true); return; }
       setError(err as ApiError);
     }
-  }, [orgId, plotId]);
+  }, [orgId, plotId, offlineOnly]);
   useEffect(() => { void load(); }, [load]);
 
   if (denied) return null;
+
+  /** Sin señal (solo el productor): la FOTO queda en la cola de sincronización P0-024 con la copia ya sin metadatos; el archivo se
+   *  sube cuando el servidor acepta el registro (comprueba tamaño, SHA-256 y metadatos). Un PDF necesita señal. */
+  async function queuePhoto(blob: Blob, fileName: string, removed: boolean | null) {
+    const opId = op.current ?? crypto.randomUUID();
+    const mimeType = blob.type || (fileName.endsWith('.png') ? 'image/png' : 'image/jpeg');
+    const ref = await plotReference(ws.me.id, orgId, plotId);
+    await enqueue({
+      operation_id: opId, user_id: ws.me.id, organization_id: orgId, plot_id: plotId, file: blob,
+      label: t('Foto «{t}» de la parcela {p}', { t: title.trim(), p: plotLabel || plotId.slice(0, 8) }),
+      op: { operation_id: opId, operation_type: 'PLOT_PHOTO_ATTACH', entity_id: plotId, base_version: null, depends_on: ref.dependsOn, captured_at: new Date().toISOString(),
+        payload: { ...ref.ref, sha256: await sha256Hex(blob), size_bytes: blob.size, mime_type: mimeType, caption: title.trim().slice(0, 160) } },
+    });
+    setQueued(file?.name ?? fileName); setStripped(removed); setFile(null); setTitle(''); op.current = null;
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -67,6 +87,12 @@ export function FieldEvidence({ orgId, plotId, canUpload, plotLabel = '' }: { or
         return;
       }
     }
+    if (offlineOnly) {
+      setBusy(false);
+      if (docType === 'FIELD_PHOTO') await queuePhoto(blob, fileName, removed);
+      else setError(new ApiError(0, { code: 'NETWORK', message: t('Esta parcela todavía no se envió: por ahora solo se guardan fotos JPEG o PNG. Los PDF se suben cuando la parcela ya esté en el servidor.'), request_id: null }));
+      return;
+    }
     form.append('document_type', docType);
     form.append('owner_type', 'plot');
     form.append('owner_id', plotId);
@@ -80,18 +106,7 @@ export function FieldEvidence({ orgId, plotId, canUpload, plotLabel = '' }: { or
       const ae = err as ApiError;
       // Sin señal (solo el productor): una FOTO queda en la cola de sincronización P0-024 con la copia ya sin metadatos; el
       // archivo se sube cuando el servidor acepta el registro (comprueba tamaño, SHA-256 y metadatos). Un PDF necesita señal.
-      if (isOffline(ae) && producerAppEnabled() && docType === 'FIELD_PHOTO') {
-        const opId = op.current ?? crypto.randomUUID();
-        const mimeType = blob.type || (fileName.endsWith('.png') ? 'image/png' : 'image/jpeg');
-        await enqueue({
-          operation_id: opId, user_id: ws.me.id, organization_id: orgId, plot_id: plotId, file: blob,
-          label: t('Foto «{t}» de la parcela {p}', { t: title.trim(), p: plotLabel || plotId.slice(0, 8) }),
-          op: { operation_id: opId, operation_type: 'PLOT_PHOTO_ATTACH', entity_id: plotId, base_version: null, depends_on: [], captured_at: new Date().toISOString(),
-            payload: { plot_id: plotId, sha256: await sha256Hex(blob), size_bytes: blob.size, mime_type: mimeType, caption: title.trim().slice(0, 160) } },
-        });
-        setQueued(file.name); setStripped(removed); setFile(null); setTitle(''); op.current = null;
-        return;
-      }
+      if (isOffline(ae) && producerAppEnabled() && docType === 'FIELD_PHOTO') { await queuePhoto(blob, fileName, removed); return; }
       if (isOffline(ae) && producerAppEnabled()) {
         setError(new ApiError(0, { code: 'NETWORK', message: t('Sin señal: los PDF (actas, croquis) se suben con conexión. Las fotos JPEG o PNG sí se guardan en este teléfono para enviarlas después.'), request_id: null }));
         return;
