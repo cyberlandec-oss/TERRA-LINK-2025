@@ -252,6 +252,7 @@ Fuente: `docs/contexto/ANALISIS_COMPETIDORES_EUDR_2026-12-28.md` (Koltiva, Satel
 2. **Entregable principal:** el paquete DD descargable (`DD_PACKAGE`) para que el importador presente su DDS. Siguen vigentes READY/EXPORTED ≠ DDS y la advertencia del paquete.
 3. **Legalidad:** el perfil legal pasa a ser una **lista de verificación configurable que revisa el propio cliente**. La revisión legal externa (P3) deja de bloquear la operación. Se mantiene «no acredita cumplimiento».
 4. **Siguiente paso técnico:** exportar la geolocalización del lote como GeoJSON en el formato que pide el sistema de la UE, junto al paquete.
+   - **Hecho (2026-12-29, `f678cbe`, validación APROBADA):** «Descargar GeoJSON para el importador» en cada paquete final. Se genera de la misma instantánea y no se probó contra el sistema de la UE. Detalle en `qa/GEOJSON_IMPORTADOR_2026-12-29.md`.
 
 No cambia: autorización por rol, versionado, bloqueo de lo no evaluado, análisis satelital real (Whisp) y la distinción entre DONE_LOCAL, producción y conformidad.
 

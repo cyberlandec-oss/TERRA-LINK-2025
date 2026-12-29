@@ -1,5 +1,13 @@
 # Estado compartido de desarrollo
 
+## D-58 §4: GeoJSON del lote para el importador — DONE_LOCAL (validado sobre f678cbe, 2026-12-29)
+- Cada paquete de diligencia final ofrece «Descargar GeoJSON para el importador». Es una FeatureCollection RFC 7946 con una parcela por elemento, 6 decimales y `ProductionPlace`; lleva `ProducerCountry` solo si está declarado y `Area` solo en puntos. No incluye nombres.
+- Sale de la misma instantánea del paquete, con sus permisos y auditoría. Si falta una geometría no se genera.
+- **`npm run validate` APROBADA:** API 1399, web 33, mcp 20, E2E 274. Desplegado y demostrado con el paquete DEMO DD-2026-00002.
+- No se probó contra el sistema de la UE: lo confirma un importador (B3). Detalle en `qa/GEOJSON_IMPORTADOR_2026-12-29.md`.
+- La prueba en un teléfono físico queda para otra etapa: este entorno en la nube no permite el emulador de Android (sin virtualización).
+- **Siguiente:** A2, perfil legal configurable con plantillas orientativas para Ecuador.
+
 ## D-59: campo sin conexión solo por web (PWA) y app nativa en suspenso (2026-12-28)
 - La app nativa `apps/mobile` queda **SUSPENDIDA** (se conserva y no se borra).
 - Se **reintegra la PWA `/campo-offline`** de la rama `feat/campo-offline-jornada`. La migración pasa a `0098_campo_offline_pwa` y el ADR a 0011.
