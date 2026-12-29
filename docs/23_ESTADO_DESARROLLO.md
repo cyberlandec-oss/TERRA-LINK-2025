@@ -8,7 +8,8 @@
   - textos D-58 en el expediente y en el menú;
   - lectura «El proveedor indica riesgo bajo» del resultado real de Whisp en el lote y en la parcela.
 - Detalle en `qa/CIERRE_A2_A4_2026-12-29.md`.
-- **Siguiente:** los puntos B, que dependen del propietario: teléfono físico, cooperativa piloto e importador europeo.
+- **D-61 (2026-12-29):** el teléfono físico, la cooperativa piloto y el importador salen de esta etapa y van después.
+- **Siguiente:** C1–C6 de `sesiones/PLAN_CIERRE_DESARROLLO_2026-12-29.md`. Avance estimado: 50/57 (≈ 88 %); oficial: 42/57.
 
 
 ## A4: análisis satelital en el día a día — DONE_LOCAL (validado en A5 sobre `faba293`)

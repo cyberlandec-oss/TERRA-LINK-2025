@@ -199,6 +199,16 @@ cobertura y limitaciones a la vista). **No es validación jurídica ni adopción
 cambia ninguna conclusión: `UNDETERMINED`, `RISK_CATALOG_APPROVED` (sigue `NOT_EVALUABLE`), `READY` y el despacho no
 cambian. Sigue pendiente D-07.5/D-07.6 y la revisión regulatoria. Contenido y opciones: `docs/decisiones/D-07-MATRIZ-CATALOGO.md` §5.
 
+### D-61 — Alcance de esta etapa: desarrollo y validación local; las pruebas externas van después — **ADOPTADA por el propietario (2026-12-29)**
+- Instrucción del propietario: esta etapa comprende **el desarrollo y la validación de las funcionalidades**, con todos los flujos comprobados y funcionando según la documentación raíz y sus actualizaciones (D-58, D-59, D-60 y ampliaciones A-xx).
+- **Fuera del alcance de esta etapa** (se harán después de terminar y validar todo el sistema):
+  - la prueba en un teléfono físico (P8);
+  - la cooperativa piloto (P6; RF-31);
+  - la validación del paquete y del GeoJSON por un importador europeo.
+- Se aplica el mismo criterio a los canales oficiales de terceros: GUIA/Agrocalidad (RF-37, P4) y EUDR-IS (RF-38, ya retirado por D-58). Su vía local, por archivo y desactivada, se conserva.
+- Consecuencia para RF-07, RF-23, RF-24, RNF-04 y RNF-09: se demuestran en el navegador con la PWA (D-59), con ubicación y red emuladas. El dispositivo real queda como gate posterior.
+- Cálculo de avance de esta etapa: el conteo de requisitos usa **57 requisitos**. Son los 60 menos RF-31, RF-37 y RF-38. El conteo histórico de 42/60 se conserva como referencia. Plan en `sesiones/PLAN_CIERRE_DESARROLLO_2026-12-29.md`.
+
 ### D-60 — Mapa base satelital Sentinel-2 en toda la plataforma — **ADOPTADA por el propietario (2026-12-28)**
 - Pedido: usar Copernicus Sentinel-2 para todos los mapas, porque muestra la vegetación. Se deja el mapa de calles a color de OpenStreetMap.
 - Implementación:
