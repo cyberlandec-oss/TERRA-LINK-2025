@@ -368,7 +368,7 @@ export function manifestOf(c: DdContent) {
 /** Pendientes declarados del paquete: no se presentan como cubiertos. */
 export const PACKAGE_PENDING = [
   { code: 'ATTACHMENT_FILES_NOT_INCLUDED', detail: 'Los archivos no se incluyen: solo se referencian por versión exacta y SHA-256. Referenciar no equivale a incluir.' },
-  { code: 'DESTINATION_PROFILE_FIELDS', detail: 'Los campos y el formato los determina el perfil destino (p. ej. EUDR-IS/TRACES), no definido: el paquete no garantiza esos campos.' },
+  { code: 'DESTINATION_PROFILE_FIELDS', detail: 'El paquete no reproduce el formulario de la DDS: la completa y presenta el importador (operador de la UE). La geolocalización en el formato del sistema de la UE se entrega aparte (GeoJSON para el importador).' },
 ];
 
 export interface RedactionProfile { geometry: boolean; personal_documents: boolean }
@@ -406,7 +406,7 @@ export function buildPackage(p: {
     label: p.kind === 'INTERNAL_REVIEW' ? 'BORRADOR INTERNO PARA REVISIÓN: no preparado; no es una DDS.' : 'Paquete de debida diligencia interno (preparación aprobada internamente); no es una DDS presentada.',
     disclaimer: DISCLAIMER,
     synthetic_fixture: p.content.synthetic_fixture === true ? 'FIXTURE SINTÉTICA DE PRUEBA: no es un expediente real ni aprobado.' : undefined,
-    submission: { status: 'NOT_SUBMITTED', note: 'La presentación oficial es una dimensión independiente (no implementada).' },
+    submission: { status: 'NOT_SUBMITTED', note: 'Terra Link no presenta la DDS: la presenta el operador de la UE (normalmente el importador) con este paquete.' },
     case: p.dd_case, snapshot: p.snapshot, readiness: p.snapshot.readiness, requirements: p.requirements, requirements_summary: summary(p.requirements), manifest: p.manifest,
     content: { ...p.content, plots, documents, producer_identity: 'No incluida: la identidad protegida no se copia al paquete.' },
     attachments: { included: false, note: 'Los archivos no se incrustan en esta versión: se referencian por versión exacta y SHA-256.', items: [...documents, ...(p.content.organization_documents ?? [])].map((d) => ({ version_id: d.version_id, sha256: d.sha256, file_name: d.file_name })) },

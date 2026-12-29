@@ -255,6 +255,8 @@ Fuente: `docs/contexto/ANALISIS_COMPETIDORES_EUDR_2026-12-28.md` (Koltiva, Satel
 4. **Siguiente paso técnico:** exportar la geolocalización del lote como GeoJSON en el formato que pide el sistema de la UE, junto al paquete.
    - **Hecho (2026-12-29, `f678cbe`, validación APROBADA):** «Descargar GeoJSON para el importador» en cada paquete final. Se genera de la misma instantánea y no se probó contra el sistema de la UE. Detalle en `qa/GEOJSON_IMPORTADOR_2026-12-29.md`.
 
+- **Textos (A3, 2026-12-29):** la plataforma, el sitio comercial y el CRM ya no prometen el envío a TRACES y dicen que la DDS la presenta el importador. «Conexión EUDR-IS» sale del menú, aunque la pantalla se conserva. «Perfil jurídico» pasa a «Lista de verificación legal». Detalle en `qa/TEXTOS_D58_2026-12-29.md`.
+
 No cambia: autorización por rol, versionado, bloqueo de lo no evaluado, análisis satelital real (Whisp) y la distinción entre DONE_LOCAL, producción y conformidad.
 
 ### D-57 — Demo de autoservicio de 3 a 5 días provisionada desde el CRM — **ACEPTADA (2026-12-24); E1 implementada en local**

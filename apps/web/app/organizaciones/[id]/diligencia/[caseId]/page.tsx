@@ -109,7 +109,7 @@ export default function DdCasePage() {
     <>
       <Breadcrumb items={[...crumbs, { label: d.case_number }]} />
       <PageHeader title={`Expediente ${d.case_number}`} meta={<>Lote {d.subject.code} · {s ? <StatusBadge tone={READINESS_TONE[s.readiness.effective]}>{s.readiness.label}</StatusBadge> : 'Sin instantánea'}</>} />
-      <Alert tone="info">Preparación interna, paquete generado y presentación ante un sistema externo son hechos distintos. Presentación oficial: <strong>no presentada</strong> (sin integración).</Alert>
+      <Alert tone="info">Preparación interna y paquete generado no son una DDS. <strong>La DDS la presenta el operador de la UE</strong> (normalmente el importador) en su propio sistema, con el paquete y el GeoJSON que se descargan aquí; Terra Link no presenta DDS.</Alert>
       {notice && <Alert tone="valid">{notice}</Alert>}
       {actionError && <><ErrorPanel error={actionError} /><ErrorDetails details={actionError.body.details} /></>}
       <section className="card" aria-labelledby="dd-data">
@@ -190,9 +190,9 @@ export default function DdCasePage() {
             <li><strong>Instantánea</strong>: fuente inmutable con manifiesto de versiones y hashes.</li>
             <li><strong>Borrador interno</strong>: para revisión; puede omitir contenido por alcance de quien exporta (lo declara).</li>
             <li><strong>Paquete final</strong>: exige preparación aprobada y alcance completo; nunca se exporta incompleto.</li>
-            <li><strong>Presentación oficial</strong>: no implementada.</li>
+            <li><strong>DDS</strong>: la presenta el importador (operador de la UE) en su sistema; Terra Link no la presenta.</li>
           </ul>
-          <p className="field-help">Pendiente en todo paquete: los archivos no se incluyen (solo versión y SHA-256) y los campos del perfil destino no están definidos.</p>
+          <p className="field-help">Pendiente en todo paquete: los archivos no se incluyen (solo versión y SHA-256) y el paquete no reproduce el formulario de la DDS, que completa el importador. La geolocalización en el formato del sistema de la UE se descarga aparte («GeoJSON para el importador»).</p>
           <p className="field-help">El paquete se genera desde la instantánea {s.snapshot_number} (<code className="hash">{s.content_hash.slice(0, 16)}</code>), no desde datos en curso. {s.submission.note}</p>
           {s.actions.export_internal && (
             <div className="actions">

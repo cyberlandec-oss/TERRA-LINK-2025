@@ -506,7 +506,7 @@ export class ShipmentsService {
       }),
       totals: { quantity: { value: unscaled(items.reduce((a, i) => a + scaled(String(i.quantity)), 0n)), unit: 'KG' } },
       actions: { manage: can('shipment:manage') && draft, reserve: can('stock:reserve') && draft, dispatch: can('shipment:dispatch') && draft },
-      submission: { status: 'NOT_SUBMITTED', note: 'Despachar no presenta ninguna DDS: la presentación oficial es otra dimensión (no implementada).' },
+      submission: { status: 'NOT_SUBMITTED', note: 'Despachar no presenta ninguna DDS: la presenta el operador de la UE (normalmente el importador); Terra Link no la presenta.' },
     };
   }
 }

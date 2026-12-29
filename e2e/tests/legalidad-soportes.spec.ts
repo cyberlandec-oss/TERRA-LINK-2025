@@ -63,7 +63,7 @@ test('la puerta de entrada documental NO es el perfil técnico: orienta, disting
   await expect(main).not.toContainText('borrador');
   // Tres cosas distintas, explícitas.
   await expect(page.getByRole('heading', { name: 'Tres cosas distintas' })).toBeVisible();
-  await expect(page.getByText('Los fija un perfil jurídico revisado y adoptado. Hoy no hay uno: por eso esta pantalla orienta y registra soportes, pero no declara requisitos cumplidos.')).toBeVisible();
+  await expect(page.getByText('Los fija la lista de verificación legal que tu organización publica y adopta. Esta pantalla orienta y registra soportes, pero no declara requisitos cumplidos.')).toBeVisible();
   // Aspectos con orientación, fuente y fecha; los de registro apuntan a su módulo.
   await expect(page.getByRole('heading', { name: 'Tenencia o derecho de uso', level: 3 }).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Aspectos ambientales', level: 3 })).toBeVisible();
@@ -116,17 +116,17 @@ test('observaciones de una persona responsable: llegan con su nombre, fecha y mo
 test('el perfil técnico queda en su contexto: Administración, y solo para quien lo gestiona; enlazado desde la pantalla y con el aviso de que no condiciona', async ({ browser }) => {
   const ctxA = await contexto(browser, adminTok);
   const pa = await legalidad(ctxA);
-  await pa.getByText('Para quien revisa: perfil jurídico y evaluación de legalidad').click();
+  await pa.getByText('Para quien revisa: lista de verificación legal y evaluación de legalidad').click();
   await expect(pa.getByText(/No condicionan que aportes ni consultes soportes aquí/)).toBeVisible();
-  await pa.getByRole('link', { name: 'Abrir el perfil jurídico (configuración técnica)' }).click();
+  await pa.getByRole('link', { name: 'Abrir la lista de verificación legal' }).click();
   await expect(pa.getByText('Para aportar soportes no hace falta adoptar un perfil')).toBeVisible();
   await expect(pa.getByText(/no depende de que este perfil esté aprobado/)).toBeVisible();
   await ctxA.close();
   // El productor no ve el perfil técnico en su menú ni en la pantalla.
   const ctxP = await contexto(browser, prodTok);
   const pp = await legalidad(ctxP);
-  await expect(pp.getByRole('link', { name: /Perfil jurídico/ })).toHaveCount(0);
-  await expect(pp.getByText('Para quien revisa: perfil jurídico y evaluación de legalidad')).toHaveCount(0);
+  await expect(pp.getByRole('link', { name: /Perfil jurídico|Lista de verificación legal/ })).toHaveCount(0);
+  await expect(pp.getByText('Para quien revisa: lista de verificación legal y evaluación de legalidad')).toHaveCount(0);
   await ctxP.close();
 });
 

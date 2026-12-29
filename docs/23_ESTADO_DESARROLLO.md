@@ -1,11 +1,16 @@
 # Estado compartido de desarrollo
 
+## D-58 (A3): textos alineados — hecho, pruebas dirigidas en verde (2026-12-29)
+- La plataforma, el sitio comercial y el CRM (`f8d5888` en el repositorio del sitio) ya no prometen el envío a TRACES: la DDS la presenta el importador con el paquete y el GeoJSON.
+- El menú cambia de «Perfil jurídico» a «Lista de verificación legal», y «Conexión EUDR-IS» sale del menú, aunque se conserva por URL.
+- Detalle en `qa/TEXTOS_D58_2026-12-29.md`.
+- **Siguiente:** A4, análisis satelital en el día a día.
+
 ## D-58 §3 (A2): lista de verificación legal propia — implementada, pruebas dirigidas en verde (2026-12-29)
 - En «Perfil jurídico» la administración crea la lista de su organización desde una plantilla **orientativa** para Ecuador, desde una versión suya o vacía. La edita, la publica como versión inmutable y la adopta.
 - La lista adoptada rige la legalidad por parcela y `LEGAL_PROFILE`, con el estado «revisada por la propia organización», que no acredita cumplimiento. El perfil de plataforma sigue siendo la referencia del catálogo de riesgo.
 - Pruebas: integración 5/5 nueva, 39/39 legal y 49/49 expediente y riesgo; unitarias 58/58; E2E 8/8.
 - La validación completa, el despliegue y la demostración quedan para el cierre A5. Detalle en `qa/LISTA_LEGAL_PROPIA_2026-12-29.md`.
-- **Siguiente:** A3, textos D-58 en la web, la ayuda, el sitio comercial y el CRM.
 
 ## D-58 §4: GeoJSON del lote para el importador — DONE_LOCAL (validado sobre f678cbe, 2026-12-29)
 - Cada paquete de diligencia final ofrece «Descargar GeoJSON para el importador». Es una FeatureCollection RFC 7946 con una parcela por elemento, 6 decimales y `ProductionPlace`; lleva `ProducerCountry` solo si está declarado y `Area` solo en puntos. No incluye nombres.

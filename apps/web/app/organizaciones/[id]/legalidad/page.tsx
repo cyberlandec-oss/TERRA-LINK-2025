@@ -113,7 +113,7 @@ export default function LegalidadPage() {
         <dl className="props">
           <dt>{t('Recomendaciones de las guías')}</dt><dd>{t('Orientan sobre qué aspectos se podrían documentar. No son requisitos adoptados ni una lista obligatoria uniforme.')}</dd>
           <dt>{t('Información declarada')}</dt><dd>{t('Lo que tú aportas: archivos con su versión, titular y estado. Subir un archivo no lo aprueba ni acredita su autenticidad.')}</dd>
-          <dt>{t('Requisitos formalmente adoptados')}</dt><dd>{t('Los fija un perfil jurídico revisado y adoptado. Hoy no hay uno: por eso esta pantalla orienta y registra soportes, pero no declara requisitos cumplidos.')}</dd>
+          <dt>{t('Requisitos formalmente adoptados')}</dt><dd>{t('Los fija la lista de verificación legal que tu organización publica y adopta. Esta pantalla orienta y registra soportes, pero no declara requisitos cumplidos.')}</dd>
         </dl>
         <ul className="plain">{NOTAS_GENERALES.map((n) => <li key={n} className="muted">{t(n)}</li>)}</ul>
       </section>
@@ -213,9 +213,9 @@ export default function LegalidadPage() {
 
       {ws.can('traceability:read_catalog') && (
         <details className="card">
-          <summary>{t('Para quien revisa: perfil jurídico y evaluación de legalidad')}</summary>
+          <summary>{t('Para quien revisa: lista de verificación legal y evaluación de legalidad')}</summary>
           <p>{t('El perfil jurídico técnico y la evaluación de legalidad por parcela son una configuración de revisión. No condicionan que aportes ni consultes soportes aquí.')}</p>
-          <p><Link href={`${base}/perfil-juridico`}>{t('Abrir el perfil jurídico (configuración técnica)')}</Link></p>
+          <p><Link href={`${base}/perfil-juridico`}>{t('Abrir la lista de verificación legal')}</Link></p>
         </details>
       )}
     </>

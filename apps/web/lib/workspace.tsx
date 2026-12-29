@@ -149,7 +149,7 @@ function navFor(ws: Workspace, orgId: string | null, t: (es: string) => string):
     if (ws.can('membership:assign') || ws.isPlatformAdmin) {
       admin.push({ href: `${base}/acceso-plataforma`, label: t('Acceso de plataforma'), match: (p) => p.startsWith(`${base}/acceso-plataforma`) });
     }
-    if (ws.can('traceability:read_catalog')) admin.push({ href: `${base}/perfil-juridico`, label: t('Perfil jurídico (configuración técnica)'), match: (p) => p.startsWith(`${base}/perfil-juridico`) });
+    if (ws.can('traceability:read_catalog')) admin.push({ href: `${base}/perfil-juridico`, label: t('Lista de verificación legal'), match: (p) => p.startsWith(`${base}/perfil-juridico`) });
     if (ws.can('import:manage')) admin.push({ href: `${base}/importaciones`, label: t('Importar datos (Excel)'), match: (p) => p.startsWith(`${base}/importaciones`) });
     if (ws.can('location:manage')) admin.push({ href: `${base}/centros`, label: t('Centros de acopio'), match: (p) => p.startsWith(`${base}/centros`) });
     // A-02: administración de concesiones externas de lectura. Estar en el menú no concede `grant:manage`; la API decide.
@@ -159,7 +159,8 @@ function navFor(ws: Workspace, orgId: string | null, t: (es: string) => string):
     // P1-008: destinos de integración y resultado de cada entrega. Leerlo exige `integration:read`;
     // configurarlos, `integration:manage`. Estar en el menú no concede ninguno de los dos.
     if (ws.can('integration:read')) admin.push({ href: `${base}/integracion`, label: t('Integración (webhooks)'), match: (p) => p.startsWith(`${base}/integracion`) });
-    if (ws.can('integration:read')) admin.push({ href: `${base}/eudr-is`, label: t('Conexión EUDR-IS'), match: (p) => p.startsWith(`${base}/eudr-is`) });
+    // D-58 §1: sin presentación en TRACES en la hoja de ruta actual. La pantalla «Conexión EUDR-IS» se conserva (URL directa) para un
+    // cliente importador futuro, pero sale del menú.
     if (admin.length) groups.push({ title: t('Administración'), items: admin });
   }
   const general: NavItem[] = [{ href: '/organizaciones', label: ws.isPlatformAdmin ? t('Organizaciones (plataforma)') : t('Mis organizaciones'), match: (p) => p === '/organizaciones' }];

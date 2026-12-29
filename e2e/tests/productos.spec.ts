@@ -758,7 +758,7 @@ test('P0-022 expediente: requisitos bloqueados explicados, borrador interno desc
   await expect(page.getByText('Estado: En revisión')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Aprobar preparación' })).toBeDisabled();
   await expect(page.getByText(/Aprobar exige todos los requisitos cumplidos/)).toBeVisible();
-  await expect(page.getByText(/no presentada/).first()).toBeVisible();
+  await expect(page.getByText(/Terra Link no presenta DDS/).first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   await ctx.close();
 });

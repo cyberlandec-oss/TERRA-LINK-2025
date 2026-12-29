@@ -510,7 +510,7 @@ export class DdService {
       readiness: { captured: s.readiness, effective, label: READINESS_LABEL[effective], changed_sections: fresh.changed,
         note: fresh.status === 'STALE' ? 'Cambiaron datos relevantes desde esta instantánea: la preparación dependiente quedó desactualizada (la instantánea no se modifica).' : 'READY indica preparación interna; ninguna instantánea significa DDS presentada.' },
       review: { process_status: process, history: reviews.map((r) => ({ action: r.action, reason: r.reason, at: r.reviewed_at, reviewer: name(r.f, r.l) })) },
-      submission: { status: 'NOT_SUBMITTED', note: 'Presentación oficial (DDS/TRACES): dimensión independiente, no implementada. Descargar no es presentar.' },
+      submission: { status: 'NOT_SUBMITTED', note: 'Terra Link no presenta la DDS: la presenta el operador de la UE (normalmente el importador) con este paquete. Descargar no es presentar.' },
       exports: exportList,
       actions: {
         start_review: can('dd:approve_package') && open && process === 'OPEN',

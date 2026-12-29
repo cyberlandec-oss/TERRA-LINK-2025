@@ -30,7 +30,7 @@ const materia = (c: string) => MATERIAS[c] ?? c;
 function estadoFrenteAlExpediente(v: { scope: string; legal_review_status: string; pending_matters: string[] }) {
   const faltas = [...(v.scope !== 'COMPLETE' ? ['materias sin cubrir'] : []), ...(v.legal_review_status !== 'REVIEWED' ? ['revisión jurídica pendiente'] : [])];
   return faltas.length
-    ? `Para el expediente, este perfil todavía no permite dar por cumplido el requisito de perfil jurídico: ${faltas.join(' y ')}. Esto puede cambiar cuando se publique y revise otra versión.`
+    ? `Para el expediente, este perfil todavía no permite dar por cumplido el requisito de perfil jurídico: ${faltas.join(' y ')}. Tu organización puede publicar y adoptar su propia lista de verificación (arriba): con ella no hace falta una revisión jurídica externa, aunque tampoco acredita cumplimiento.`
     : 'Este perfil es completo y está revisado: para el expediente falta que la organización lo adopte.';
 }
 interface Catalogo { adopted: { version: string; scope: string; legal_review_status: string } | null; note: string; versions: Version[] }
@@ -133,8 +133,8 @@ export default function PerfilJuridicoPage() {
     <>
       <Breadcrumb items={[{ label: ws.activeOrg.name, href: `/organizaciones/${orgId}` }, { label: 'Perfil jurídico' }]} />
       <PageHeader
-        title="Configuración de requisitos documentales"
-        meta="Aquí se configura qué materias y fuentes orientan los soportes de legalidad de tu organización. El perfil se adopta y se revisa aparte; adoptarlo o revisarlo no certifica los documentos ni acredita legalidad."
+        title="Lista de verificación legal"
+        meta="Tu organización define y publica qué aspectos legales revisa en cada parcela y qué evidencia pide. Es una lista que revisa la propia organización; no hace falta una revisión jurídica externa, y ni la lista ni su revisión acreditan cumplimiento legal."
       />
       <Alert tone="info" title="Para aportar soportes no hace falta adoptar un perfil">
         <p>Para <strong>aportar y consultar soportes</strong>, ver qué documentar y qué observaciones hay, usa {ws.can('document:read') ? <a href={`/organizaciones/${orgId}/legalidad`}>Legalidad y soportes</a> : <>«Legalidad y soportes» (requiere permiso para consultar documentos)</>}: no depende de que este perfil esté aprobado.</p>
