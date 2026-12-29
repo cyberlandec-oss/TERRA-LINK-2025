@@ -434,8 +434,11 @@ proveedor, tener su adaptador implementado o encontrar una credencial guardada *
 de Whisp termina el trabajo con `LIVE_CALLS_DISABLED` **sin abrir ninguna conexión**, y la API rechaza el encargo con
 `409 SATELLITE_REQUESTS_NOT_AUTHORIZED`.
 
-Hoy está **apagado** y debe seguir así hasta que se apruebe **D-09 parte B**. Encenderlo sin esa aprobación enviaría
-geometrías de productores a un tercero.
+**D-63 (2026-12-29): está SIEMPRE encendido.** Es decisión del propietario: el análisis satelital es el centro de la plataforma.
+- Se fija `enabled` en `.env`, en `.env.example` y por defecto en `docker-compose.yml` (API y worker), para que un despliegue sin la variable no lo apague por olvido.
+- Envía al proveedor seleccionado (Whisp) la geometría de la parcela, sin nombres ni identificadores.
+- Solo `npm run validate` lo neutraliza, para que las pruebas no llamen a Whisp: usan transporte controlado.
+- Antecedente: hasta D-63 estaba apagado a la espera de D-09 parte B.
 
 ### Interruptor de la fixture satelital (P0-028, 2026-10-14)
 

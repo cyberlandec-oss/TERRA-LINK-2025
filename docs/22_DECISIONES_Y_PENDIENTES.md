@@ -199,6 +199,18 @@ cobertura y limitaciones a la vista). **No es validación jurídica ni adopción
 cambia ninguna conclusión: `UNDETERMINED`, `RISK_CATALOG_APPROVED` (sigue `NOT_EVALUABLE`), `READY` y el despacho no
 cambian. Sigue pendiente D-07.5/D-07.6 y la revisión regulatoria. Contenido y opciones: `docs/decisiones/D-07-MATRIZ-CATALOGO.md` §5.
 
+### D-63 — Las llamadas reales a Whisp van SIEMPRE encendidas — **ADOPTADA por el propietario (2026-12-29)**
+- Instrucción del propietario: «Las llamadas a Whisp nunca deben estar apagadas. Eso es algo que nunca debe suceder. La plataforma se trata de esto, de análisis satelital».
+- **Adopta D-09 parte B:** uso real del proveedor seleccionado (Whisp) para las parcelas de las organizaciones.
+- `SATELLITE_LIVE_CALLS=enabled` queda fijo en `.env` y en `.env.example`. El valor por defecto de `docker-compose.yml` también pasa a `enabled` en la API y el worker. El encendido o apagado ya no depende de cada sesión.
+- Qué se envía: solo la geometría de la parcela. `properties` va vacío; no se mandan nombres, códigos ni identificadores.
+- La clave es la de la plataforma (`WHISP_API_KEY`) o la que registre cada organización.
+- Lo que no cambia:
+  - el resultado sigue siendo un dato del proveedor, no una conclusión;
+  - la cobertura y la confianza no declaradas siguen como desconocidas;
+  - las pruebas automáticas (`npm run validate`) siguen sin llamar a Whisp.
+- Pendiente para la etapa externa: informar a las organizaciones y productores, en el acuerdo de uso, que la geometría de sus parcelas se analiza con Whisp (tercero).
+
 ### D-62 — Cifrado de la cola del productor, objetivos de rendimiento y de recuperación — **ADOPTADA por el propietario (2026-12-29)**
 - El propietario confirmó las tres decisiones pendientes del cierre C1–C6.
 - **1. Cola de la PWA cifrada sin PIN** (resuelve H-C2-1 y sustituye, para la PWA del productor, el PIN de ADR-0011).

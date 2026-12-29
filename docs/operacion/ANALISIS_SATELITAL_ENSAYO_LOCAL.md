@@ -1,5 +1,7 @@
 # Análisis satelital: ensayo local acotado (2026-11-01)
 
+> **Histórico (D-63, 2026-12-29).** Las llamadas reales a Whisp están siempre encendidas y Whisp es el proveedor `SELECTED`: cualquier parcela de la organización se analiza por la vía normal («Analizar»). Este ensayo acotado se conserva como antecedente.
+
 Esta guía describe cómo ejecutar, **en el equipo local**, un análisis real con Whisp sobre una **geometría artificial de ensayo**, sin registrar la decisión D-09 parte B (uso real) y sin automatismos. No autoriza parcelas reales, no activa el análisis de forma general y no satisface ningún requisito del expediente.
 
 ## Por qué hace falta
