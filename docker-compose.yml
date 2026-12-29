@@ -145,7 +145,6 @@ services:
     profiles: [app]
     image: terra-link-api:local
     command: ["node", "dist/worker-main.js"]
-    networks: [default, imagery-internal]
     # La imagen de la API comprueba /health/live, que el worker no sirve; se reinicia si el proceso cae.
     healthcheck: { disable: true }
     restart: unless-stopped
@@ -163,8 +162,6 @@ services:
       S3_SECRET_KEY: ${S3_SECRET_KEY:?definir en .env}
       S3_BUCKET: ${S3_BUCKET:-terra-link-private}
       STORAGE_SWEEP_MS: ${STORAGE_SWEEP_MS:-600000}
-      # D-59 §5: el worker prepara las zonas de imagen de la PWA llamando al servicio interno field-imagery.
-      FIELD_IMAGERY_URL: http://field-imagery:8093
       # El worker ejecuta los trabajos satelitales: aquí importa igual o más que en la API.
       SATELLITE_LIVE_CALLS: ${SATELLITE_LIVE_CALLS:-disabled}
       # Clave de PLATAFORMA de Whisp (una sola, de .env): la usan todas las organizaciones que no registren la suya. Nunca se devuelve ni se audita.
@@ -206,9 +203,9 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
-  # D-59 §5: prepara zonas de imagen Sentinel-2 para la PWA de campo. Solo lo llama el worker (red interna imagery-internal).
-  # Sale a internet (imagery-egress) únicamente hacia el catálogo STAC público y las imágenes COG de Sentinel-2 en S3: recibe un
-  # rectángulo y una fecha, nunca identidades. Escribe solo /data/offline/<id>.png en el volumen de mapas que sirve `maps`.
+  # D-60: genera las teselas Sentinel-2 del mapa base. Solo lo llama `maps` (red interna imagery-internal).
+  # Sale a internet (imagery-egress) únicamente hacia el catálogo STAC público y las imágenes COG de Sentinel-2 en S3: recibe
+  # coordenadas de tesela, nunca identidades. Escribe solo /data/satelite/z/x/y.png en el volumen de mapas que sirve `maps`.
   field-imagery:
     profiles: [app]
     build: ./infra/field-imagery

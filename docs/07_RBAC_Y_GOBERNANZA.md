@@ -286,12 +286,11 @@ Nuevo permiso de **plataforma** `risk_catalog:link_profile` (solo `SUPER_ADMIN`,
 
 Permiso de **plataforma** `legal_profile:record_review`, solo `SUPER_ADMIN`: capacidad específica sobre el perfil jurídico global; no pasa a ningún rol de organización y no cambia los permisos base de los demás roles. **Registrar el acto no es emitir una conclusión jurídica** ni concede concluir riesgo. Contrato: `09_CONTRATOS_API.md`; datos: `06_DICCIONARIO_DATOS.md`.
 
-## Zonas de imagen satelital de campo (D-59 §5; catálogo `2026-12-28.26`)
+## Zonas de imagen satelital de campo — RETIRADO (catálogo `2026-12-29.27`)
 
-- **`field_imagery:manage`, solo ORG_ADMIN.** Permite preparar zonas desde parcelas (exige además `plot:read` y `plot:read_geometry`) o con un rectángulo manual, verlas con su estado y error, y retirarlas con motivo auditado.
-- Preparar una zona envía al catálogo público Sentinel-2 un rectángulo con margen, nunca identidades. Por eso no se delega a otros roles.
-- **Ver las zonas LISTAS** de la propia organización basta con `sync:use` (técnico de campo, productor, gerente). Se ven sin códigos de error ni datos internos.
-- La regla anti-escalada sigue intacta: ningún rol asignable por ORG_ADMIN contiene el permiso nuevo.
+El permiso `field_imagery:manage` (D-59 §5, catálogo `2026-12-28.26`) se retiró por pedido del propietario: la PWA es solo
+para el productor y no se agregan funciones a otros roles. El mapa satelital de toda la plataforma (D-60) no necesita permiso
+propio. La tabla `field_imagery_zones` (migración 0099) queda sin uso y se conserva.
 
 ## Configuración de reglas de geolocalización (2026-10-22)
 

@@ -208,9 +208,15 @@ cambian. Sigue pendiente D-07.5/D-07.6 y la revisión regulatoria. Contenido y o
   
   Detalle en `infra/maps/README.md`.
 - No cambia roles, permisos, pantallas ni menús. Es una referencia visual: no prueba límites ni ausencia de deforestación.
-- Pendiente, a pedido del propietario: corregir lo agregado fuera del alcance de la PWA del productor (D-59 §4 y §5: entregas del técnico, zonas del administrador y pestañas nuevas). La PWA debe ser la misma plataforma, instalable solo para el productor.
+- La corrección de D-59 (2026-12-29) retiró lo agregado fuera del alcance de la PWA del productor.
 
 ### D-59 — Campo sin conexión solo por web (PWA); app nativa `apps/mobile` en SUSPENSO — **ADOPTADA por el propietario (2026-12-28)**
+
+> **Corrección del propietario (2026-12-29).** La PWA es la **misma plataforma instalable solo para el productor**: sin pantalla aparte y sin funciones ni pestañas para otros roles.
+> - **Retirados:** la ruta `/campo-offline`, su sincronización propia, las entregas sin conexión del técnico (§4) y las zonas preparadas por la administración (§5, permiso `field_imagery:manage`).
+> - **Se mantiene:** la corrección de `delivery_code` en la sincronización P0-024.
+> - **Detalle:** ADR-0011, «Corrección 2026-12-29».
+> - **Pendiente:** trabajo sin señal con datos dentro de las pantallas existentes del productor, sobre P0-024.
 
 Motivo del propietario: terminar lo antes posible y **solo en web**. El productor captura en terrenos sin señal y una PWA instalable lo resuelve sin la validación larga de una app nativa en teléfono real.
 1. **App nativa `apps/mobile` (Expo): SUSPENDIDA, no eliminada.**

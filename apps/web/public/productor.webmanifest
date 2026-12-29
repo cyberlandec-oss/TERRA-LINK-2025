@@ -1,7 +1,10 @@
 {
-  "name": "Terra Link",
+  "id": "/productor",
+  "name": "Terra Link · Productor",
   "short_name": "Terra Link",
-  "description": "Trazabilidad y debida diligencia EUDR del cacao",
+  "description": "Tu finca y tus parcelas en Terra Link",
+  "start_url": "/?app=productor",
+  "scope": "/",
   "icons": [
     { "src": "/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png" },

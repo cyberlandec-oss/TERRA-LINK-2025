@@ -6,7 +6,7 @@ import { I18nProvider } from '../lib/i18n';
 export const metadata: Metadata = {
   title: 'Terra Link',
   description: 'Trazabilidad y debida diligencia de cacao',
-  manifest: '/site.webmanifest',
+  // Sin manifiesto global: solo el productor puede instalar la plataforma como aplicación (lib/producer-app.tsx).
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },

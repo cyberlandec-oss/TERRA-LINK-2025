@@ -1,5 +1,7 @@
 import { sql, type Kysely } from 'kysely';
-// D-59 §5: zonas de imagen satelital para la PWA de campo, preparadas desde la web por la administración.
+// RETIRADA (2026-12-29, corrección pedida por el propietario): ya no hay zonas preparadas por la administración. La tabla queda
+// sin uso y se conserva con sus datos (zona DEMO de prueba); la migración ya está aplicada y no se borra.
+// D-59 §5 (original): zonas de imagen satelital para la PWA de campo, preparadas desde la web por la administración.
 // Aditiva. El trabajo lo hace el worker (no bloquea la petición HTTP) con arrendamiento, igual que el corredor satelital.
 export async function up(db: Kysely<unknown>) {
   await sql`CREATE TABLE field_imagery_zones (

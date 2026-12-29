@@ -1,5 +1,7 @@
 # ADR-0011 — Campo offline exclusivamente web
 
+> **Estado: SUSTITUIDA (2026-12-29).** El propietario corrigió el alcance: la PWA no es una pantalla aparte. Es la **misma plataforma**, instalable **solo para el productor**. Se retiraron la ruta `/campo-offline`, su almacén cifrado, su sincronización propia (`field-offline`), las entregas del técnico (§4) y las zonas de la administración (§5). Ver «Corrección 2026-12-29» al final y D-59 en docs/22.
+
 Estado: ACEPTADA e implementada; recorrido PRODUCER de parcelas/evidencias **DONE_LOCAL** sobre `742b0da`, validación integral y despliegue locales aprobados. Fecha: 2026-11-25. [Evidencia y límites](../qa/CAMPO_PWA_2026-11-25.md).
 
 **Reintegración (2026-12-28, D-59).**
@@ -49,3 +51,14 @@ No hay login ni renovación de autorización sin red. Revocaciones solo pueden c
 ## Gate de cierre
 
 Contexto persistente de Chromium y origen seguro, servidor inaccesible, sesión online vencida/autorización vigente, mapa descargado, punto/perímetro/evidencia, cierre/reapertura, recuperación y envío único tras respuesta perdida. Repetir sin imagen, con descarga incompleta y cuota insuficiente. Incluir aislamiento entre cuentas/tenant y rechazos/conflictos que conservan datos. Pruebas específicas y `npm run validate` sobre SHA identificado, documentación posterior de resultados reales. No otorgar DONE_LOCAL por compilar ni por pruebas sintéticas de imágenes solamente.
+
+## Corrección 2026-12-29 (pedido del propietario)
+
+- **Qué pidió:** los roles de oficina (acopio, asociación, exportación, compra, administración…) trabajan con internet y no se tocan. Solo el productor, que está en la parcela, puede instalar Terra Link como aplicación desde el icono de la barra de dirección (como YouTube). La aplicación instalada es la misma plataforma, con sus mismas funciones, sin pantallas ni pestañas nuevas.
+- **Qué se hizo:**
+  - se quitó el manifiesto global;
+  - `lib/producer-app.tsx` declara `/productor.webmanifest` y registra `/productor-sw.js` solo si el usuario tiene únicamente el rol PRODUCER;
+  - con cualquier otro rol, y al cerrar sesión, se retiran el manifiesto, el service worker y su caché.
+- **Qué hace el service worker:** guarda las páginas y los archivos de la web ya abiertos, para que la aplicación abra rápido y, sin señal, muestre la página de la plataforma con su aviso «Sin conexión con el servidor» en lugar del error del navegador. No intercepta la API.
+- **Qué queda pendiente:** trabajar sin señal con datos dentro de las pantallas existentes del productor. Eso es ver su finca y sus parcelas, y registrar ubicaciones que se envíen solas al volver la señal. Reutilizará la sincronización existente (P0-024: `PLOT_CREATE`, `PLOT_LOCATION_SAMPLE_CREATE` y `PLOT_POLYGON_VERTEX_ADD`), sin un mecanismo propio.
+- **Datos:** las tablas `field_offline_*` (0098) y `field_imagery_zones` (0099) quedan sin uso y se conservan con sus datos. Las entregas DEMO creadas en las pruebas (ENT-2026-00005 y 00006) son entregas normales en borrador.

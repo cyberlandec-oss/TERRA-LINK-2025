@@ -88,8 +88,6 @@ import { LegalAssessmentsController, LegalProfileController, LegalProfileService
 import { PlatformElevationController, PlatformElevationService } from './authz/platform-elevation';
 import { EventHistoryController, EventHistoryService } from './events/event-history';
 import { DocumentsController, DocumentsService } from './documents/documents';
-import { FieldOfflineController, FieldOfflineService } from './sync/field-offline';
-import { FieldImageryController, FieldImageryService } from './field-imagery/field-imagery';
 import { EvidenceController, EvidenceService } from './evidence/evidence';
 import { ClamdScanner, MALWARE_SCANNER, type MalwareScanner } from './storage/scanner';
 import { consumidoresDeProduccion } from './events/consumers';
@@ -224,13 +222,12 @@ export class AppModule implements NestModule {
   static forRoot(config: AppConfig, db: Kysely<Database>): DynamicModule {
     return {
       module: AppModule,
-      controllers: [FieldOfflineController, FieldImageryController, PlotFileImportsController,
+      controllers: [PlotFileImportsController,
         HealthController, VersionController, ObservabilityController, OperationsAlertsController, OperationsOrgAlertsController,
         RiskConclusionController, GeoConfigPlatformController, GeoConfigOrgController, RiskProfileLinkController, LegalProfileReviewController, LegalProfileController, LegalAssessmentsController, AuthController, EmailVerificationController, MeController, PersonalAccessTokensController, DemoProvisioningController, DemoTrialsPlatformController, OAuthServerController, OAuthConsentController, ConnectedAppsController, OrganizationsController, CatalogController, RbacController,
         MembersController, InvitationsController, UsersController, ProducersController, ProducerMatchingController, PlotsController, PlotProductionCountryController, PolygonDraftsController, GeometryImportsController, GisEvaluationController, GeoProfileController, ProductsController, CteController, KdeController, PublicReferencesController, AccessGrantsController, GrantedController, PlatformElevationController, EventHistoryController, DocumentsController, EvidenceController, AuditController, DeliveriesController, LotsController, InventoryController, RiskController, MitigationsController, DdController, SyncController, ImportsController, MyWorkController, OnboardingController, ExchangeController, SimulationController, CostController, HistoryController, EconomicsController, AnalyticsController, ExtractionController, LimitsController, PlatformCostController, SsoController, WebhookController, ShipmentsController, CustodyTransfersController, SatelliteController, EvidenceAssessmentController, CoverageController, RasterRegistryController, RasterAnalysisController, EudrIsController, EudrIsSubmissionsController, ReportsController, EntityReportsController,
       ],
       providers: [
-        FieldOfflineService, FieldImageryService,
         { provide: APP_CONFIG, useValue: config },
         { provide: DB, useValue: db },
         {

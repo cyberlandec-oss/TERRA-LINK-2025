@@ -8,7 +8,6 @@ import { S3ObjectStore } from './storage/object-store';
 import { DEFAULT_SWEEPER, StorageSweeper } from './storage/sweeper';
 import { PiiCipher, parsePiiConfig } from './crypto/pii';
 import { SatelliteRunner, registeredProviders } from './satellite/runner';
-import { FieldImageryRunner } from './field-imagery/field-imagery';
 
 // Proceso worker del outbox: `node dist/worker-main.js`. Varias instancias pueden correr a la vez.
 async function main(): Promise<void> {
@@ -62,13 +61,9 @@ async function main(): Promise<void> {
   } else {
     console.log('Corredor satelital desactivado: no hay proveedor seleccionado (D-09) ni fixture habilitada');
   }
-  // D-59 §5: zonas de imagen para la PWA de campo (servicio interno field-imagery). Sin el servicio, las zonas se reintentan y terminan con un motivo visible.
-  const imagery = new FieldImageryRunner(db);
-  imagery.start(Number(process.env.FIELD_IMAGERY_POLL_MS ?? 5000), (err) => console.error('Error del corredor de zonas de imagen:', describeForLog(err)));
   const shutdown = () => {
     if (sweepTimer) clearInterval(sweepTimer);
     satellite?.stop();
-    imagery.stop();
     worker.stop();
   };
   process.on('SIGTERM', shutdown);

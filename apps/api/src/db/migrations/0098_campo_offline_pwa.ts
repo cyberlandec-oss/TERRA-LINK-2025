@@ -1,4 +1,6 @@
 import { sql, type Kysely } from 'kysely';
+// RETIRADA (2026-12-29, corrección pedida por el propietario): la pantalla aparte /campo-offline se quitó. La tabla queda
+// sin uso y se conserva con sus datos; la migración ya está aplicada y no se borra.
 export async function up(db: Kysely<unknown>) {
   await sql`CREATE TABLE field_offline_keys (
     organization_id uuid PRIMARY KEY REFERENCES organizations(id), private_key_enc text NOT NULL, public_key jsonb NOT NULL

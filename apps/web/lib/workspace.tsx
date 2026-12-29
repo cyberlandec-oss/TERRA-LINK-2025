@@ -6,6 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { ApiError, ROLE_LABELS, api, session, type Me, type Organization } from './api';
 import { Loading, ErrorPanel, StatusBadge } from './ui';
 import { Logo } from './brand';
+import { ProducerApp, forgetProducerApp, isProducerOnly } from './producer-app';
 import { useI18n } from './i18n';
 
 // Workspace (docs/UX_UI.md §6): persona + organización activa + permisos efectivos + estado de la
@@ -79,9 +80,6 @@ function navFor(ws: Workspace, orgId: string | null, t: (es: string) => string):
     if (ws.can('organization:read')) inicio.push({ href: `${base}/onboarding`, label: t('Puesta en marcha'), match: (p) => p.startsWith(`${base}/onboarding`) });
     groups.push({ title: t('Inicio'), items: inicio });
     const origen: NavItem[] = [];
-    if (ws.can('plot:create_own') && ws.can('plot:update_own') && ws.can('plot:read_geometry')) origen.push({href:`/campo-offline?org=${orgId}`,label:t('Campo sin conexión'),match:p=>p==='/campo-offline'});
-    if (ws.can('field_imagery:manage')) origen.push({href:`${base}/zonas-campo`,label:t('Zonas satelitales de campo'),match:p=>p.startsWith(`${base}/zonas-campo`)});
-    if (ws.can('delivery:create_assigned') && ws.can('sync:use')) origen.push({href:`/campo-offline?org=${orgId}&modo=entregas`,label:t('Entregas sin conexión'),match:p=>p==='/campo-offline'});
     if (ws.can('producer:read') || ws.can('producer:read_assigned') || ws.can('producer:read_own')) {
       origen.push({ href: `${base}/productores`, label: t('Productores'), match: (p) => p.startsWith(`${base}/productores`) && !p.endsWith('/coincidencias') });
     }
@@ -231,7 +229,12 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   if (error) return <div className="tl-access"><div className="tl-access-card"><ErrorPanel error={error} onRetry={load} /></div></div>;
   if (!ws) return <div className="tl-access"><div className="tl-access-card"><Loading label={t('Cargando tu espacio de trabajo…')} /></div></div>;
-  return <Ctx.Provider value={ws}><Shell orgId={orgId}>{children}</Shell></Ctx.Provider>;
+  return (
+    <Ctx.Provider value={ws}>
+      <ProducerApp enabled={isProducerOnly(state?.perms.organizations ?? [], ws.isPlatformAdmin)} />
+      <Shell orgId={orgId}>{children}</Shell>
+    </Ctx.Provider>
+  );
 }
 
 function Shell({ orgId, children }: { orgId: string | null; children: ReactNode }) {
@@ -257,6 +260,7 @@ function Shell({ orgId, children }: { orgId: string | null; children: ReactNode 
       destino = r.sso_end_session_url;
     } catch { /* sin conexión o sesión ya vencida */ }
     session.clear();
+    await forgetProducerApp();
     if (destino) window.location.assign(destino); else router.replace('/');
   }
   // Escape cierra el panel de navegación en móvil (UX_UI §23.1).

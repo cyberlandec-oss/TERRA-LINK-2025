@@ -15,7 +15,7 @@ import { Alert } from './ui';
 //   · Teselas vectoriales (PMTiles), estilo y tipografías salen del servicio local `maps` (infra/maps). No hay teselas,
 //     geocodificación, CDN ni estilos de terceros; cualquier URL que no sea del servicio local se bloquea (`transformRequest`),
 //     no se reemplaza por otra fuente. Nada de la parcela, de las coordenadas ni de las personas sale del equipo hacia el mapa.
-//   · Desde zoom 10 el mapa base es la imagen Sentinel-2 L2A de 10 m (servicio interno field-imagery vía `maps`); más lejos, OpenStreetMap.
+//   · Desde zoom 10 el mapa base es la imagen Sentinel-2 L2A de 10 m (servicio interno de teselas vía `maps`); más lejos, OpenStreetMap.
 //   · La cartografía es una REFERENCIA VISUAL: no acredita límites de propiedad, precisión GPS, deforestación
 //     ni conformidad, y NO se ajusta ningún vértice a elementos del mapa (lo que se marca es lo que se guarda).
 //   · Si faltan los datos (servicio apagado, archivo sin preparar, navegador sin WebGL) se dice, y la entrada por tabla de

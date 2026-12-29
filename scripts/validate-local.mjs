@@ -100,13 +100,12 @@ const steps = [
   // SAT-08 F2: pruebas del analizador de ráster (rásteres sintéticos) en la imagen ya construida, sin red y con el sistema de archivos de solo lectura.
   ['analizador-raster', 'docker', ['run', '--rm', '--network', 'none', '--read-only', '--tmpfs', '/tmp:rw,noexec,nosuid,size=128m', '--memory', '512m', '--cpus', '1', 'terra-link-raster-analyzer:local', '/usr/bin/python3', '-m', 'unittest', 'analyzer_test']],
   // D-59 §5: pruebas del servicio de zonas de imagen (validación de la petición y lista cerrada de orígenes), sin red.
-  ['servicio-zonas-imagen', 'docker', ['build', '-q', '-t', 'terra-link-field-imagery:local', 'infra/field-imagery']],
-  ['servicio-zonas-imagen-pruebas', 'docker', ['run', '--rm', '--network', 'none', '--read-only', '--entrypoint', '/usr/bin/python3', 'terra-link-field-imagery:local', '-m', 'unittest', 'imagery_test']],
+  ['servicio-teselas-satelitales', 'docker', ['build', '-q', '-t', 'terra-link-field-imagery:local', 'infra/field-imagery']],
+  ['servicio-teselas-satelitales-pruebas', 'docker', ['run', '--rm', '--network', 'none', '--read-only', '--entrypoint', '/usr/bin/python3', 'terra-link-field-imagery:local', '-m', 'unittest', 'imagery_test']],
   ['typecheck', 'npm', ['run', 'typecheck']],
   ['lint', 'npm', ['run', 'lint']],
   ['build', 'npm', ['run', 'build']],
   ['openapi-validado', 'npm', ['run', 'openapi', '-w', 'apps/api']],
-  ['campo-shell-offline', 'node', ['--test', 'scripts/field-shell.test.mjs']],
   ['pruebas-unitarias-integracion', 'npm', ['test']],
 ];
 if (!args.has('--skip-e2e')) steps.push(['e2e-navegador', 'npm', ['run', 'test:e2e']]);
