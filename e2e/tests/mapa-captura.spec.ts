@@ -124,7 +124,8 @@ test('inglés y 390 px: el mapa se maneja con teclado, sin desborde y sin contac
 
 test('sin datos cartográficos: lo dice, no usa un mapa externo y conserva la entrada manual', async ({ browser }) => {
   const { ctx, page, externas } = await abrir(browser);
-  await page.route('**/estilo.json', (r) => r.fulfill({ status: 404, body: 'no preparado' }));
+  // En el contexto (no en la página): el productor tiene la aplicación instalable y su service worker también pide el estilo.
+  await ctx.route('**/estilo.json', (r) => r.fulfill({ status: 404, body: 'no preparado' }));
   await page.getByLabel('Parcela', { exact: true }).selectOption({ index: 1 });
   await page.getByRole('button', { name: 'Escribir o dibujar' }).click();
   await page.getByRole('button', { name: 'Dibujar en el mapa' }).click();
