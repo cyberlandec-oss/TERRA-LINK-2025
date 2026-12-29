@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError, api } from '../../../../lib/api';
 import { FieldCapture } from '../../../../lib/field-capture';
 import { FieldEvidence } from '../../../../lib/field-evidence';
@@ -76,11 +76,16 @@ export default function CapturaPage() {
     if (server && server !== plotId) { void loadPlots(); setPlotId(server); }
   }, [pending, plotId, loadPlots]);
 
+  // Solo la última carga pinta: una respuesta tardía de la parcela anterior no puede reemplazar a la elegida ahora.
+  const plotLoad = useRef(0);
   const loadPlot = useCallback(async () => {
+    const n = ++plotLoad.current;
+    const fresh = () => n === plotLoad.current;
     if (!orgId || !plotId) { setPlot(null); return; }
     setPlot((prev) => (prev?.id === plotId ? prev : null)); // nunca mostrar la parcela anterior bajo otra selección
     // Se lee la cola del teléfono (no el estado), para que una parcela recién registrada sin señal se encuentre siempre.
     const local = (await localPlots(ws.me.id, orgId).catch(() => [] as LocalPlot[])).find((p) => p.id === plotId);
+    if (!fresh()) return;
     if (local) {
       setPlot({ id: local.id, plot_code: local.plot_code, name: null, crop: local.crop, variety: null, land_use: null, province: null, canton: null, parish: null, status: 'ACTIVE',
         producer: { id: local.producer_id, display_name: '' }, row_version: 0, deletion_reason: null, geometry_status: 'NONE', current_version: null,
@@ -89,8 +94,8 @@ export default function CapturaPage() {
       return;
     }
     if (serverPlotFor(plotId)) return; // recién enviada: el efecto anterior cambia a su identificador del servidor
-    try { setPlot(await api<Plot>(`/api/v1/organizations/${orgId}/plots/${plotId}`)); setError(null); }
-    catch (err) { setError(err as ApiError); }
+    try { const p = await api<Plot>(`/api/v1/organizations/${orgId}/plots/${plotId}`); if (fresh()) { setPlot(p); setError(null); } }
+    catch (err) { if (fresh()) setError(err as ApiError); }
   }, [orgId, plotId, ws.me.id]);
   useEffect(() => { void loadPlot(); }, [loadPlot, pending]);
 
