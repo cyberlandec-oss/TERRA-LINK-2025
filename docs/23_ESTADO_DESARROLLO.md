@@ -11,8 +11,10 @@
 - **Zonas satelitales preparadas desde la web** (D-59 §5): `4c8195e`, validación APROBADA (API 1403, web 36, mcp 20, E2E 263). Desplegada y comprobada con Sentinel-2 real: la administración DEMO pide la zona desde dos parcelas, el worker la deja lista y el productor la descarga en la PWA.
 - **Mapa base satelital Sentinel-2 en toda la plataforma** (D-60): `31408fe`, validación APROBADA (API 1403, web 38, E2E 272). Desplegado y comprobado en la captura del productor.
 - **Corrección D-59** (`692f7de`, validación APROBADA): la PWA es la misma plataforma, instalable solo para el productor. Se retiraron la pantalla aparte, las funciones del técnico y de la administración y las pestañas nuevas. Comprobado con las cuentas DEMO.
-- **Siguiente:** datos sin conexión dentro de las pantallas existentes del productor, sobre P0-024.
-- Pendiente de la PWA: probarla instalada en un teléfono real (sin APK).
+- **Trabajo sin señal en las pantallas del productor** (`912afed`, `38ef037`) y **límites resueltos** (`66d2894`): parcela nueva sin señal, ubicación y polígono de la misma parcela sin conflicto, y continuación sin señal de un borrador abierto con señal.
+- Correcciones halladas al comprobar en vivo: `0f65c7c`, `b96268f`, y `5c493e2` (prueba). **`npm run validate` APROBADA sobre `b96268f`** (API 1395, web 33, mcp 20, E2E 274). Desplegada y comprobada con `productor.cooperativa` (3/3 corridas sin señal, datos DEMO sin cambios).
+- Icono «Instalar» comprobado en Chromium con ventana: aparece para el productor y no para la administración.
+- Pendiente de la PWA: probarla instalada en un teléfono real (sin APK). Guía en `docs/20`.
 
 ## Decisión D-58 y resumen de estado (2026-12-28)
 - Análisis de Koltiva, Satelligence y Sylva: `contexto/ANALISIS_COMPETIDORES_EUDR_2026-12-28.md`.
