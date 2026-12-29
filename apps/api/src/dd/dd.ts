@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Inject, Injectable, Param, ParseUUIDPipe, Post, Req, Res } from '@nestjs/common';
 import { coveredByOperationalProvider, satelliteInputs, withSufficiency } from '../satellite/inputs';
-import { coberturaDeSujetos, perfilDeOrganizacion } from '../legal/legal-profile';
+import { coberturaDeSujetos, listaLegalDeOrganizacion, perfilDeOrganizacion } from '../legal/legal-profile';
 import { geoConfigContent } from '../geo/geo-config';
 import { conclusionEfectiva } from '../risk/risk-conclusion';
 import { ApiBearerAuth, ApiProperty, ApiTags } from '@nestjs/swagger';
@@ -227,7 +227,9 @@ export class DdService {
       JOIN shipments s ON s.id = r.shipment_id AND s.organization_id = r.organization_id
       WHERE r.organization_id = ${ctx.organizationId} AND r.lot_id = ${lotId} AND r.status = 'ACTIVE'
       ORDER BY s.shipment_code, i.id`.execute(db)).rows;
-    const perfilAdoptado = await perfilDeOrganizacion(db as Kysely<Database>, ctx.organizationId);
+    // D-58 §3: la legalidad la rige la lista propia adoptada (o, sin ella, el perfil de plataforma). El catálogo de riesgo sigue remitiendo al de plataforma.
+    const perfilAdoptado = await listaLegalDeOrganizacion(db as Kysely<Database>, ctx.organizationId);
+    const perfilPlataforma = perfilAdoptado?.owner === 'ORGANIZATION' ? await perfilDeOrganizacion(db as Kysely<Database>, ctx.organizationId) : undefined;
     const legalProfile = perfilAdoptado
       ? { ...perfilAdoptado, subjects: await coberturaDeSujetos(db as Kysely<Database>, ctx.organizationId, [...new Set(plots.map((p) => p.plot_id))]) }
       : null;
@@ -243,7 +245,7 @@ export class DdService {
       // P1-005: el perfil adoptado **y la cobertura del sujeto**. Las dos cosas, porque el catálogo por sí
       // solo no dice si ESTE lote tiene resueltas sus obligaciones. Hoy el perfil es parcial y sin revisión
       // jurídica, así que LEGAL_PROFILE queda PENDING y READY sigue bloqueado.
-      profiles: { legal_profile: legalProfile, geolocation_profile: geolocationProfile, satellite_provider: satelliteProfile, ...(satelliteAnalysis ? { satellite_analysis: satelliteAnalysis } : {}), ...(rasterCrossCheck ? { raster_cross_check: rasterCrossCheck } : {}) },
+      profiles: { legal_profile: legalProfile, ...(perfilPlataforma !== undefined ? { platform_legal_profile: perfilPlataforma } : {}), geolocation_profile: geolocationProfile, satellite_provider: satelliteProfile, ...(satelliteAnalysis ? { satellite_analysis: satelliteAnalysis } : {}), ...(rasterCrossCheck ? { raster_cross_check: rasterCrossCheck } : {}) },
     };
   }
 

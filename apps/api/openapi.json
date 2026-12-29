@@ -741,6 +741,279 @@
         ]
       }
     },
+    "/api/v1/organizations/{orgId}/legal-checklists/templates": {
+      "get": {
+        "description": "Texto de partida: no son una lista obligatoria ni verifican vigencia o aplicabilidad.",
+        "operationId": "LegalChecklistsController_plantillas",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Plantillas orientativas para Ecuador",
+        "tags": [
+          "Lista de verificación legal (D-58)"
+        ]
+      }
+    },
+    "/api/v1/organizations/{orgId}/legal-checklists": {
+      "get": {
+        "operationId": "LegalChecklistsController_listar",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Listas propias: borradores y versiones publicadas",
+        "tags": [
+          "Lista de verificación legal (D-58)"
+        ]
+      },
+      "post": {
+        "description": "Requiere `risk:approve_rules`. Idempotente por operation_id.",
+        "operationId": "LegalChecklistsController_crear",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrearDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Crear un borrador (desde plantilla, desde una versión propia o vacío)",
+        "tags": [
+          "Lista de verificación legal (D-58)"
+        ]
+      }
+    },
+    "/api/v1/organizations/{orgId}/legal-checklists/{id}": {
+      "get": {
+        "operationId": "LegalChecklistsController_ver",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Lista de verificación legal (D-58)"
+        ]
+      },
+      "put": {
+        "description": "Concurrencia por expected_revision. Una lista publicada no se edita.",
+        "operationId": "LegalChecklistsController_editar",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditarDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Editar el borrador",
+        "tags": [
+          "Lista de verificación legal (D-58)"
+        ]
+      }
+    },
+    "/api/v1/organizations/{orgId}/legal-checklists/{id}/discard": {
+      "post": {
+        "operationId": "LegalChecklistsController_descartar",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DescartarDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Lista de verificación legal (D-58)"
+        ]
+      }
+    },
+    "/api/v1/organizations/{orgId}/legal-checklists/{id}/publish": {
+      "post": {
+        "description": "Escribe una versión inmutable ORG-…. Publicar es la revisión del propio cliente; no acredita cumplimiento legal.",
+        "operationId": "LegalChecklistsController_publicar",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicarDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Publicar (y opcionalmente adoptar)",
+        "tags": [
+          "Lista de verificación legal (D-58)"
+        ]
+      }
+    },
     "/api/v1/organizations/{orgId}/legal-profile/catalog": {
       "get": {
         "description": "Versiones, fuentes y reglas CANDIDATAS. Una regla en DRAFT no es una regla aprobada.",
@@ -15532,6 +15805,166 @@
           "reviewed_on",
           "basis",
           "supports"
+        ]
+      },
+      "CrearDto": {
+        "type": "object",
+        "properties": {
+          "operation_id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "template_code": {
+            "type": "string",
+            "description": "Plantilla orientativa de partida"
+          },
+          "from_version": {
+            "type": "string",
+            "description": "Versión propia publicada de la que parte (para una versión nueva)"
+          }
+        },
+        "required": [
+          "operation_id",
+          "title"
+        ]
+      },
+      "ItemDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Código del punto (MAYÚSCULAS, números y guiones)"
+          },
+          "matter": {
+            "type": "string",
+            "enum": [
+              "TENURE",
+              "LAND_USE",
+              "ENVIRONMENT",
+              "LABOUR",
+              "HUMAN_RIGHTS",
+              "FPIC",
+              "TAX",
+              "CUSTOMS",
+              "ANTICORRUPTION"
+            ]
+          },
+          "subject": {
+            "type": "string",
+            "description": "A quién se dirige"
+          },
+          "applicability_condition": {
+            "type": "string",
+            "description": "Cuándo aplica"
+          },
+          "evidence_required": {
+            "type": "string",
+            "description": "Qué evidencia se pide"
+          },
+          "reference": {
+            "type": "object",
+            "nullable": true,
+            "description": "Referencia normativa orientativa (texto libre)"
+          }
+        },
+        "required": [
+          "code",
+          "matter",
+          "subject",
+          "applicability_condition",
+          "evidence_required"
+        ]
+      },
+      "EditarDto": {
+        "type": "object",
+        "properties": {
+          "expected_revision": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "scope_note": {
+            "type": "string",
+            "description": "Qué cubre y qué no cubre la lista"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemDto"
+            }
+          }
+        },
+        "required": [
+          "expected_revision",
+          "title",
+          "scope_note",
+          "items"
+        ]
+      },
+      "DescartarDto": {
+        "type": "object",
+        "properties": {
+          "expected_revision": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "expected_revision"
+        ]
+      },
+      "PublicarDto": {
+        "type": "object",
+        "properties": {
+          "operation_id": {
+            "type": "string"
+          },
+          "expected_revision": {
+            "type": "number"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "COMPLETE",
+              "PARTIAL"
+            ],
+            "description": "COMPLETE: la organización declara que la lista cubre lo que exige. PARTIAL: faltan materias"
+          },
+          "pending_matters": {
+            "type": "array",
+            "description": "Materias pendientes (solo con PARTIAL)",
+            "items": {
+              "type": "string",
+              "enum": [
+                "TENURE",
+                "LAND_USE",
+                "ENVIRONMENT",
+                "LABOUR",
+                "HUMAN_RIGHTS",
+                "FPIC",
+                "TAX",
+                "CUSTOMS",
+                "ANTICORRUPTION"
+              ]
+            }
+          },
+          "reason": {
+            "type": "string",
+            "description": "Motivo de la publicación"
+          },
+          "adopt": {
+            "type": "boolean",
+            "description": "Adoptarla en la misma operación"
+          }
+        },
+        "required": [
+          "operation_id",
+          "expected_revision",
+          "scope",
+          "reason",
+          "adopt"
         ]
       },
       "AdoptarDto": {

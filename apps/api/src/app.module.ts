@@ -31,6 +31,7 @@ import { RiskController, RiskService } from './risk/risk';
 import { RiskProfileLinkController, RiskProfileLinkService } from './risk/risk-profile-link';
 import { RiskConclusionController, RiskConclusionService } from './risk/risk-conclusion';
 import { LegalProfileReviewController, LegalProfileReviewService } from './legal/legal-profile-review';
+import { LegalChecklistsController, LegalChecklistsService } from './legal/legal-checklists';
 import { GeoConfigOrgController, GeoConfigPlatformController, GeoConfigService } from './geo/geo-config';
 import { MitigationsController, MitigationsService } from './mitigations/mitigations';
 import { DdController, DdService } from './dd/dd';
@@ -224,7 +225,7 @@ export class AppModule implements NestModule {
       module: AppModule,
       controllers: [PlotFileImportsController,
         HealthController, VersionController, ObservabilityController, OperationsAlertsController, OperationsOrgAlertsController,
-        RiskConclusionController, GeoConfigPlatformController, GeoConfigOrgController, RiskProfileLinkController, LegalProfileReviewController, LegalProfileController, LegalAssessmentsController, AuthController, EmailVerificationController, MeController, PersonalAccessTokensController, DemoProvisioningController, DemoTrialsPlatformController, OAuthServerController, OAuthConsentController, ConnectedAppsController, OrganizationsController, CatalogController, RbacController,
+        RiskConclusionController, GeoConfigPlatformController, GeoConfigOrgController, RiskProfileLinkController, LegalProfileReviewController, LegalChecklistsController, LegalProfileController, LegalAssessmentsController, AuthController, EmailVerificationController, MeController, PersonalAccessTokensController, DemoProvisioningController, DemoTrialsPlatformController, OAuthServerController, OAuthConsentController, ConnectedAppsController, OrganizationsController, CatalogController, RbacController,
         MembersController, InvitationsController, UsersController, ProducersController, ProducerMatchingController, PlotsController, PlotProductionCountryController, PolygonDraftsController, GeometryImportsController, GisEvaluationController, GeoProfileController, ProductsController, CteController, KdeController, PublicReferencesController, AccessGrantsController, GrantedController, PlatformElevationController, EventHistoryController, DocumentsController, EvidenceController, AuditController, DeliveriesController, LotsController, InventoryController, RiskController, MitigationsController, DdController, SyncController, ImportsController, MyWorkController, OnboardingController, ExchangeController, SimulationController, CostController, HistoryController, EconomicsController, AnalyticsController, ExtractionController, LimitsController, PlatformCostController, SsoController, WebhookController, ShipmentsController, CustodyTransfersController, SatelliteController, EvidenceAssessmentController, CoverageController, RasterRegistryController, RasterAnalysisController, EudrIsController, EudrIsSubmissionsController, ReportsController, EntityReportsController,
       ],
       providers: [
@@ -280,7 +281,7 @@ export class AppModule implements NestModule {
         DeliveriesService,
         LotsService,
         InventoryService,
-        RiskService, RiskProfileLinkService, LegalProfileReviewService, GeoConfigService, RiskConclusionService,
+        RiskService, RiskProfileLinkService, LegalProfileReviewService, LegalChecklistsService, GeoConfigService, RiskConclusionService,
         MitigationsService,
         DdService,
         ShipmentsService,

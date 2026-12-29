@@ -54,7 +54,7 @@ export const PERFIL_VIGENTE = '0.1.0';
 
 class AdoptarDto {
   @IsUUID() operation_id!: string;
-  @IsString() @Length(3, 20) version!: string;
+  @IsString() @Length(3, 60) version!: string;
   @IsIn(['ADOPT', 'WITHDRAW']) decision!: 'ADOPT' | 'WITHDRAW';
   @IsString() @Length(3, 500) reason!: string;
 }
@@ -83,9 +83,14 @@ class RevisarDto {
 export interface EstadoPerfil {
   version: string;
   scope: 'PARTIAL' | 'COMPLETE';
-  legal_review_status: 'PENDING' | 'REVIEWED';
+  /** CLIENT_REVIEWED (D-58 §3): lista propia publicada por la organización; es su revisión, no una revisión jurídica externa. */
+  legal_review_status: 'PENDING' | 'REVIEWED' | 'CLIENT_REVIEWED';
   pending_matters: string[];
   adopted: boolean;
+  /** Solo en listas propias: las claves no existen para el perfil de plataforma (su contenido y su hash no cambian). */
+  owner?: 'ORGANIZATION';
+  title?: string;
+  orientative_template?: boolean;
 }
 
 /**
@@ -93,10 +98,12 @@ export interface EstadoPerfil {
  * Es la única entrada que el expediente usa: la decisión de qué significa se toma en `requirements.ts`.
  */
 export async function perfilDeOrganizacion(db: Kysely<Database>, orgId: string): Promise<EstadoPerfil | null> {
-  const adop = await db.selectFrom('legal_profile_adoptions')
-    .select(['version', 'decision'])
-    .where('organization_id', '=', orgId)
-    .orderBy('decided_at', 'desc').orderBy('id', 'desc')
+  // Solo el catálogo de PLATAFORMA: es la referencia que usan el catálogo de riesgo y la conclusión (x.y.z). Una lista propia no la sustituye.
+  const adop = await db.selectFrom('legal_profile_adoptions as a')
+    .innerJoin('legal_profile_versions as v', 'v.version', 'a.version')
+    .select(['a.version', 'a.decision'])
+    .where('a.organization_id', '=', orgId).where('v.organization_id', 'is', null)
+    .orderBy('a.decided_at', 'desc').orderBy('a.id', 'desc')
     .executeTakeFirst();
   if (!adop || adop.decision !== 'ADOPT') return null;
   const v = await db.selectFrom('legal_profile_versions')
@@ -113,6 +120,24 @@ export async function perfilDeOrganizacion(db: Kysely<Database>, orgId: string):
     legal_review_status: rev?.decision === 'REVIEWED' ? 'REVIEWED' : 'PENDING',
     pending_matters: v.pending_matters,
     adopted: true,
+  };
+}
+
+/**
+ * D-58 §3: la lista de verificación legal que rige la legalidad del lote (`LEGAL_PROFILE`) y las evaluaciones por parcela. Es la lista
+ * PROPIA adoptada por la organización; si no adoptó ninguna (o la retiró), el perfil de plataforma adoptado, como hasta ahora.
+ */
+export async function listaLegalDeOrganizacion(db: Kysely<Database>, orgId: string): Promise<EstadoPerfil | null> {
+  const adop = await db.selectFrom('legal_profile_adoptions as a')
+    .innerJoin('legal_profile_versions as v', 'v.version', 'a.version')
+    .select(['a.decision', 'v.version', 'v.scope', 'v.pending_matters', 'v.title', 'v.orientative_template'])
+    .where('a.organization_id', '=', orgId).where('v.organization_id', '=', orgId)
+    .orderBy('a.decided_at', 'desc').orderBy('a.id', 'desc')
+    .executeTakeFirst();
+  if (!adop || adop.decision !== 'ADOPT') return perfilDeOrganizacion(db, orgId);
+  return {
+    version: adop.version, scope: adop.scope, legal_review_status: 'CLIENT_REVIEWED', pending_matters: adop.pending_matters, adopted: true,
+    owner: 'ORGANIZATION', title: adop.title ?? adop.version, orientative_template: adop.orientative_template,
   };
 }
 
@@ -193,13 +218,15 @@ export class LegalProfileService {
   /** Catálogo: versiones, fuentes y reglas candidatas, con su estado de revisión. */
   async catalogo(user: AuthUser, orgId: string) {
     await this.ctx(user, orgId, 'traceability:read_catalog', false);
-    const versions = await this.db.selectFrom('legal_profile_versions').selectAll().orderBy('version', 'desc').execute();
+    const versions = await this.db.selectFrom('legal_profile_versions').selectAll().where('organization_id', 'is', null).orderBy('version', 'desc').execute();
     const sources = await this.db.selectFrom('legal_profile_sources').selectAll().execute();
     const rules = await this.db.selectFrom('legal_profile_rules').selectAll().execute();
     const reviews = await this.db.selectFrom('legal_profile_reviews').selectAll().orderBy('decided_at', 'desc').execute();
     const estado = await perfilDeOrganizacion(this.db, orgId);
+    const lista = await listaLegalDeOrganizacion(this.db, orgId);
     return {
       adopted: estado,
+      legal_list: lista?.owner === 'ORGANIZATION' ? lista : null,
       note: 'Catálogo de perfiles jurídicos. Una regla en DRAFT es una CANDIDATA, no una regla aprobada. '
         + 'Un perfil PARCIAL o sin revisión jurídica no satisface LEGAL_PROFILE ni habilita READY.',
       versions: versions.map((v) => ({
@@ -214,9 +241,10 @@ export class LegalProfileService {
   /** Adoptar o retirar el perfil en la organización. Append-only: cada decisión es una fila fechada. */
   async adoptar(user: AuthUser, orgId: string, dto: AdoptarDto, requestId?: string) {
     const ctx = await this.ctx(user, orgId, 'risk:approve_rules', true);
-    const v = await this.db.selectFrom('legal_profile_versions').select(['version', 'technical_status'])
+    const v = await this.db.selectFrom('legal_profile_versions').select(['version', 'technical_status', 'organization_id'])
       .where('version', '=', dto.version).executeTakeFirst();
-    if (!v) throw new AppError(422, 'LEGAL_PROFILE_UNKNOWN', 'Esa versión de perfil jurídico no existe.', [{ field: 'version', reason: 'UNKNOWN' }]);
+    // Una lista propia solo la adopta (o retira) su organización.
+    if (!v || (v.organization_id !== null && v.organization_id !== orgId)) throw new AppError(422, 'LEGAL_PROFILE_UNKNOWN', 'Esa versión de perfil jurídico no existe.', [{ field: 'version', reason: 'UNKNOWN' }]);
     if (v.technical_status !== 'PUBLISHED') {
       throw new AppError(422, 'LEGAL_PROFILE_NOT_PUBLISHED', 'Un perfil en borrador no se adopta.', [{ field: 'version', reason: 'NOT_PUBLISHED' }]);
     }
@@ -243,7 +271,7 @@ export class LegalProfileService {
     const ctx = await this.ctx(user, orgId, 'dd:manage', true);
     // Alcance real sobre la parcela: reutiliza la autorización de Parcelas, no una regla paralela.
     await this.plots.load(this.db, ctx, dto.plot_id, 'read');
-    const perfil = await perfilDeOrganizacion(this.db, orgId);
+    const perfil = await listaLegalDeOrganizacion(this.db, orgId);
     if (!perfil) throw new AppError(422, 'LEGAL_PROFILE_NOT_ADOPTED', 'La organización no ha adoptado ningún perfil jurídico.', [{ reason: 'NOT_ADOPTED' }]);
     const reglas = await this.db.selectFrom('legal_profile_rules').select(['code']).where('version', '=', perfil.version).execute();
 
@@ -279,12 +307,13 @@ export class LegalProfileService {
       .select(['i.id', 'i.rule_code', 'i.applicability', 'i.applicability_reason', 'i.evidence_version_id', 'i.evidence_origin',
         'i.evidence_admissibility', 'i.evidence_justification', 'i.result', 'i.reviewer_id', 'i.reviewed_at', 'i.reason',
         'i.cartographic_indication', 'i.cartographic_source', 'i.cartographic_note', 'i.row_version',
-        'r.matter', 'r.article', 'r.subject', 'r.applicability_condition', 'r.evidence_required', 'r.product_can_check', 'r.review_status', 'r.gaps'])
+        'r.matter', 'r.article', 'r.reference', 'r.subject', 'r.applicability_condition', 'r.evidence_required', 'r.product_can_check', 'r.review_status', 'r.gaps'])
       .where('i.organization_id', '=', orgId).where('i.assessment_id', '=', id)
       .orderBy('i.rule_code').execute();
     const perfil = await this.db.selectFrom('legal_profile_versions').selectAll().where('version', '=', a.version).executeTakeFirstOrThrow();
     const rev = await this.db.selectFrom('legal_profile_reviews').select(['decision']).where('version', '=', a.version)
       .orderBy('decided_at', 'desc').executeTakeFirst();
+    const propia = perfil.organization_id === orgId;
     const pendientes = items.filter((i) => i.result === 'PENDING').map((i) => i.rule_code);
     const noEvaluables = items.filter((i) => i.result === 'NOT_EVALUABLE').map((i) => i.rule_code);
     return {
@@ -292,13 +321,17 @@ export class LegalProfileService {
       profile: {
         version: perfil.version, scope: perfil.scope, scope_note: perfil.scope_note,
         pending_matters: perfil.pending_matters,
-        legal_review_status: rev?.decision === 'REVIEWED' ? 'REVIEWED' : 'PENDING',
+        legal_review_status: propia ? 'CLIENT_REVIEWED' : rev?.decision === 'REVIEWED' ? 'REVIEWED' : 'PENDING',
+        ...(propia ? { owner: 'ORGANIZATION', title: perfil.title, orientative_template: perfil.orientative_template } : {}),
       },
       items: items.map((i) => ({ ...i, row_version: String(i.row_version) })),
       summary: {
         pending: pendientes, not_evaluable: noEvaluables,
         satisfies_legal_profile: false,
-        why: 'Un perfil PARCIAL o sin revisión jurídica no satisface LEGAL_PROFILE. '
+        why: propia
+          ? 'Lista de verificación propia, revisada y publicada por la organización: no acredita cumplimiento legal. '
+            + 'Las obligaciones pendientes y las no evaluables siguen impidiendo acreditar READY.'
+          : 'Un perfil PARCIAL o sin revisión jurídica no satisface LEGAL_PROFILE. '
           + 'Las obligaciones pendientes y las no evaluables siguen impidiendo acreditar READY: '
           + 'desconocido no es incumplimiento, pero tampoco requisito satisfecho.',
       },

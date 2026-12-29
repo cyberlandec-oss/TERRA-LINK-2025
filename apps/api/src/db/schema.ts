@@ -697,6 +697,14 @@ export interface LegalProfileVersionsTable {
   technical_status: 'DRAFT' | 'PUBLISHED';
   /** Texto, no usuario: es un catálogo de sistema sembrado por la migración. */
   published_by: string; published_at: Generated<Timestamp>; reason: string;
+  /** D-58 §3 (0100): lista propia de una organización (null = catálogo de plataforma). */
+  organization_id: string | null; title: string | null; template_code: string | null;
+  orientative_template: Generated<boolean>; published_by_user: string | null; org_sequence: number | null;
+}
+export interface LegalChecklistDraftsTable {
+  id: string; organization_id: string; title: string; scope_note: string; template_code: string | null; based_on_version: string | null;
+  items: unknown; status: Generated<'OPEN' | 'PUBLISHED' | 'DISCARDED'>; published_version: string | null; revision: Generated<number>;
+  created_by: string; created_at: Generated<Timestamp>; updated_by: string; updated_at: Generated<Timestamp>; operation_id: string;
 }
 export interface LegalProfileReviewsTable {
   id: string; version: string; decision: 'REVIEWED' | 'OBJECTED' | 'WITHDRAWN';
@@ -712,7 +720,7 @@ export interface LegalProfileSourcesTable {
   modifications_found: string; gaps: string;
 }
 export interface LegalProfileRulesTable {
-  version: string; code: string; matter: string; source_code: string; article: string; subject: string;
+  version: string; code: string; matter: string; source_code: string | null; article: string; subject: string; reference: string | null;
   applicability_condition: string; evidence_required: string; product_can_check: string;
   needs_legal_review: boolean; review_status: 'DRAFT' | 'REVIEWED'; gaps: string;
 }
@@ -1148,6 +1156,7 @@ export interface Database {
   stock_movements: StockMovementsTable;
   stock_entries: StockEntriesTable;
   legal_profile_versions: LegalProfileVersionsTable;
+  legal_checklist_drafts: LegalChecklistDraftsTable;
   legal_profile_reviews: LegalProfileReviewsTable;
   legal_profile_sources: LegalProfileSourcesTable;
   legal_profile_rules: LegalProfileRulesTable;

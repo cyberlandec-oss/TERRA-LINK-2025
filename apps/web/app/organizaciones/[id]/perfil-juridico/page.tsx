@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ApiError, api } from '../../../../lib/api';
 import { useWorkspace } from '../../../../lib/workspace';
 import { Alert, Breadcrumb, EmptyState, ErrorPanel, Loading, PageHeader, StatusBadge, type Tone } from '../../../../lib/ui';
+import { ListaPropia } from './lista-propia';
 
 // UX_UI (P1-005): perfil jurídico **revisable**. La pantalla existe para que alguien revise, no para acreditar.
 //
@@ -140,6 +141,8 @@ export default function PerfilJuridicoPage() {
       </Alert>
       {error && <ErrorPanel error={error} onRetry={cargar} />}
       {!cat && !error && <Loading label="Cargando catálogo…" />}
+      <ListaPropia orgId={orgId} platformVersion={cat?.adopted?.version ?? null} />
+      <h2>Perfil de plataforma</h2>
 
       {v && (
         <>

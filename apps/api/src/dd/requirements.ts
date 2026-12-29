@@ -51,7 +51,9 @@ export interface DdContent {
      * insuficiente (parcial o sin revisión jurídica) y hay uno completo y revisado.
      */
     legal_profile: null | {
-      version: string; scope: 'PARTIAL' | 'COMPLETE'; legal_review_status: 'PENDING' | 'REVIEWED'; pending_matters: string[];
+      version: string; scope: 'PARTIAL' | 'COMPLETE'; legal_review_status: 'PENDING' | 'REVIEWED' | 'CLIENT_REVIEWED'; pending_matters: string[];
+      /** D-58 §3: lista de verificación propia de la organización (la clave no existe para el perfil de plataforma). */
+      owner?: 'ORGANIZATION'; title?: string; orientative_template?: boolean;
       /**
        * Cobertura del SUJETO, parcela a parcela. Sin esto el requisito mentiría: un catálogo completo y
        * revisado dice que **existe** una lista de obligaciones, **no** que este lote las tenga resueltas.
@@ -65,6 +67,8 @@ export interface DdContent {
      * su revisión o una evaluación la deja desactualizada sin reescribirla.
      */
     geolocation_profile: null | GeoConfigContent;
+    /** D-58 §3: perfil de PLATAFORMA adoptado, solo cuando la legalidad la rige una lista propia; es la referencia del catálogo de riesgo. */
+    platform_legal_profile?: null | { version: string; scope: 'PARTIAL' | 'COMPLETE'; legal_review_status: 'PENDING' | 'REVIEWED' | 'CLIENT_REVIEWED'; pending_matters: string[] };
     satellite_provider: string | null;
     /**
      * AJ-08: lo RECIBIDO del proveedor por versión de parcela de origen (proveedor, sintético o real, cobertura declarada, fecha, método y huella), aparte de si basta
@@ -148,7 +152,7 @@ export function geolocationRequirement(g: DdContent['profiles']['geolocation_pro
  * última decisión de revisión es REVIEWED (OBJECTED/WITHDRAWN la invalidan). No define qué es un perfil «suficiente»:
  * reutiliza el contrato de `LEGAL_PROFILE`. Cualquier otra cosa deja el requisito pendiente y dice qué falta.
  */
-export function catalogUnderProfile(cat: string, ref: string, lp: DdContent['profiles']['legal_profile']): [ReqStatus, string, string] {
+export function catalogUnderProfile(cat: string, ref: string, lp: null | { version: string; scope: string; legal_review_status: string; pending_matters: string[] }): [ReqStatus, string, string] {
   const SRC = 'docs/13 §Registro de regla';
   if (!/^\d+\.\d+\.\d+$/.test(ref)) return ['PENDING', `${cat}: el valor «${ref.slice(0, 40)}» no es una referencia a una versión de perfil jurídico (x.y.z); una etiqueta no equivale a un perfil revisado.`, SRC];
   if (!lp) return ['PENDING', `${cat}: remite al perfil ${ref}, pero la organización no tiene perfil jurídico adoptado (P1-005).`, SRC];
@@ -159,6 +163,12 @@ export function catalogUnderProfile(cat: string, ref: string, lp: DdContent['pro
   ];
   if (falta.length) return ['PENDING', `${cat}: remite al perfil ${ref}, pero ${falta.join(' y ')}.`, SRC];
   return ['MET', `${cat}: adoptadas y aprobadas bajo el perfil ${ref}, completo y con revisión jurídica vigente.`, SRC];
+}
+
+/** Nombre con el que el requisito cita la lista legal: el perfil de plataforma igual que antes; la lista propia, con quién la revisó. */
+function nombreLista(lp: { version: string; owner?: 'ORGANIZATION'; title?: string; orientative_template?: boolean }): string {
+  if (lp.owner !== 'ORGANIZATION') return `Perfil ${lp.version}`;
+  return `Lista de verificación legal «${lp.title ?? lp.version}» (propia, revisada y publicada por la organización${lp.orientative_template ? '; partió de una plantilla orientativa' : ''}; no acredita cumplimiento legal)`;
 }
 
 export function evaluateRequirements(c: DdContent): Requirement[] {
@@ -225,17 +235,17 @@ export function evaluateRequirements(c: DdContent): Requirement[] {
   if (!lp) {
     out.push(r('LEGAL_PROFILE', 'Perfil jurídico aplicable (legalidad y evidencias exigibles)', 'NOT_EVALUABLE',
       `Sin perfil jurídico adoptado (P1-005): no hay lista de requisitos legales ni evidencias exigibles. ${c.evidence.length} evidencia(s) registrada(s) se conservan como referencia; D-37 sigue pendiente.`, 'docs/13 §Legalidad Ecuador'));
-  } else if (lp.scope === 'PARTIAL' || lp.legal_review_status !== 'REVIEWED') {
+  } else if (lp.scope === 'PARTIAL' || (lp.legal_review_status !== 'REVIEWED' && lp.legal_review_status !== 'CLIENT_REVIEWED')) {
     const motivos = [
       ...(lp.scope === 'PARTIAL' ? [`alcance PARCIAL (faltan: ${lp.pending_matters.join(', ') || 'sin declarar'})`] : []),
-      ...(lp.legal_review_status !== 'REVIEWED' ? ['sin revisión jurídica resuelta'] : []),
+      ...(lp.legal_review_status !== 'REVIEWED' && lp.legal_review_status !== 'CLIENT_REVIEWED' ? ['sin revisión jurídica resuelta'] : []),
     ];
     out.push(r('LEGAL_PROFILE', 'Perfil jurídico aplicable (legalidad y evidencias exigibles)', 'PENDING',
-      `Perfil ${lp.version} adoptado, pero no satisface el requisito: ${motivos.join(' y ')}. Una revisión necesaria pendiente sigue impidiendo acreditar READY.`,
+      `${nombreLista(lp)} adoptado, pero no satisface el requisito: ${motivos.join(' y ')}. Una revisión necesaria pendiente sigue impidiendo acreditar READY.`,
       'docs/13 §Legalidad Ecuador'));
   } else if (!lp.subjects.length) {
     out.push(r('LEGAL_PROFILE', 'Perfil jurídico aplicable (legalidad y evidencias exigibles)', 'NOT_EVALUABLE',
-      `Perfil ${lp.version} completo y revisado, pero el lote no tiene parcelas de origen sobre las que evaluar la legalidad.`, 'docs/13 §Legalidad Ecuador'));
+      `${nombreLista(lp)}${lp.owner === 'ORGANIZATION' ? ', con alcance completo,' : ' completo y revisado,'} pero el lote no tiene parcelas de origen sobre las que evaluar la legalidad.`, 'docs/13 §Legalidad Ecuador'));
   } else {
     const sinEvaluar = lp.subjects.filter((s) => s.assessed_version === null).map((s) => s.plot_id);
     const conOtraVersion = lp.subjects.filter((s) => s.assessed_version !== null && s.assessed_version !== lp.version).map((s) => s.plot_id);
@@ -258,10 +268,10 @@ export function evaluateRequirements(c: DdContent): Requirement[] {
       ];
       out.push(motivos.length
         ? r('LEGAL_PROFILE', 'Perfil jurídico aplicable (legalidad y evidencias exigibles)', 'PENDING',
-          `Perfil ${lp.version} completo y revisado, pero el SUJETO no está resuelto: ${motivos.join('; ')}. Un catálogo revisado no acredita por sí solo las obligaciones de este lote.`,
+          `${nombreLista(lp)}${lp.owner === 'ORGANIZATION' ? ', con alcance completo,' : ' completo y revisado,'} pero el SUJETO no está resuelto: ${motivos.join('; ')}. Un catálogo revisado no acredita por sí solo las obligaciones de este lote.`,
           'docs/13 §Legalidad Ecuador', refs)
         : r('LEGAL_PROFILE', 'Perfil jurídico aplicable (legalidad y evidencias exigibles)', 'MET',
-          `Perfil ${lp.version} completo y revisado, y las ${lp.subjects.length} parcela(s) de origen tienen sus obligaciones resueltas con evidencia vigente del propio sujeto.`,
+          `${nombreLista(lp)}${lp.owner === 'ORGANIZATION' ? ', con alcance completo,' : ' completo y revisado,'} y las ${lp.subjects.length} parcela(s) de origen tienen sus obligaciones resueltas con evidencia vigente del propio sujeto.`,
           'docs/13 §Legalidad Ecuador'));
     }
   }
@@ -296,7 +306,7 @@ export function evaluateRequirements(c: DdContent): Requirement[] {
       ? r('RISK_CATALOG_APPROVED', 'Catálogo de reglas de riesgo aprobado bajo perfil jurídico', 'NOT_EVALUABLE', `${cat}: esta organización NO las ha adoptado (D-07.1); publicar no es adoptar.`, 'docs/13 §Registro de regla')
       : !c.risk.rule_set_regulatory_profile
         ? r('RISK_CATALOG_APPROVED', 'Catálogo de reglas de riesgo aprobado bajo perfil jurídico', 'NOT_EVALUABLE', `${cat}: adoptadas por la organización, pero su publicación es una decisión TÉCNICA de producto y no hay perfil jurídico aprobado (D-07.5). No permiten afirmar preparación regulatoria.`, 'docs/13 §Registro de regla')
-        : r('RISK_CATALOG_APPROVED', 'Catálogo de reglas de riesgo aprobado bajo perfil jurídico', ...catalogUnderProfile(cat, c.risk.rule_set_regulatory_profile, c.profiles.legal_profile)));
+        : r('RISK_CATALOG_APPROVED', 'Catálogo de reglas de riesgo aprobado bajo perfil jurídico', ...catalogUnderProfile(cat, c.risk.rule_set_regulatory_profile, 'platform_legal_profile' in c.profiles ? (c.profiles.platform_legal_profile ?? null) : c.profiles.legal_profile)));
     // D-07.6: solo cuenta la conclusión HUMANA registrada por una persona autorizada (EUDR_MANAGER) y VIGENTE. El motor nunca concluye. Esta condición es una más: registrarla no anula
     // ningún otro requisito ni habilita READY por sí sola.
     const rec = c.risk.conclusion_record;
