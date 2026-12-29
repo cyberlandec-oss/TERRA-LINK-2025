@@ -751,6 +751,8 @@ test('P0-022 expediente: requisitos bloqueados explicados, borrador interno desc
   const download = page.waitForEvent('download');
   await page.getByRole('list', { name: 'Paquetes generados' }).getByRole('button', { name: 'Descargar' }).click();
   expect((await download).suggestedFilename()).toMatch(/borrador-interno\.json$/);
+  // El GeoJSON para el importador solo se ofrece de un paquete final, no de un borrador interno.
+  await expect(page.getByRole('button', { name: 'Descargar GeoJSON para el importador' })).toHaveCount(0);
   await page.getByLabel('Motivo').fill('Revisión E2E');
   await page.getByRole('button', { name: 'Iniciar revisión' }).click();
   await expect(page.getByText('Estado: En revisión')).toBeVisible();

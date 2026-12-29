@@ -9052,6 +9052,42 @@
         ]
       }
     },
+    "/api/v1/organizations/{orgId}/dd-exports/{id}/geojson": {
+      "get": {
+        "operationId": "DdController_geojson",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "due-diligence"
+        ]
+      }
+    },
     "/api/v1/organizations/{orgId}/devices": {
       "post": {
         "operationId": "SyncController_register",

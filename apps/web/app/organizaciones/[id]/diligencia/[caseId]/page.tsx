@@ -204,8 +204,12 @@ export default function DdCasePage() {
           {s.exports.length === 0 ? <p className="muted">Sin paquetes generados.</p> : (
             <ul className="plain" aria-label="Paquetes generados">{s.exports.map((x) => (
               <li key={x.id}>{x.label} · {x.exported_by} · {new Date(x.exported_at).toLocaleString('es-EC')} · <code className="hash">{x.package_hash.slice(0, 16)}</code> · no presentado
-                {s.actions.export_internal && <> <button type="button" className="secondary inline" onClick={() => void run(() => apiDownload(`${base}/dd-exports/${x.id}/download`, `${d.case_number}.json`), 'Paquete descargado. Descargar no es presentar una DDS.')}>Descargar</button></>}</li>
+                {s.actions.export_internal && <> <button type="button" className="secondary inline" onClick={() => void run(() => apiDownload(`${base}/dd-exports/${x.id}/download`, `${d.case_number}.json`), 'Paquete descargado. Descargar no es presentar una DDS.')}>Descargar</button>
+                  {x.kind === 'DD_PACKAGE' && <> <button type="button" className="secondary inline" aria-describedby="dd-geojson-help" onClick={() => void run(() => apiDownload(`${base}/dd-exports/${x.id}/geojson`, `${d.case_number}-geolocalizacion.geojson`), 'GeoJSON descargado. Cargarlo en la DDS lo hace el operador de la UE; descargarlo no es presentar nada.')}>Descargar GeoJSON para el importador</button></>}</>}</li>
             ))}</ul>
+          )}
+          {s.exports.some((x) => x.kind === 'DD_PACKAGE') && (
+            <p id="dd-geojson-help" className="field-help">El GeoJSON reúne la geolocalización de las parcelas de origen del lote, tomada de la misma instantánea del paquete: una parcela por elemento, coordenadas [longitud, latitud] con 6 decimales, código de parcela como lugar de producción, país solo si está declarado y superficie solo en los puntos. No incluye nombres de productores. Está preparado para que el importador lo cargue en su DDS; Terra Link no lo ha probado contra el sistema de la UE.</p>
           )}
         </section>
       </>}

@@ -174,6 +174,32 @@ describeDb('cadena técnica completa: de los soportes al acceso del destinatario
     expect(JSON.stringify(doc)).not.toMatch(/"submission":"SUBMITTED"/);
   });
 
+  it('GeoJSON del lote para el importador (D-58 §4): de la misma instantánea, sin datos personales; solo del paquete final y con los mismos controles', async () => {
+    const r = await http().get(`${base(orgA)}/dd-exports/${pkg.id}/geojson`).set(as(EUDR)).buffer(true).parse((res, cb) => { let t = ''; res.on('data', (c: Buffer) => { t += c.toString('utf8'); }); res.on('end', () => cb(null, t)); }).expect(200);
+    const texto = r.body as string;
+    expect(r.headers['content-type']).toMatch(/application\/geo\+json/);
+    expect(r.headers['content-disposition']).toMatch(/-geolocalizacion\.geojson"/);
+    expect(r.headers['x-content-sha256']).toBe(sha(texto));
+    const fc = JSON.parse(texto);
+    expect(Object.keys(fc)).toEqual(['type', 'features']);
+    const doc = JSON.parse(cuerpo);
+    expect(fc.features).toHaveLength(doc.content.plots.length);
+    const codigos = doc.content.plots.map((p: { plot_code: string }) => p.plot_code);
+    expect(fc.features.map((f: { properties: { ProductionPlace: string } }) => f.properties.ProductionPlace)).toEqual(codigos);
+    expect(texto).not.toMatch(/ProducerName/);
+    // Repetible: la misma instantánea da el mismo archivo.
+    const r2 = await http().get(`${base(orgA)}/dd-exports/${pkg.id}/geojson`).set(as(EUDR)).expect(200);
+    expect(r2.headers['x-content-sha256']).toBe(r.headers['x-content-sha256']);
+    // Un borrador interno no da GeoJSON para el importador.
+    const borrador = (await sql<{ id: string }>`SELECT id FROM dd_exports WHERE organization_id = ${orgA} AND kind = 'INTERNAL_REVIEW' LIMIT 1`.execute(h.db)).rows[0];
+    expect((await http().get(`${base(orgA)}/dd-exports/${borrador.id}/geojson`).set(as(EUDR)).expect(409)).body.error.code).toBe('GEOJSON_REQUIRES_PACKAGE');
+    // Otra organización no lo ve; quien no exporta paquetes tampoco.
+    expect((await http().get(`${base(orgB)}/dd-exports/${pkg.id}/geojson`).set(as(ADMIN_B))).status).toBe(404);
+    expect([403, 404]).toContain((await http().get(`${base(orgA)}/dd-exports/${pkg.id}/geojson`).set(as(OTRO))).status);
+    const auditados = await sql<{ n: string }>`SELECT count(*)::text AS n FROM audit_logs WHERE organization_id = ${orgA} AND action = 'dd.download_geojson'`.execute(h.db);
+    expect(Number(auditados.rows[0].n)).toBe(2);
+  });
+
   it('el destinatario: proyección, soportes y geometrías SOLO con las concesiones correspondientes; sin ellas 403/404; otra cuenta 404', async () => {
     const solo = (await conceder(ready.id, compradorId, { include_documents: false, include_geometries: false }).expect(201)).body.grant;
     expect((await http().get(`/api/v1/granted/${solo.id}`).set(as(COMPRADOR)).expect(200)).body.snapshot?.content_hash ?? true).toBeTruthy();

@@ -20,6 +20,7 @@ import { CurrentUser, type AuthUser, type AuthedRequest } from '../auth/auth';
 import { EVENT_STORE, type EventStore } from '../events/events';
 import { RiskService } from '../risk/risk';
 import { geoEvaluationPanel } from './geo-panel';
+import { GeoJsonUeError, lotGeoJson } from './geojson-ue';
 import { buildPackage, evaluateRequirements, manifestOf, readinessOf, sectionHashes, sha256, summary, DISCLAIMER, type DdContent, type Requirement } from './requirements';
 import { resolucionDe } from './resolucion';
 import { TokenScope } from '../auth/pat';
@@ -406,6 +407,35 @@ export class DdService {
   }
 
   /**
+   * D-58 §4: GeoJSON de la geolocalización del lote para el importador, junto al paquete. Solo de un DD_PACKAGE ya exportado
+   * (instantánea aprobada y READY), regenerado desde la misma instantánea inmutable. Mismos controles que la descarga del paquete.
+   * Descargarlo no es presentar una DDS.
+   */
+  async geojson(user: AuthUser, orgId: string, exportId: string, requestId?: string) {
+    const ctx = await this.ctx(user, orgId, 'dd:export_package', false);
+    const e = await this.db.selectFrom('dd_exports').selectAll().where('organization_id', '=', orgId).where('id', '=', exportId).executeTakeFirst();
+    if (!e) throw notFound();
+    if (e.kind !== 'DD_PACKAGE') throw conflict('GEOJSON_REQUIRES_PACKAGE', 'El GeoJSON para el importador solo se genera de un paquete de diligencia aprobado, no de un borrador interno.');
+    if (!this.profile(ctx).geometry || !(e.redaction_profile as { geometry: boolean }).geometry) throw forbidden('CONTENT_RESTRICTED', 'El GeoJSON contiene coordenadas de parcelas y tu rol no permite verlas.');
+    const s = (await sql<{ case_id: string; case_number: string; snapshot_number: number; content: DdContent }>`
+      SELECT s.case_id, c.case_number, s.snapshot_number, s.content FROM dd_snapshots s JOIN dd_cases c ON c.id = s.case_id
+      WHERE s.organization_id = ${orgId} AND s.id = ${e.snapshot_id}`.execute(this.db)).rows[0];
+    if (!s) throw notFound();
+    const versionIds = s.content.plots.map((p) => p.version_id).filter((v): v is string => !!v);
+    const areas = Object.fromEntries((versionIds.length ? await this.db.selectFrom('plot_versions').select(['id', 'area_declared_ha'])
+      .where('organization_id', '=', orgId).where('id', 'in', versionIds).execute() : []).map((v) => [v.id, v.area_declared_ha == null ? null : String(v.area_declared_ha)]));
+    let g: ReturnType<typeof lotGeoJson>;
+    try { g = lotGeoJson(s.content, areas); }
+    catch (err) {
+      if (err instanceof GeoJsonUeError) throw new AppError(409, err.code, err.message, err.plots.map((p) => ({ field: `plot:${p}`, reason: err.code })));
+      throw err;
+    }
+    await this.audit.record(this.db, { organizationId: orgId, actorUserId: user.id, action: 'dd.download_geojson', entityType: 'dd_case', entityId: s.case_id, requestId, result: 'SUCCESS',
+      after: { reason: `instantánea ${s.snapshot_number}; ${g.features} parcela(s); ${g.sha256.slice(0, 12)}; no es DDS` } });
+    return { ...g, filename: `${s.case_number}-instantanea-${s.snapshot_number}-geolocalizacion.geojson` };
+  }
+
+  /**
    * P0-029: estado del paquete de diligencia de un lote para el preflight de embarque. Exige expediente, instantánea
    * aprobada con readiness READY, vigente (sin cambios posteriores) y un DD_PACKAGE exportado de ella. Solo devuelve
    * códigos y números: el contenido del expediente sigue exigiendo dd:read.
@@ -568,5 +598,13 @@ export class DdController {
     res.setHeader('content-disposition', `attachment; filename="${filename}"`);
     res.setHeader('cache-control', 'no-store');
     res.send(body);
+  }
+  @Get('dd-exports/:id/geojson') async geojson(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string, @Req() req: AuthedRequest, @Res() res: Response) {
+    const g = await this.service.geojson(u, o, id, req.requestId);
+    res.setHeader('content-type', 'application/geo+json; charset=utf-8');
+    res.setHeader('content-disposition', `attachment; filename="${g.filename}"`);
+    res.setHeader('x-content-sha256', g.sha256);
+    res.setHeader('cache-control', 'no-store');
+    res.send(g.body);
   }
 }
