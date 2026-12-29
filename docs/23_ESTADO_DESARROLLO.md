@@ -1,17 +1,27 @@
 # Estado compartido de desarrollo
 
-## A4: análisis satelital en el día a día — hecho, pruebas dirigidas en verde (2026-12-29)
+## A5: cierre de A2, A3 y A4 — DONE_LOCAL (validado sobre `faba293`, 2026-12-29)
+- **`npm run validate` APROBADA:** API 1411, web 37, mcp 20, E2E 279.
+- Migración 0100 aplicada en local; API, worker y web desplegados.
+- Demostración en vivo con Río Verde DEMO (sin publicar ni encargar nada en DEMO):
+  - lista legal con plantillas orientativas;
+  - textos D-58 en el expediente y en el menú;
+  - lectura «El proveedor indica riesgo bajo» del resultado real de Whisp en el lote y en la parcela.
+- Detalle en `qa/CIERRE_A2_A4_2026-12-29.md`.
+- **Siguiente:** los puntos B, que dependen del propietario: teléfono físico, cooperativa piloto e importador europeo.
+
+
+## A4: análisis satelital en el día a día — DONE_LOCAL (validado en A5 sobre `faba293`)
 - La parcela tiene «Analizar» y una lectura clara de su último análisis. El lote tiene «Analizar todas las parcelas del lote» y una fila por parcela con su lectura.
 - El encargo en bloque reutiliza el encargo por parcela, con sus permisos, idempotencia y auditoría.
 - Detalle en `qa/SATELITE_DIA_A_DIA_2026-12-29.md`.
-- **Siguiente:** A5, una validación completa, despliegue local y demostración de A2, A3 y A4.
 
-## D-58 (A3): textos alineados — hecho, pruebas dirigidas en verde (2026-12-29)
+## D-58 (A3): textos alineados — DONE_LOCAL (validado en A5 sobre `faba293`)
 - La plataforma, el sitio comercial y el CRM (`f8d5888` en el repositorio del sitio) ya no prometen el envío a TRACES: la DDS la presenta el importador con el paquete y el GeoJSON.
 - El menú cambia de «Perfil jurídico» a «Lista de verificación legal», y «Conexión EUDR-IS» sale del menú, aunque se conserva por URL.
 - Detalle en `qa/TEXTOS_D58_2026-12-29.md`.
 
-## D-58 §3 (A2): lista de verificación legal propia — implementada, pruebas dirigidas en verde (2026-12-29)
+## D-58 §3 (A2): lista de verificación legal propia — DONE_LOCAL (validado en A5 sobre `faba293`)
 - En «Perfil jurídico» la administración crea la lista de su organización desde una plantilla **orientativa** para Ecuador, desde una versión suya o vacía. La edita, la publica como versión inmutable y la adopta.
 - La lista adoptada rige la legalidad por parcela y `LEGAL_PROFILE`, con el estado «revisada por la propia organización», que no acredita cumplimiento. El perfil de plataforma sigue siendo la referencia del catálogo de riesgo.
 - Pruebas: integración 5/5 nueva, 39/39 legal y 49/49 expediente y riesgo; unitarias 58/58; E2E 8/8.

@@ -37,3 +37,5 @@
 ## Límites
 - La E2E del lote simula el estado satelital en el navegador, porque el entorno E2E no tiene proveedor. El encargo real se prueba en integración con la fixture sintética.
 - Ningún resultado es una conclusión: la decisión sigue siendo humana (D-07.6).
+
+**Cierre (A5):** `npm run validate` APROBADA sobre `faba293` (API 1411, web 37, mcp 20, E2E 279), desplegado y demostrado. Ver `CIERRE_A2_A4_2026-12-29.md`.

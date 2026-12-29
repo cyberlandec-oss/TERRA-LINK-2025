@@ -43,3 +43,5 @@
 ## Límites
 - Las plantillas son texto de partida y no verifican la vigencia ni la aplicabilidad de cada documento.
 - Publicar no es una revisión jurídica externa y no acredita cumplimiento legal.
+
+**Cierre (A5):** `npm run validate` APROBADA sobre `faba293` (API 1411, web 37, mcp 20, E2E 279), desplegado y demostrado. Ver `CIERRE_A2_A4_2026-12-29.md`.
