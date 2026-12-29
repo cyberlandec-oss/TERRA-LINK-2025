@@ -10,6 +10,13 @@ import { API_URL, ApiError, api, session } from './api';
 // Se guardan en este navegador (IndexedDB), separadas por usuario y organización. Cerrar sesión no las borra: se envían cuando
 // esa misma persona vuelve a entrar. Lo que el servidor rechaza o deja en conflicto queda a la vista con su motivo hasta que el
 // productor lo descarte.
+//
+// D-62 (2026-12-29, decisión del propietario sobre H-C2-1): el contenido de cada captura (qué es, parcela, coordenadas, foto) se
+// guarda CIFRADO con AES-GCM 256 y una clave NO EXPORTABLE generada en este navegador, una por usuario y organización, sin PIN.
+// El identificador, el dueño, el estado y la fecha quedan en claro para poder listar y separar cuentas. El cifrado se ata a la
+// operación, el usuario y la organización (datos adicionales autenticados): un registro movido a otra cuenta no se descifra.
+// Protege contra la lectura de los archivos del navegador o de un respaldo; NO contra quien tenga el teléfono desbloqueado con la
+// sesión abierta (eso lo cubre el bloqueo del propio teléfono). Si la clave falta, la captura se muestra como ilegible para descartarla.
 
 export type OperationType = 'PLOT_CREATE' | 'PLOT_LOCATION_SAMPLE_CREATE' | 'PLOT_POLYGON_VERTEX_ADD' | 'PLOT_PHOTO_ATTACH';
 
@@ -40,39 +47,110 @@ export interface OutboxItem {
 
 const DB = 'terra-link-productor';
 const STORE = 'outbox';
+const KEYS = 'keys';
 export const OUTBOX_EVENT = 'tl-outbox';
 
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB, 1);
+    const req = indexedDB.open(DB, 2);
     req.onupgradeneeded = () => {
-      const s = req.result.createObjectStore(STORE, { keyPath: 'operation_id' });
-      s.createIndex('owner', ['user_id', 'organization_id']);
+      const db = req.result;
+      if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: 'operation_id' }).createIndex('owner', ['user_id', 'organization_id']);
+      if (!db.objectStoreNames.contains(KEYS)) db.createObjectStore(KEYS);
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
 }
-async function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
+async function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T> | void, store = STORE): Promise<T | undefined> {
   const db = await open();
   return new Promise((resolve, reject) => {
-    const t = db.transaction(STORE, mode);
-    const r = fn(t.objectStore(STORE));
+    const t = db.transaction(store, mode);
+    const r = fn(t.objectStore(store));
     t.oncomplete = () => { db.close(); resolve(r ? r.result : undefined); };
     t.onerror = () => { db.close(); reject(t.error); };
   });
 }
 const notify = () => { if (typeof window !== 'undefined') window.dispatchEvent(new Event(OUTBOX_EVENT)); };
 
+// ---------------------------------------------------------------- cifrado en reposo (D-62)
+/** Lo que se guarda: dueño, estado y fechas en claro; el resto, cifrado. */
+export interface StoredItem {
+  operation_id: string; user_id: string; organization_id: string; state: OutboxItem['state']; error?: OutboxItem['error']; created_at: string;
+  v: 1; iv: Uint8Array<ArrayBuffer>; data: ArrayBuffer; file_iv?: Uint8Array<ArrayBuffer>; file_data?: ArrayBuffer;
+}
+interface Secret { plot_id: string; label: string; op: Operation; file_type?: string }
+const aad = (r: { operation_id: string; user_id: string; organization_id: string }, part: string) => new TextEncoder().encode(`${part}|${r.operation_id}|${r.user_id}|${r.organization_id}`);
+
+/** Cifra una captura con la clave dada (exportado para las pruebas). */
+export async function seal(item: OutboxItem, key: CryptoKey): Promise<StoredItem> {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const secret: Secret = { plot_id: item.plot_id, label: item.label, op: item.op, file_type: item.file?.type };
+  const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: aad(item, 'meta') }, key, new TextEncoder().encode(JSON.stringify(secret)));
+  const out: StoredItem = { operation_id: item.operation_id, user_id: item.user_id, organization_id: item.organization_id, state: item.state, error: item.error ?? null, created_at: item.created_at, v: 1, iv, data };
+  if (item.file) {
+    out.file_iv = crypto.getRandomValues(new Uint8Array(12));
+    out.file_data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: out.file_iv, additionalData: aad(item, 'file') }, key, await item.file.arrayBuffer());
+  }
+  return out;
+}
+/** Descifra; lanza si la clave no corresponde o el registro se alteró o se movió de cuenta (exportado para las pruebas). */
+export async function unseal(r: StoredItem, key: CryptoKey): Promise<OutboxItem> {
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: r.iv, additionalData: aad(r, 'meta') }, key, r.data);
+  const s = JSON.parse(new TextDecoder().decode(plain)) as Secret;
+  const item: OutboxItem = { operation_id: r.operation_id, user_id: r.user_id, organization_id: r.organization_id, plot_id: s.plot_id, label: s.label, op: s.op, state: r.state, error: r.error ?? null, created_at: r.created_at };
+  if (r.file_data && r.file_iv) item.file = new Blob([await crypto.subtle.decrypt({ name: 'AES-GCM', iv: r.file_iv, additionalData: aad(r, 'file') }, key, r.file_data)], { type: s.file_type ?? '' });
+  return item;
+}
+
+const keys = new Map<string, Promise<CryptoKey>>();
+/** Clave de este usuario y organización en este navegador: se crea una sola vez, no se puede exportar y nunca sale del navegador. */
+function keyFor(userId: string, orgId: string): Promise<CryptoKey> {
+  const id = `${userId}|${orgId}`;
+  let k = keys.get(id);
+  if (!k) {
+    k = (async () => {
+      const nueva = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+      const db = await open();
+      return new Promise<CryptoKey>((resolve, reject) => {
+        // Una sola transacción: si otra pestaña ya la creó, se usa esa (nunca se reemplaza una clave existente).
+        const t = db.transaction(KEYS, 'readwrite');
+        const s = t.objectStore(KEYS);
+        let elegida = nueva;
+        const g = s.get(id);
+        g.onsuccess = () => { if (g.result) elegida = g.result as CryptoKey; else s.add(nueva, id); };
+        t.oncomplete = () => { db.close(); resolve(elegida); };
+        t.onerror = () => { db.close(); reject(t.error); };
+      });
+    })();
+    k.catch(() => keys.delete(id));
+    keys.set(id, k);
+  }
+  return k;
+}
+const ILEGIBLE = 'Esta captura no se puede leer en este teléfono (falta su clave de cifrado). Descártala y vuelve a capturarla.';
+async function readItem(r: StoredItem | OutboxItem): Promise<OutboxItem> {
+  if (!('v' in r)) { await put(r); return r; }                     // guardada antes del cifrado: se cifra ahora
+  try { return await unseal(r, await keyFor(r.user_id, r.organization_id)); } catch {
+    return { operation_id: r.operation_id, user_id: r.user_id, organization_id: r.organization_id, plot_id: '', label: 'Captura ilegible', state: 'ATTENTION', created_at: r.created_at,
+      error: { code: 'LOCAL_DECRYPT_FAILED', message: ILEGIBLE }, op: { operation_id: r.operation_id, operation_type: 'PLOT_LOCATION_SAMPLE_CREATE', entity_id: '', base_version: null, depends_on: [], captured_at: r.created_at, payload: {} } };
+  }
+}
+
 export async function list(userId: string, orgId: string): Promise<OutboxItem[]> {
-  const all = (await tx<OutboxItem[]>('readonly', (s) => s.index('owner').getAll([userId, orgId]) as IDBRequest<OutboxItem[]>)) ?? [];
+  const raw = (await tx<StoredItem[]>('readonly', (s) => s.index('owner').getAll([userId, orgId]) as IDBRequest<StoredItem[]>)) ?? [];
+  const all = await Promise.all(raw.map(readItem));
   return all.sort((a, b) => a.created_at.localeCompare(b.created_at));
 }
-async function put(item: OutboxItem) { await tx('readwrite', (s) => { s.put(item); }); }
+async function put(item: OutboxItem) {
+  const sealed = await seal(item, await keyFor(item.user_id, item.organization_id));
+  await tx('readwrite', (s) => { s.put(sealed); });
+}
 /** Descarta una captura pendiente de este teléfono. Si era el alta de una parcela registrada sin señal, se descarta también lo
  *  capturado sobre ella (no tendría parcela). Lo que dependía de otra captura deja de esperarla. */
 export async function discard(operationId: string) {
-  const item = await tx<OutboxItem>('readonly', (s) => s.get(operationId) as IDBRequest<OutboxItem>);
+  const raw = await tx<StoredItem>('readonly', (s) => s.get(operationId) as IDBRequest<StoredItem>);
+  const item = raw ? await readItem(raw) : undefined;
   await tx('readwrite', (s) => { s.delete(operationId); });
   if (item?.op.operation_type === 'PLOT_CREATE') {
     for (const i of await list(item.user_id, item.organization_id)) if (i.op.payload.plot_local_ref === item.op.entity_id) await tx('readwrite', (s) => { s.delete(i.operation_id); });

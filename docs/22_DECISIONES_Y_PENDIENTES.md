@@ -199,6 +199,27 @@ cobertura y limitaciones a la vista). **No es validación jurídica ni adopción
 cambia ninguna conclusión: `UNDETERMINED`, `RISK_CATALOG_APPROVED` (sigue `NOT_EVALUABLE`), `READY` y el despacho no
 cambian. Sigue pendiente D-07.5/D-07.6 y la revisión regulatoria. Contenido y opciones: `docs/decisiones/D-07-MATRIZ-CATALOGO.md` §5.
 
+### D-62 — Cifrado de la cola del productor, objetivos de rendimiento y de recuperación — **ADOPTADA por el propietario (2026-12-29)**
+- El propietario confirmó las tres decisiones pendientes del cierre C1–C6.
+- **1. Cola de la PWA cifrada sin PIN** (resuelve H-C2-1 y sustituye, para la PWA del productor, el PIN de ADR-0011).
+  - AES-GCM 256 con una clave **no exportable** generada en el navegador, una por usuario y organización.
+  - El cifrado se ata a la operación, el usuario y la organización.
+  - En claro solo quedan el dueño, el estado y la fecha.
+  - Las capturas guardadas antes del cambio se cifran al abrir la aplicación.
+  - Protege contra la lectura de los archivos del navegador y de los respaldos. **No** protege contra quien tenga el teléfono desbloqueado con la sesión abierta.
+  - Motivo: con PIN, un olvido en el campo hace perder capturas no enviadas.
+- **2. Objetivos de RNF-05**, para el 95 % de las peticiones con 10 usuarios simultáneos y una tasa de error de 1 % o menos:
+  - listados: 800 ms;
+  - GeoJSON y expediente DD: 1 500 ms;
+  - evaluaciones GIS: 1 000 ms;
+  - documento: 2 000 ms;
+  - descarga de datos al teléfono: 3 000 ms.
+- **3. Objetivos de RNF-06**, para el piloto:
+  - **RPO de 24 h** (respaldo diario; lo capturado en el campo sigue en el teléfono hasta enviarse);
+  - **RTO de 4 h**.
+- **Recomendación registrada:** antes de producción, bajar el RPO a 1 h con respaldo continuo de la base, y volver a medir p95 y RTO en el alojamiento real.
+- **Aceptación:** con los tiempos medidos en C3 y C4 (p95 máximo de 250 ms; RTO técnico de 3,3 s), RNF-05 y RNF-06 quedan **aceptados para el piloto en el entorno local medido**. No es aceptación de producción.
+
 ### D-61 — Alcance de esta etapa: desarrollo y validación local; las pruebas externas van después — **ADOPTADA por el propietario (2026-12-29)**
 - Instrucción del propietario: esta etapa comprende **el desarrollo y la validación de las funcionalidades**, con todos los flujos comprobados y funcionando según la documentación raíz y sus actualizaciones (D-58, D-59, D-60 y ampliaciones A-xx).
 - **Fuera del alcance de esta etapa** (se harán después de terminar y validar todo el sistema):

@@ -29,10 +29,28 @@ const login = async (u: { email: string; password: string }) => (await api('/api
 const sinVersiones = async (plot: string) => ((await api(`${base()}/plots/${plot}/geometry-versions`, { token: adminTok })) as unknown[]).length;
 /** Capturas de la cola de este navegador, por cuenta (IndexedDB `terra-link-productor`). */
 const cola = (page: Page) => page.evaluate(() => new Promise<Array<{ user_id: string; created_at: string; state: string }>>((ok, ko) => {
-  const r = indexedDB.open('terra-link-productor', 1);
+  const r = indexedDB.open('terra-link-productor');
   r.onerror = () => ko(r.error);
   r.onsuccess = () => { const q = r.result.transaction('outbox', 'readonly').objectStore('outbox').getAll(); q.onsuccess = () => { ok(q.result); r.result.close(); }; q.onerror = () => ko(q.error); };
 }));
+/** D-62: lo guardado en el navegador NO contiene el texto buscado ni campos legibles de la captura (solo dueño, estado y fecha). */
+const enClaro = (page: Page, textos: string[]) => page.evaluate((buscar) => new Promise<{ campos: string[]; hallados: string[] }>((ok, ko) => {
+  const r = indexedDB.open('terra-link-productor');
+  r.onerror = () => ko(r.error);
+  r.onsuccess = () => {
+    const q = r.result.transaction('outbox', 'readonly').objectStore('outbox').getAll();
+    q.onsuccess = () => {
+      const campos = new Set<string>(); let todo = '';
+      for (const x of q.result as Array<Record<string, unknown>>) {
+        Object.keys(x).forEach((k) => campos.add(k));
+        todo += JSON.stringify(x) + new TextDecoder().decode(x.data as ArrayBuffer);
+      }
+      r.result.close();
+      ok({ campos: [...campos].sort(), hallados: buscar.filter((t) => todo.includes(t)) });
+    };
+    q.onerror = () => ko(q.error);
+  };
+}), textos);
 async function prepararCaptura(page: Page, plots: string[]) {
   await page.goto(`/organizaciones/${orgId}/captura`);
   await page.waitForFunction(async () => (await navigator.serviceWorker.getRegistrations()).some((r) => r.active?.scriptURL.includes('/productor-sw.js')));
@@ -101,6 +119,9 @@ test('RNF-04 / RF-23 / RF-07: siete días simulados sin señal y cierre REAL del
     const guardadas = await cola(page);
     expect(guardadas).toHaveLength(7);
     expect(new Set(guardadas.map((g) => g.created_at.slice(0, 10))).size).toBe(7);
+    const crudo = await enClaro(page, ['ENS-D1', 'latitude', 'accuracy_m', 'PLOT_LOCATION_SAMPLE_CREATE', ...dias]);
+    expect(crudo.hallados).toEqual([]);                                        // D-62: nada legible en el almacenamiento
+    expect(crudo.campos).toEqual(['created_at', 'data', 'error', 'iv', 'operation_id', 'organization_id', 'state', 'user_id', 'v']);
 
     // Cierre REAL: se cierra el navegador entero y se vuelve a abrir con el mismo perfil, todavía sin señal.
     await ctx.close();
@@ -204,5 +225,33 @@ test('RF-24: separación por cuenta — otro productor en el mismo navegador no 
   await page.goto(`/organizaciones/${orgId}/captura`);
   await expect.poll(async () => (await cola(page)).length, { timeout: 60_000 }).toBe(0);
   await expect.poll(() => sinVersiones(plotCuenta)).toBe(1);
+  await ctx.close();
+});
+
+test('D-62: una captura guardada SIN cifrar antes de este cambio se sigue mostrando y queda cifrada al abrir la aplicación', async ({ browser }) => {
+  const me = await api('/api/v1/me', { token: prodTok });
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await page.goto('/');
+  // Cola de la versión anterior (base v1, registro en claro), sembrada en un perfil de navegador limpio.
+  await page.evaluate(([userId, org]) => new Promise<void>((ok, ko) => {
+    const r = indexedDB.open('terra-link-productor', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('outbox', { keyPath: 'operation_id' }).createIndex('owner', ['user_id', 'organization_id']);
+    r.onerror = () => ko(r.error);
+    r.onsuccess = () => {
+      const t = r.result.transaction('outbox', 'readwrite');
+      t.objectStore('outbox').put({ operation_id: crypto.randomUUID(), user_id: userId, organization_id: org, plot_id: 'x', label: 'Captura heredada LEGADO-EN-CLARO', state: 'ATTENTION', created_at: new Date().toISOString(),
+        error: { code: 'CONFLICT', message: 'Motivo de ensayo' }, op: { operation_id: 'x', operation_type: 'PLOT_LOCATION_SAMPLE_CREATE', entity_id: 'x', base_version: 1, depends_on: [], captured_at: new Date().toISOString(), payload: { latitude: -1.111111 } } });
+      t.oncomplete = () => { r.result.close(); ok(); };
+      t.onerror = () => ko(t.error);
+    };
+  }), [me.id as string, orgId] as const);
+  expect((await enClaro(page, ['LEGADO-EN-CLARO'])).hallados).toEqual(['LEGADO-EN-CLARO']);   // control: antes estaba en claro
+  await entrar(page, PROD);
+  await page.goto(`/organizaciones/${orgId}/captura`);
+  await expect(page.getByText('Captura heredada LEGADO-EN-CLARO')).toBeVisible({ timeout: 30_000 });
+  await expect.poll(async () => (await enClaro(page, ['LEGADO-EN-CLARO', '1.111111'])).hallados, { timeout: 15_000 }).toEqual([]);
+  await page.reload();
+  await expect(page.getByText('Captura heredada LEGADO-EN-CLARO')).toBeVisible({ timeout: 30_000 });     // sigue legible para su dueña
   await ctx.close();
 });

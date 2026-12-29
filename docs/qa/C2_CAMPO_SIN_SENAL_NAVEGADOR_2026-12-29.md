@@ -11,7 +11,10 @@ Prueba nueva: `e2e/tests/campo-ensayo-sin-senal.spec.ts`. Usa la aplicación ins
 **Ejecutado:** `npm run test:e2e -- campo-ensayo-sin-senal app-productor ubicacion --trace off` → 26/26.
 - Primera corrida: 1 fallo de la **prueba**, no del producto. Comprobaba «ya no hay pendientes» antes de que la lista cargara. Se corrigió esperando la condición real (cola vacía y versión en el servidor).
 
-## Hallazgo para decisión del propietario (H-C2-1)
+## Hallazgo para decisión del propietario (H-C2-1) — RESUELTO por D-62
+
+La cola ahora va cifrada (AES-GCM, clave no exportable, sin PIN). La prueba comprueba que el almacenamiento no contiene texto legible y que las capturas antiguas se cifran al abrir la aplicación.
+
 - ADR-0011 establecía IndexedDB **cifrado** (AES-GCM + PIN) para la pantalla aparte `/campo-offline`.
 - La corrección de D-59 (2026-12-29) volvió a las pantallas de siempre. La cola de capturas sin señal (`lib/field-outbox.ts`) y los datos guardados quedan **sin cifrar** en el navegador del productor. Son su ubicación, sus vértices y sus fotos.
 - No se cambió nada. Se presentan las opciones en el informe al propietario.

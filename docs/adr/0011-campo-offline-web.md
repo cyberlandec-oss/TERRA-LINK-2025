@@ -1,5 +1,7 @@
 # ADR-0011 — Campo offline exclusivamente web
 
+> **D-62 (2026-12-29).** En la PWA del productor (D-59), la cola se cifra con AES-GCM y una clave no exportable del navegador, **sin PIN**: el propietario prefirió no arriesgar capturas no enviadas por un PIN olvidado. Implementación: `apps/web/lib/field-outbox.ts`. El resto de este ADR se conserva como antecedente.
+
 > **Estado: SUSTITUIDA (2026-12-29).** El propietario corrigió el alcance: la PWA no es una pantalla aparte. Es la **misma plataforma**, instalable **solo para el productor**. Se retiraron la ruta `/campo-offline`, su almacén cifrado, su sincronización propia (`field-offline`), las entregas del técnico (§4) y las zonas de la administración (§5). Ver «Corrección 2026-12-29» al final y D-59 en docs/22.
 
 Estado: ACEPTADA e implementada; recorrido PRODUCER de parcelas/evidencias **DONE_LOCAL** sobre `742b0da`, validación integral y despliegue locales aprobados. Fecha: 2026-11-25. [Evidencia y límites](../qa/CAMPO_PWA_2026-11-25.md).

@@ -161,8 +161,8 @@ producción.
 | RNF-02 | Integridad transaccional | **DEMOSTRADO** (C1, 2026-12-29) | Despacho idempotente y concurrente («dos despachos simultáneos consumen una sola vez», `d34a-despacho`); traspasos concurrentes (`custody-transfers`) |
 | RNF-03 | Auditabilidad | **DEMOSTRADO** | — |
 | RNF-04 | Offline (7 días simulados + interrupción real) | **DEMOSTRADO** (C2, 2026-12-29, alcance D-61: navegador con ubicación, red y reloj EMULADOS; el dispositivo físico es un gate posterior) | Siete días simulados sin señal (una captura por día), cierre real del navegador, sesión vencida (401) sin pérdida de la cola y envío completo al volver a entrar. Duración: jornada de 24 h según ADR-0011 y sesión `JWT_TTL_SECONDS` |
-| RNF-05 | Rendimiento (budgets p95/SLO) | **NO DEMOSTRADO** | **No hay budgets acordados** (TECH-001) ni medición con dataset de piloto ni prueba de carga |
-| RNF-06 | Recuperación (RPO/RTO) | **PARCIAL** | **QA-16 completa**: respaldo y restauración verificados, con la aplicación operando sobre la copia. Faltan **RPO/RTO medidos con volumen real** |
+| RNF-05 | Rendimiento (budgets p95/SLO) | **DEMOSTRADO** (D-62, 2026-12-29: objetivos p95 adoptados; C3 midió con el volumen del piloto y 10 usuarios: 50 958 peticiones sin fallos, p95 máximo 250 ms; para el piloto y en local, `qa/C3_C4_RENDIMIENTO_Y_RECUPERACION_2026-12-29.md`). Antecedente: **NO DEMOSTRADO** | **No hay budgets acordados** (TECH-001) ni medición con dataset de piloto ni prueba de carga |
+| RNF-06 | Recuperación (RPO/RTO) | **DEMOSTRADO** (D-62, 2026-12-29: RPO 24 h y RTO 4 h adoptados; C4 midió una restauración coherente y cronometrada, con RTO técnico de 3,3 s; para el piloto y en local). Antecedente: **PARCIAL** | **QA-16 completa**: respaldo y restauración verificados, con la aplicación operando sobre la copia. Faltan **RPO/RTO medidos con volumen real** |
 | RNF-07 | Privacidad | **DEMOSTRADO** | Clasificación y redacción en UI, API, logs, reportes y exportaciones, probadas. *Nota: las dos exposiciones de credenciales del 14 y 16 de octubre fueron **de procedimiento**, no del producto; corregidas con herramienta y pruebas* |
 | RNF-08 | Interoperabilidad | **DEMOSTRADO** | OpenAPI validada en cada `validate`; fixtures de GeoJSON e importación |
 | RNF-09 | Accesibilidad | **DEMOSTRADO** (C2, 2026-12-29, alcance D-61: navegador con ubicación, red y reloj EMULADOS; el dispositivo físico es un gate posterior) | Web: teclado, 390 px y zoom 200 %. Aplicación del productor: captura y envío solo con teclado a 390 px, sin desborde, estado con texto en una región `aria-live` |
@@ -325,3 +325,11 @@ Pasan a DEMOSTRADO RF-07, RF-23, RF-24, RNF-04 y RNF-09. Evidencia en `docs/qa/C
 RNF-05 y RNF-06 quedan **MEDIDOS**. Su aceptación depende de que el propietario adopte los objetivos propuestos en `qa/C3_C4_RENDIMIENTO_Y_RECUPERACION_2026-12-29.md`.
 
 **Conteo: 55/57 (96,5 %).** Con la adopción de los objetivos sería 57/57.
+
+## D-62 (2026-12-29)
+
+El propietario adopta los objetivos de RNF-05 y de RNF-06, y lo medido en C3 y C4 los cumple. También resuelve H-C2-1: la cola de la PWA ahora va cifrada.
+
+**Conteo: 57/57 (100 %) de esta etapa (D-61).**
+- Es demostración local con datos sintéticos.
+- No acredita producción, dispositivo real, piloto ni conformidad EUDR.
