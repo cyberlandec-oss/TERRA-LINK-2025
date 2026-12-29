@@ -21,7 +21,9 @@ describeDb('satélite: ensayo local acotado a una geometría artificial listada'
   const base = (o: string) => `/api/v1/organizations/${o}`;
   const cuadro = (lon: number) => ({ type: 'Polygon', coordinates: [[[lon, -1], [lon + 0.001, -1], [lon + 0.001, -0.999], [lon, -0.999], [lon, -1]]] });
   const dias = (n: number) => new Date(Date.now() + n * 86400000).toISOString();
-  const guardar = { live: process.env.SATELLITE_LIVE_CALLS, ids: process.env.SATELLITE_TRIAL_PLOT_IDS };
+  const guardar = { live: process.env.SATELLITE_LIVE_CALLS, ids: process.env.SATELLITE_TRIAL_PLOT_IDS, key: process.env.WHISP_API_KEY };
+  // Aquí no existe credencial: si el entorno local trae la clave real de Whisp (`.env`), el trabajo de control llamaría al proveedor de verdad.
+  delete process.env.WHISP_API_KEY;
   const hashDe = async (plot: string) => (await h.db.selectFrom('plot_versions as v').innerJoin('plots as p', 'p.current_version_id', 'v.id').select('v.geometry_hash').where('p.id', '=', plot).executeTakeFirstOrThrow()).geometry_hash!;
 
   async function join(admin: string, o: string, email: string, role: string) {
@@ -65,6 +67,7 @@ describeDb('satélite: ensayo local acotado a una geometría artificial listada'
   afterAll(async () => {
     if (guardar.live === undefined) delete process.env.SATELLITE_LIVE_CALLS; else process.env.SATELLITE_LIVE_CALLS = guardar.live;
     if (guardar.ids === undefined) delete process.env.SATELLITE_TRIAL_PLOT_IDS; else process.env.SATELLITE_TRIAL_PLOT_IDS = guardar.ids;
+    if (guardar.key !== undefined) process.env.WHISP_API_KEY = guardar.key;
     jest.restoreAllMocks();
     await h?.close();
   });
