@@ -222,6 +222,19 @@ procedimiento está verificado y documentado abajo (QA-16), incluido el recorrid
 repetir la restauración sino **fijar los objetivos RPO/RTO con su responsable** y **aceptar** los tiempos observados frente a ellos
 (definiciones en `docs/17_DEVOPS_Y_OPERACION.md`).
 
+## Entorno de carga y ensayo de recuperación con volumen del piloto (C3/C4, 2026-12-29)
+- `node scripts/carga-entorno-piloto.mjs preparar`:
+  - crea o recrea la base `terra_link_carga_test` (solo `*_test`), con bucket `terra-link-carga` y API en el puerto 4200;
+  - genera por la API el tope de S1 §98 (datos sintéticos);
+  - deja las variables en `validation-results/carga-entorno/` (sin secretos; tokens en `.token*`, con permisos 0600 e ignorados por git).
+- `node scripts/carga-entorno-piloto.mjs detener`: detiene esa API.
+- Carga: `npm run carga -- --config validation-results/carga-entorno/config-<...>.json --salida <carpeta>`, con `TL_CARGA_TOKEN` (y `TL_CARGA_TOKEN_TEC` para `sync/pull`) exportados desde los archivos `.token*`.
+- Recuperación: `node scripts/recuperacion-ensayo.mjs`.
+  - Requiere el entorno de carga preparado.
+  - Restaura en `terra_link_carga_restaurada_test` y en el bucket `terra-link-carga-restaurada`, con API en el puerto 4210.
+  - Cronometra cada fase y guarda el resultado en `validation-results/recuperacion-<fecha>/`.
+- Evidencia: `qa/C3_C4_RENDIMIENTO_Y_RECUPERACION_2026-12-29.md`.
+
 ## Respaldo y restauración verificada (QA-16)
 
 Verificado el 2026-10-13 (37 migraciones) y repetido el **2026-10-15 sobre el estado actual (39 migraciones)**:

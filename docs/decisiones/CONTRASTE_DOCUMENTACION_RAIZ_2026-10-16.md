@@ -319,3 +319,9 @@ Quedan 7 requisitos, todos con trabajo local: RF-07, RF-23, RF-24, RNF-04, RNF-0
 Pasan a DEMOSTRADO RF-07, RF-23, RF-24, RNF-04 y RNF-09. Evidencia en `docs/qa/C2_CAMPO_SIN_SENAL_NAVEGADOR_2026-12-29.md`.
 
 **Conteo: 55 de 57 = 96,5 %.** Quedan RNF-05 (C3) y RNF-06 (C4).
+
+## C3 y C4 (2026-12-29)
+
+RNF-05 y RNF-06 quedan **MEDIDOS**. Su aceptación depende de que el propietario adopte los objetivos propuestos en `qa/C3_C4_RENDIMIENTO_Y_RECUPERACION_2026-12-29.md`.
+
+**Conteo: 55/57 (96,5 %).** Con la adopción de los objetivos sería 57/57.
