@@ -104,21 +104,21 @@ hacerlo y una ponderación inventada convertiría una medida en una opinión.
 | RF-12 | Entregas y recepción | P0-012 | **DEMOSTRADO** | — |
 | RF-13 | Calidad | P0-013 | **DEMOSTRADO** | — |
 | RF-14 | Trazabilidad CTE/KDE | P0-014 | **DEMOSTRADO** | — |
-| RF-15 | Eventos | P0-015 | **PARCIAL** | Criterios internos demostrados; concesiones externas y elevación dependen de P0-003 |
+| RF-15 | Eventos | P0-015 | **DEMOSTRADO** (C1, 2026-12-29) | Criterios internos demostrados desde 2026-10-10. La visibilidad para terceros quedó resuelta por D-04: catálogo de elevación cerrado (`members:read`) y concesiones por recurso. El historial no se abre por concesión ni por plataforma: `cadena-tecnica-completa.int-spec.ts` «RF-15…», con control autorizado |
 | RF-16 | Lotes y procesos | P0-016 | **DEMOSTRADO** | — |
-| RF-17 | Inventario y balance de masa | P0-017 | **PARCIAL** | Todo demostrado **excepto despacho**, bloqueado por **D-34** |
+| RF-17 | Inventario y balance de masa | P0-017 | **DEMOSTRADO** (C1, 2026-12-29) | Despacho real: `d34a-despacho.int-spec.ts` (idempotente, concurrencia → un solo consumo); D4 (a) en traspasos; EMB-2026-00001 despachado en local el 2026-12-17 |
 | RF-18 | Documentos | P0-018 | **DEMOSTRADO** | — |
 | RF-19 | Evidencias | P0-019 | **DEMOSTRADO** | Afirmaciones de lote y ambientales dependen de **D-37/D-42** |
 | RF-20 | Riesgo | P0-020 | **DEMOSTRADO** | Conclusión regulatoria: **D-07.5/.6**, fuera del criterio |
 | RF-21 | Mitigación | P0-021 | **DEMOSTRADO** | — |
-| RF-22 | Expediente y paquete DD | P0-022 | **PARCIAL** | Capacidades sueltas demostradas; **`READY` y `DD_PACKAGE` inalcanzables** por seis requisitos no evaluables |
+| RF-22 | Expediente y paquete DD | P0-022 | **DEMOSTRADO** (C1, 2026-12-29) | `READY` **orgánico**, sin forzar la base: catálogo 1.0.3 vinculado, aprobación humana, `DD_PACKAGE` y GeoJSON en `cadena-tecnica-completa.int-spec.ts`. DD-2026-00002 aprobado y exportado en local el 2026-12-28 |
 | RF-23 | Captura offline | P0-023 | **PARCIAL** | Motor y cifrado probados; **Android real sin ejecutar** |
 | RF-24 | Sincronización | P0-024 | **PARCIAL** | Servidor y motor probados; ensayo offline completo sin ejecutar |
 | RF-25 | Auditoría | P0-025 | **DEMOSTRADO** | — |
 | RF-26 | Importación Excel | P0-026 | **DEMOSTRADO** | — |
 | RF-27 | Web por rol y Lot Hub | P0-027 | **DEMOSTRADO** | — |
-| RF-28 | Proveedor satelital | P0-028 | **PARCIAL** | Adaptador y defensas probados **sin proveedor**; **D-09 parte B** bloquea el uso real |
-| RF-29 | Movimientos y embarque | P0-029 | **PARCIAL** | Reserva/liberación/cancelación demostradas; **despacho bloqueado por D-34** |
+| RF-28 | Proveedor satelital | P0-028 | **DEMOSTRADO** (C1, 2026-12-29) | D-09 B resuelta: Whisp seleccionado. Análisis real y operativo el 2026-12-28; vía propia TL_RASTER (SAT-08); análisis desde parcela y lote (A4) |
+| RF-29 | Movimientos y embarque | P0-029 | **DEMOSTRADO** (C1, 2026-12-29) | Despacho con preflight completo: `d34a-despacho.int-spec.ts`, `shipments.int-spec.ts`; EMB-2026-00001 despachado en local |
 | RF-30 | Reportes e indicadores | P0-030 | **DEMOSTRADO** | — |
 | RF-31 | Piloto y operación reproducible | P0-031 | **NO DEMOSTRADO** | Piloto **sin ejecutar**: volumen, Android real, RPO/RTO con volumen real y capacitación impartida |
 
@@ -134,7 +134,7 @@ Las quince corresponden a historias **P1**, ninguna iniciada.
 | RF-33 | QR / pasaporte digital | P1-002 | **DEMOSTRADO** (2026-10-17): QR verificado **por decodificación**, recorrido completo y **dos audiencias** —las que las fuentes describen—. «Por audiencia» **no es exigencia de ninguna fuente**: `CONTRASTE_ACEPTACION_RF32_RF33_2026-10-17.md` §1 |
 | RF-34 | My Work ampliado | P1-003 | **DEMOSTRADO** (2026-10-18): cola **personal** y de **supervisión** separadas por la autorización, **filtros reales** en el backend que no amplían el alcance, fila completa de docs/14 con **prioridad explicable** y sin plazos inventados, y la fila sale **al resolver el dominio** (recorrido real en navegador). QA-11 y QA-14 comprobadas |
 | RF-35 | Onboarding y madurez | P1-004 | **DEMOSTRADO** (2026-10-18): asistente de 8 pasos (UX_UI §10.4) y diagnóstico de los **siete niveles de S3 §16 con la evidencia de cada señal**. La fuente **no fija umbrales**: la correspondencia señal→nivel es **D-49, opción A, ADOPTADA el 2026-10-18 para desarrollo local** —diagnóstico por **presencia de evidencias**, con reglas explícitas y versionadas, visible en la respuesta—. Es una **decisión provisional de producto**, no un umbral derivado de la fuente ni una certificación de madurez. Una organización sin datos **no** es «nivel 0». Se distinguen dato faltante, capacidad no implementada y decisión pendiente. **No levanta compuertas** |
-| RF-36 | Perfil de legalidad Ecuador | P1-005 | **BLOQUEADO** — es la dependencia de `LEGAL_PROFILE` en el expediente |
+| RF-36 | Perfil de legalidad Ecuador | P1-005 | **DEMOSTRADO** (C1, 2026-12-29), con D-58: lista de verificación legal propia de cada organización, con versión, autor y fecha de publicación, vigencia por adopción o retiro, referencia por punto, plantillas para Ecuador ORIENTATIVAS y versiones inmutables (`lista-legal.int-spec.ts`, A2). No acredita cumplimiento legal |
 | RF-37 | Intercambio GUIA/Agrocalidad | P1-006 | **PARCIAL** (2026-10-18): implementado el intercambio **por archivo** —mapeo declarado, conciliación que no escribe datos, registro de actos y acuerdo— y su **compuerta**: sin acuerdo verificado y vigente responde 409, y **verificar es de plataforma**. **No se declara demostrado** porque su propio criterio es «solo canal/acuerdo comprobados» y **no existe canal real**. El canal externo **sigue sin verificar**, que era el estado anterior. Evidencia: `docs/qa/EVIDENCIA_P1006_INTERCAMBIO_2026-10-18.md` |
 | RF-38 | Integración oficial EUDR-IS | P1-007 | **BLOQUEADO** — rol y canal oficiales no verificados |
 | RF-39 | ERP / API / webhooks | P1-008 | **NO DEMOSTRADO** |
@@ -144,7 +144,7 @@ Las quince corresponden a historias **P1**, ninguna iniciada.
 | RF-43 | Precio, prima y pagos | P1-012 | **DEMOSTRADO** (2026-10-18), con **D-52(A) adoptada**: registro **versionado** de precio, prima y **pagos informados** sobre la entrega existente; **no se ejecuta ninguna transferencia**; **moneda y unidad** conservadas y **nunca convertidas**; **privacidad** con permisos propios —leer una entrega no da acceso a su dinero— y sin campos nuevos para el comprador. **Prima ausente ≠ cero** y **no deducible** sin fundamento. Evidencia: `docs/qa/EVIDENCIA_P1012_ECONOMIA_2026-10-18.md` |
 | RF-44 | Extracción asistida de documentos | P1-013 | **DEMOSTRADO** (2026-10-18): **revisión humana** —sin decisión de una persona **no hay dato**— y **evidencia de extracción** —motor, versión, huella del contenido, fragmento literal y posición de cada sugerencia—. La **confianza** es **la regla** que la produjo, no un número inventado. **No hay decisión regulatoria automática** y **nada sale de la instalación**: el PDF con capa de texto se lee en local, y lo que este motor no sabe leer —imágenes y escaneos— se declara no soportado. **Precisión (2026-10-18)**: eso es una **limitación del motor implementado**, no una obligación de usar terceros; existen motores OCR **locales** (p. ej. Tesseract). No se incorpora ahora. **S1 §55** se respeta: nada del producto **depende** de la extracción. Evidencia: `docs/qa/EVIDENCIA_P1013_EXTRACCION_2026-10-18.md` |
 | RF-45 | Analytics / supplier score | P1-014 | **DEMOSTRADO** (2026-10-18). **Contraste literal**: RF-45 está en la tabla «**Requisitos de evolución**» (`docs/03:45`), cuya cuarta columna es «**Restricción**», no «Validación»: «Analytics/supplier score comercial» es el **nombre de la capacidad** y lo exigible es la restricción «**métrica independiente de riesgo legal**». La **aceptación mínima** (`docs/18:215`) dice «**Métricas** comerciales separadas de riesgo jurídico, **denominadores** y **permiso**» —en plural y sin score—. Los cuatro puntos están demostrados: ningún indicador usa conclusión, severidad ni resultado técnico; cada cociente publica su denominador; `analytics:read` más el permiso de cada dominio, y la descarga con `report:export`. **Ningún criterio exige un score compuesto**: el único «score» de la documentación interna (`docs/12:41`) advierte *contra* manipularlo. Las seis preguntas de **S3 §41** van tras «**Podemos empezar a responder**» (`docs/sources/S3:1503`): son **posibilidades de evolución**, no obligaciones. Evidencia: `docs/qa/EVIDENCIA_P1014_INDICADORES_2026-10-18.md` |
-| RF-46 | Multilenguaje / SSO / consumo | P1-015 | **PARCIAL** (2026-10-18): **español conservado** (comprobado: idioma declarado, único disponible, sin claves de traducción) y **límites comprobados** (10 publicados con procedencia y efecto, verificados superando uno). **Tres ADR por componente** entregados (0007/0008/0009). **Falta «coste … y SSO comprobados»**: no hay tarifa acordada ni proveedor de identidad, y la historia depende de un **piloto** que no existe. **No cuenta como demostrado**; la condición sale de los criterios, no de una interpretación. Evidencia: `docs/qa/EVIDENCIA_P1015_LIMITES_2026-10-18.md` |
+| RF-46 | Multilenguaje / SSO / consumo | P1-015 | **DEMOSTRADO** (C1, 2026-12-29): P1-015 DONE_LOCAL el 2026-12-16 (D-54 y decisión del propietario sobre la evidencia local) |
 | RF-47 | Referencia pública por entidad (`public_reference`) | P1-002 | **NO DEMOSTRADO** — añadida el 2026-10-16 por el contraste de obligaciones (§2.bis). La columna no existe en ninguna tabla |
 
 **RF de evolución: 0 DEMOSTRADOS de 16.** Tres están **bloqueados por terceros** (RF-36, RF-37, RF-38): no son
@@ -158,7 +158,7 @@ producción.
 | RNF | Condición | Estado | Qué falta exactamente |
 | --- | --- | --- | --- |
 | RNF-01 | Aislamiento y mínimo privilegio | **DEMOSTRADO** (2026-10-17) | Cero accesos cruzados en la matriz QA-02 **incluidos objetos y relaciones**, con control autorizado en cada caso; y los dos criterios que faltaban de P0-003 —grants externos y elevación— demostrados |
-| RNF-02 | Integridad transaccional | **PARCIAL** | Confirmación, cierre y reserva probados concurrentes; **despacho** no (D-34) |
+| RNF-02 | Integridad transaccional | **DEMOSTRADO** (C1, 2026-12-29) | Despacho idempotente y concurrente («dos despachos simultáneos consumen una sola vez», `d34a-despacho`); traspasos concurrentes (`custody-transfers`) |
 | RNF-03 | Auditabilidad | **DEMOSTRADO** | — |
 | RNF-04 | Offline (7 días simulados + interrupción real) | **NO DEMOSTRADO** | El **ensayo** no se ha ejecutado; la duración objetivo sigue sin ADR |
 | RNF-05 | Rendimiento (budgets p95/SLO) | **NO DEMOSTRADO** | **No hay budgets acordados** (TECH-001) ni medición con dataset de piloto ni prueba de carga |
@@ -295,3 +295,21 @@ Lo que falta **no es homogéneo**. Mezclar las tres cosas es lo que produce plan
 porque son transversales. Los pasos 5–7 mueven ambas cifras. Los pasos 8–11 no dependen de programar más código,
 y son los que separan un MVP local demostrado de un producto utilizable: conviene empezar a gestionarlos **ahora**,
 en paralelo, porque su tiempo de espera no se acorta trabajando más deprisa.
+
+
+## Conciliación C1 (2026-12-29, alcance D-61)
+
+| Requisito | Antes | Ahora | Evidencia |
+|---|---|---|---|
+| RF-15 | PARCIAL | DEMOSTRADO | D-04, catálogo cerrado; caso «RF-15» de `cadena-tecnica-completa` |
+| RF-17 | PARCIAL | DEMOSTRADO | `d34a-despacho`, `inventory`, despacho local |
+| RF-22 | PARCIAL | DEMOSTRADO | READY orgánico y paquete en `cadena-tecnica-completa`; DD-2026-00002 |
+| RF-28 | PARCIAL | DEMOSTRADO | Whisp real (2026-12-28), SAT-08, A4 |
+| RF-29 | PARCIAL | DEMOSTRADO | `d34a-despacho`, `shipments` |
+| RF-36 | BLOQUEADO | DEMOSTRADO (D-58) | `lista-legal` (A2) |
+| RF-46 | PARCIAL | DEMOSTRADO | P1-015 DONE_LOCAL |
+| RNF-02 | PARCIAL | DEMOSTRADO | `d34a-despacho`, `custody-transfers` |
+
+**Conteo vigente (D-61): 50 de 57 = 87,7 %.** Son los 60 requisitos menos RF-31, RF-37 y RF-38, que quedan para la etapa de pruebas externas. El histórico sobre 60 sería 50/60 = 83,3 %.
+
+Quedan 7 requisitos, todos con trabajo local: RF-07, RF-23, RF-24, RNF-04, RNF-09 (C2), RNF-05 (C3) y RNF-06 (C4).

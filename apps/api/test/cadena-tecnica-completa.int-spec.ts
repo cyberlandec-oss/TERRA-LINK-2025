@@ -1,9 +1,10 @@
 import { randomUUID, createHash } from 'crypto';
 import { sql } from 'kysely';
+import { ACCIONES_ELEVABLES } from '../src/authz/platform-elevation';
 import { PASSWORD, describeDb, setupHarness } from './helpers';
 
 // CADENA TÉCNICA COMPLETA, contra PostgreSQL, S3 y ClamAV reales, en la base DESECHABLE de pruebas.
-// soportes → geometría → resultado satelital → riesgo → revisión → conclusión → READY → aprobación → paquete (DD_PACKAGE) → concesión al destinatario → cambio relevante → desactualización.
+// soportes → geometría → resultado satelital → riesgo (catálogo 1.0.3 vinculado: sin reglas no evaluables) → revisión → conclusión → READY ORGÁNICO → aprobación → paquete (DD_PACKAGE) → concesión al destinatario → cambio relevante → desactualización.
 //
 // **TODO LO REGULATORIO Y LO EXTERNO DE ESTA SUITE ES SINTÉTICO Y ESTÁ ROTULADO ASÍ:** perfil jurídico, su revisión, catálogo, configuración de geolocalización y su revisión, documentos y
 // resultado satelital (insertado como lo dejaría el corredor; NO es un análisis real de Whisp ni de ningún proveedor). Nada se aprueba por la vía del producto que no exista como función real:
@@ -63,9 +64,9 @@ describeDb('cadena técnica completa: de los soportes al acceso del destinatario
       VALUES ('9.9.9', 'EC', 'COMPLETE', 'Fixture SINTÉTICA de prueba, sin valor jurídico', ARRAY['TENURE'], ARRAY[]::text[], 'PUBLISHED', 'fixture', 'fixture sintética')`.execute(h.db);
     const revJ = (await http().post(`${P}/legal-profile/reviews`).set(as(SUPER)).send({ operation_id: randomUUID(), version: '9.9.9', decision: 'REVIEWED', reviewer_name: 'Persona SINTÉTICA', reviewer_capacity: 'Fixture',
       reviewed_on: today, basis: 'Fundamento sintético que no acredita ninguna revisión real', supports: [{ kind: 'CITATION', citation: 'Cita sintética' }], expected_current_review_id: null }).expect(201)).body.review.id;
-    await http().post(`${P}/risk-catalog/profile-links`).set(as(SUPER)).send({ operation_id: randomUUID(), base_rule_set_version: '1.0.0', new_rule_set_version: '1.1.0', profile_version: '9.9.9', review_id: revJ, reason: 'Vinculación sintética de ensayo' }).expect(201);
+    await http().post(`${P}/risk-catalog/profile-links`).set(as(SUPER)).send({ operation_id: randomUUID(), base_rule_set_version: '1.0.3', new_rule_set_version: '1.1.3', profile_version: '9.9.9', review_id: revJ, reason: 'Vinculación sintética de ensayo' }).expect(201);
     await http().post(`${base(orgA)}/legal-profile/adoptions`).set(as(ADMIN)).send({ operation_id: randomUUID(), version: '9.9.9', decision: 'ADOPT', reason: 'Adopción sintética' }).expect(201);
-    await http().post(`${base(orgA)}/risk/rule-sets/adoptions`).set(as(ADMIN)).send({ operation_id: randomUUID(), rule_set_version: '1.1.0', decision: 'ADOPT', reason: 'Adopción sintética' }).expect(201);
+    await http().post(`${base(orgA)}/risk/rule-sets/adoptions`).set(as(ADMIN)).send({ operation_id: randomUUID(), rule_set_version: '1.1.3', decision: 'ADOPT', reason: 'Adopción sintética' }).expect(201);
     const fuente = { code: 'REG-SINT', title: 'Fuente SINTÉTICA de prueba', citation: 'Artículo sintético', url: 'https://example.test/regla', file_sha256: 'b'.repeat(64) };
     const regla = { code: 'GEO-TECH', kind: 'GEO_TECH_PROFILE', status: 'ACTIVE', source_code: 'REG-SINT', article: 'Artículo sintético', criterion: 'Cada parcela de origen tiene una evaluación vigente del perfil técnico que cumple.' };
     await http().post(`${P}/geolocation-config/versions`).set(as(SUPER)).send({ operation_id: randomUUID(), version: '9.0.0', technical_profile_version: '1.0.0', scope_note: 'Configuración SINTÉTICA de prueba, sin valor jurídico',
@@ -133,30 +134,22 @@ describeDb('cadena técnica completa: de los soportes al acceso del destinatario
 
   let ready: { id: string }; let pkg: { id: string; package_hash: string }; let cuerpo = '';
 
-  it('por la vía del producto TODO se cumple salvo RISK_NO_BLOCKING_FINDINGS, que hoy no puede cumplirse por diseño (D-09 parte B y D-05.B); el paquete final se rechaza', async () => {
+  it('por la vía del producto TODO se cumple y la instantánea llega a READY sin forzar nada (catálogo 1.0.3 vinculado; RF-22)', async () => {
+    // Antes del análisis de riesgo vigente: el paquete final se rechaza y no queda nada escrito; el borrador interno sí existe.
     const real = await captura();
-    // Soportes, geometría técnica, calidad, geolocalización, perfil jurídico, catálogo, riesgo vigente y revisado, conclusión, mitigaciones, análisis satelital y embarque: cumplidos.
-    expect(noCumplidos(real)).toEqual(['RISK_NO_BLOCKING_FINDINGS:NOT_EVALUABLE']);
-    // La causa NO es un dato que falte: son las dos reglas del catálogo que dependen de decisiones del propietario y están marcadas así a propósito.
+    // Soportes, geometría técnica, calidad, geolocalización, perfil jurídico, catálogo, riesgo vigente y revisado, conclusión, mitigaciones, análisis satelital y embarque: TODOS cumplidos por su camino.
+    expect(noCumplidos(real)).toEqual([]);
+    expect(real.readiness.captured).toBe('READY');
+    // Las dos reglas que en 1.0.0 dependían de decisiones del propietario ahora se EVALÚAN (1.0.1: cobertura satelital; 1.0.3: configuración de geolocalización) y no son hallazgo.
     const factores = (await http().get(`${base(orgA)}/risk/evaluations/${evalId}`).set(as(EUDR)).expect(200)).body.factors as Array<{ code: string; result: string; depends_on: string | null }>;
-    expect(factores.filter((x) => x.result === 'NOT_EVALUABLE').map((x) => `${x.code}:${x.depends_on}`).sort()).toEqual(['GEOLOCATION_PROFILE:D-05.B', 'SATELLITE_COVERAGE_UNKNOWN:D-09 parte B']);
-    expect(real.readiness.captured).not.toBe('READY');
-    // Control: el paquete final se rechaza y no queda nada escrito; el borrador interno sí existe.
-    expect((await exportar(real.id, 'DD_PACKAGE').expect(409)).body.error.code).toBe('READINESS_NOT_MET');
+    expect(factores.filter((x) => x.result === 'NOT_EVALUABLE')).toEqual([]);
+    expect(factores.find((x) => x.code === 'SATELLITE_COVERAGE_UNKNOWN')?.result).toBe('NOT_HIT');
+    expect(factores.find((x) => x.code === 'GEOLOCATION_PROFILE')?.result).toBe('NOT_HIT');
+    // Control: READY no es aprobación. Sin revisión humana el paquete final se rechaza y no queda nada escrito; el borrador interno sí existe.
+    expect((await exportar(real.id, 'DD_PACKAGE').expect(409)).body.error.code).toBe('READINESS_NOT_MET');   // READY sin aprobación humana
     expect(await h.db.selectFrom('dd_exports').select('id').where('snapshot_id', '=', real.id).where('kind', '=', 'DD_PACKAGE').execute()).toHaveLength(0);
     expect((await exportar(real.id, 'INTERNAL_REVIEW').expect(201)).body.export).toMatchObject({ kind: 'INTERNAL_REVIEW', submission: 'NOT_SUBMITTED' });
-
-    // SINTÉTICO (como d34a-despacho): como esas dos reglas dependen de decisiones del propietario, el tramo posterior se ejerce sobre una copia de ESA instantánea con
-    // contenido, hash y secciones REALES, y con el requisito pendiente y READY forzados en la base de pruebas. `dd_snapshots` es append-only: se INSERTA otra fila.
-    const fila = (await sql<{ content: unknown; content_hash: string; section_hashes: unknown; manifest: unknown; requirements: Array<{ code: string; status: string }>; snapshot_number: number }>`
-      SELECT content, content_hash, section_hashes, manifest, requirements, snapshot_number FROM dd_snapshots WHERE id = ${real.id}`.execute(h.db)).rows[0];
-    const uid = (await sql<{ id: string }>`SELECT id FROM users WHERE email = ${EUDR}`.execute(h.db)).rows[0].id;
-    const sintetica = randomUUID();
-    const reqs = fila.requirements.map((r) => (r.code === 'RISK_NO_BLOCKING_FINDINGS' ? { ...r, status: 'MET', detail: 'SINTÉTICO: forzado en la base de pruebas; no es un resultado del producto.' } : r));
-    await sql`INSERT INTO dd_snapshots (id, organization_id, case_id, snapshot_number, content, content_hash, section_hashes, manifest, requirements, readiness, captured_by, operation_id)
-      VALUES (${sintetica}, ${orgA}, ${caseId}, ${fila.snapshot_number + 1}, ${JSON.stringify(fila.content)}::jsonb, ${fila.content_hash}, ${JSON.stringify(fila.section_hashes)}::jsonb,
-              ${JSON.stringify(fila.manifest)}::jsonb, ${JSON.stringify(reqs)}::jsonb, 'READY', ${uid}, ${randomUUID()})`.execute(h.db);
-    ready = { id: sintetica };
+    ready = { id: real.id };
   });
 
   it('aprobación humana y paquete final: asociado a la instantánea correcta, con huella coincidente y sin ser una presentación', async () => {
@@ -365,5 +358,17 @@ describeDb('cadena técnica completa: de los soportes al acceso del destinatario
     expect(nueva.id).not.toBe(ready.id);
     expect(nueva.readiness.captured).not.toBe('READY');
     expect(noCumplidos(nueva).length).toBeGreaterThan(0);
+  });
+
+  it('RF-15: el historial causal de eventos es solo de la organización; ni la concesión ni la plataforma lo abren (D-04: catálogo cerrado)', async () => {
+    // Control autorizado: el responsable EUDR de la organización ve los eventos de la parcela.
+    const propio = (await http().get(`${base(orgA)}/aggregates/plots/${plot}/events`).set(as(EUDR)).expect(200)).body;
+    expect(propio.items.length).toBeGreaterThan(0);
+    // El comprador tiene concesiones vigentes sobre la instantánea, pero una concesión apunta a un recurso concreto y no abre el historial de eventos.
+    expect(await h.db.selectFrom('access_grants').select('id').where('grantee_user_id', '=', compradorId).execute()).not.toHaveLength(0);
+    expect((await http().get(`${base(orgA)}/aggregates/plots/${plot}/events`).set(as(COMPRADOR))).status).toBe(404);
+    // La plataforma no es miembro: sin elevación no ve nada, y el catálogo de elevación (D-04) solo admite leer miembros.
+    expect((await http().get(`${base(orgA)}/aggregates/plots/${plot}/events`).set(as(SUPER))).status).toBe(404);
+    expect([...ACCIONES_ELEVABLES]).toEqual(['members:read']);
   });
 });
