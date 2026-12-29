@@ -1,0 +1,111 @@
+[
+ {
+  "archivo": "01-parcela-satelite-DEMO-PAR-004.jpg",
+  "rol": "eudr.cooperativa",
+  "titulo": "Parcela con polígono y análisis satelital real de Whisp",
+  "encabezado": "DEMO-PAR-004 · Los Almendros norte (demo)",
+  "aviso_de_error": false
+ },
+ {
+  "archivo": "02-parcela-punto-PWA-DEMO-062002.jpg",
+  "rol": "eudr.cooperativa",
+  "titulo": "Parcela registrada solo como punto, sin superficie (motivo del lote no apto)",
+  "encabezado": "PWA-DEMO-062002",
+  "aviso_de_error": false
+ },
+ {
+  "archivo": "03-entrega-en-baba-recepcion.jpg",
+  "rol": "recepcion.acopio",
+  "titulo": "Entrega en baba: peso de llegada, humedad y soportes",
+  "encabezado": "Entrega ENT-2026-00007",
+  "aviso_de_error": false
+ },
+ {
+  "archivo": "04-entrega-seca-calidad.jpg",
+  "rol": "calidad.acopio",
+  "titulo": "Entrega seca: humedad, fermentación, impurezas y liberación de calidad",
+  "encabezado": "Entrega ENT-2026-00012",
+  "aviso_de_error": false
+ },
+ {
+  "archivo": "05-lote-A-beneficio.jpg",
+  "rol": "admin.cooperativa",
+  "titulo": "Lote A: origen y beneficio (fermentación y secado)",
+  "encabezado": "Lote LOT-2026-00009",
+  "aviso_de_error": false
+ },
+ {
+  "archivo": "06-riesgo-lote-A.jpg",
+  "rol": "eudr.cooperativa",
+  "titulo": "Evaluación de riesgo y conclusión humana del lote A",
+  "encabezado": "Riesgo del lote LOT-2026-00009",
+  "aviso_de_error": false
+ },
+ {
+  "archivo": "07-diligencia-lote-A-aprobada.jpg",
+  "rol": "eudr.cooperativa",
+  "titulo": "Expediente del lote A: READY, aprobado y paquete exportado",
+  "encabezado": "Expediente DD-2026-00003",
+  "aviso_de_error": false
+ },
+ {
+  "archivo": "08-diligencia-lote-B-no-apto.jpg",
+  "rol": "eudr.cooperativa",
+  "titulo": "Expediente del lote B: BLOQUEADO (no apto) con sus motivos",
+  "encabezado": "Expediente DD-2026-00004",
+  "aviso_de_error": false
+ },
+ {
+  "archivo": "09-documentos-organizacion.jpg",
+  "rol": "admin.cooperativa",
+  "titulo": "Documentos de la organización, productores y parcelas",
+  "encabezado": "Documentos",
+  "aviso_de_error": false
+ },
+ {
+  "archivo": "10-embarque-despachado.jpg",
+  "rol": "admin.cooperativa",
+  "titulo": "Embarque a Hamburgo: preflight en verde y despachado",
+  "encabezado": "Embarque EMB-2026-00003",
+  "aviso_de_error": false
+ },
+ {
+  "archivo": "11-concesiones.jpg",
+  "rol": "admin.cooperativa",
+  "titulo": "Concesiones de acceso al comprador europeo",
+  "encabezado": "Concesiones",
+  "aviso_de_error": false
+ },
+ {
+  "archivo": "12-auditor-diligencia.jpg",
+  "rol": "auditor.cooperativa",
+  "titulo": "Auditor: consulta del expediente (solo lectura)",
+  "encabezado": "Expediente DD-2026-00003",
+  "aviso_de_error": false
+ },
+ {
+  "archivo": "13-comprador-europeo.jpg",
+  "rol": "comprador.importador",
+  "titulo": "Comprador europeo: lo que recibió (expediente, polígonos, soportes, embarque)",
+  "encabezado": "Recursos compartidos contigo",
+  "aviso_de_error": false
+ },
+ {
+  "archivo": "13b-comprador-detalle-1.jpg",
+  "rol": "comprador.importador",
+  "titulo": "Comprador europeo: detalle de la concesión 2",
+  "encabezado": "Recursos compartidos contigo"
+ },
+ {
+  "archivo": "13c-comprador-detalle-2.jpg",
+  "rol": "comprador.importador",
+  "titulo": "Comprador europeo: detalle de la concesión 3",
+  "encabezado": "Recursos compartidos contigo"
+ },
+ {
+  "archivo": "13d-comprador-detalle-3.jpg",
+  "rol": "comprador.importador",
+  "titulo": "Comprador europeo: detalle de la concesión 4",
+  "encabezado": "Recursos compartidos contigo"
+ }
+]

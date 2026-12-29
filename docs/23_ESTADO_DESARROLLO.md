@@ -1,5 +1,23 @@
 # Estado compartido de desarrollo
 
+## Ejemplo completo de la cadena con debida diligencia en el DEMO (2026-12-29) — demostración local, sin cambios de código
+- **Pedido del propietario.** Analizar todas las parcelas de ejemplo, llenar datos y documentos ficticios por rol y recorrer la cadena hasta el comprador europeo. Evidencia: `docs/qa/EVIDENCIA_EJEMPLO_COMPLETO_CADENA_DD_2026-12-29.md`; scripts `e2e/review/ejemplo-completo/`; capturas `docs/qa/capturas/ejemplo-completo/`.
+- **Análisis satelital real.** 13 parcelas de 9 productores con Whisp, 254 indicadores cada una; ninguna muestra pérdida ni alertas después de 2020.
+- **Documentos.** 144 documentos ficticios, cada uno con la marca «EJEMPLO — DOCUMENTO FICTICIO» y aceptado por otra persona. Las 13 parcelas tienen su evaluación legal 9/9.
+- **Cadena física.**
+  - 9 entregas: 5 en baba y 4 secas, con peso de báscula, humedad, fermentación e impurezas.
+  - Beneficio del cacao en baba: 2.041,7 kg → 786,1 kg seco, rendimiento 38,5 %, humedad final 7 %BH.
+- **Resultado de la diligencia.**
+  - **Lote A (LOT-2026-00009):** READY 16/16 → aprobado → paquete DD y GeoJSON → **EMB-2026-00003 despachado** a Hamburgo.
+  - **Lote B (LOT-2026-00007):** **no apto**, con riesgo no despreciable por 3 parcelas registradas solo como punto sin superficie.
+  - El comprador europeo ve ambos expedientes con su estado.
+- **Nueve controles de la plataforma se activaron y se respetaron.** Incluyen la separación de funciones en la suficiencia satelital, la desactualización del riesgo al cambiar el embarque y que no se reaprueba lo ya despachado.
+- **Observaciones de producto pendientes:**
+  - O-1: estado de la cabecera del expediente después del despacho;
+  - O-2: códigos en inglés en la vista del comprador;
+  - O-3: GPS_POLYGON no disponible por API.
+- **Límites.** Perfil jurídico, catálogo y documentos ficticios. Ninguna DDS presentada (`NOT_SUBMITTED`). No acredita conformidad EUDR. Sin `npm run validate`, porque no hubo cambios de código del producto.
+
 ## D-62: cola del productor cifrada y objetivos adoptados — DONE_LOCAL (validado sobre `d123e74`, 2026-12-29). **Etapa D-61: 57/57**
 - **`npm run validate` APROBADA** una sola vez sobre `d123e74`, sin cambios locales: API 1412, web 38, mcp 20 y E2E 292.
 - **Cifrado de la cola (H-C2-1).** La cola de la PWA va cifrada con AES-GCM 256, con una clave no exportable por usuario y organización y sin PIN.
