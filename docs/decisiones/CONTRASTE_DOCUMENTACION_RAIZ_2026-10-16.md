@@ -96,7 +96,7 @@ hacerlo y una ponderación inventada convertiría una medida en una opinión.
 | RF-04 | Productor con identidad protegida | P0-004 | **DEMOSTRADO** | — |
 | RF-05 | Código y deduplicación | P0-005 | **DEMOSTRADO** | — |
 | RF-06 | Parcela | P0-006 | **DEMOSTRADO** | — |
-| RF-07 | Punto GPS | P0-007 | **PARCIAL** | Evidencia **simulada**; captura real en dispositivo pendiente de comprobación humana |
+| RF-07 | Punto GPS | P0-007 | **DEMOSTRADO** (C2, 2026-12-29, alcance D-61: navegador con ubicación, red y reloj EMULADOS; el dispositivo físico es un gate posterior) | Precisión informada conservada (± m) y no informada guardada como `null` y mostrada así: `ubicacion.spec.ts`, `campo-ensayo-sin-senal.spec.ts` |
 | RF-08 | Polígono | P0-008 | **DEMOSTRADO** | — |
 | RF-09 | GeoJSON | P0-009 | **DEMOSTRADO** | Aceptación por el servicio real del destino: **D-05.B**, fuera del criterio |
 | RF-10 | Validación GIS | P0-010 | **DEMOSTRADO** | Ídem |
@@ -112,8 +112,8 @@ hacerlo y una ponderación inventada convertiría una medida en una opinión.
 | RF-20 | Riesgo | P0-020 | **DEMOSTRADO** | Conclusión regulatoria: **D-07.5/.6**, fuera del criterio |
 | RF-21 | Mitigación | P0-021 | **DEMOSTRADO** | — |
 | RF-22 | Expediente y paquete DD | P0-022 | **DEMOSTRADO** (C1, 2026-12-29) | `READY` **orgánico**, sin forzar la base: catálogo 1.0.3 vinculado, aprobación humana, `DD_PACKAGE` y GeoJSON en `cadena-tecnica-completa.int-spec.ts`. DD-2026-00002 aprobado y exportado en local el 2026-12-28 |
-| RF-23 | Captura offline | P0-023 | **PARCIAL** | Motor y cifrado probados; **Android real sin ejecutar** |
-| RF-24 | Sincronización | P0-024 | **PARCIAL** | Servidor y motor probados; ensayo offline completo sin ejecutar |
+| RF-23 | Captura offline | P0-023 | **DEMOSTRADO** (C2, 2026-12-29, alcance D-61: navegador con ubicación, red y reloj EMULADOS; el dispositivo físico es un gate posterior) | Ubicaciones, vértices, fotos y parcelas nuevas sin señal, persistidas en el navegador. Sobreviven al cierre real del navegador (perfil persistente): `campo-ensayo-sin-senal`, `app-productor` |
+| RF-24 | Sincronización | P0-024 | **DEMOSTRADO** (C2, 2026-12-29, alcance D-61: navegador con ubicación, red y reloj EMULADOS; el dispositivo físico es un gate posterior) | `operation_id` estable, respuesta perdida tras aplicar → el reintento no duplica la versión; separación por cuenta; conflictos y rechazos visibles; el servidor revalida: `campo-ensayo-sin-senal`, `app-productor`, `sync*.int-spec` |
 | RF-25 | Auditoría | P0-025 | **DEMOSTRADO** | — |
 | RF-26 | Importación Excel | P0-026 | **DEMOSTRADO** | — |
 | RF-27 | Web por rol y Lot Hub | P0-027 | **DEMOSTRADO** | — |
@@ -160,12 +160,12 @@ producción.
 | RNF-01 | Aislamiento y mínimo privilegio | **DEMOSTRADO** (2026-10-17) | Cero accesos cruzados en la matriz QA-02 **incluidos objetos y relaciones**, con control autorizado en cada caso; y los dos criterios que faltaban de P0-003 —grants externos y elevación— demostrados |
 | RNF-02 | Integridad transaccional | **DEMOSTRADO** (C1, 2026-12-29) | Despacho idempotente y concurrente («dos despachos simultáneos consumen una sola vez», `d34a-despacho`); traspasos concurrentes (`custody-transfers`) |
 | RNF-03 | Auditabilidad | **DEMOSTRADO** | — |
-| RNF-04 | Offline (7 días simulados + interrupción real) | **NO DEMOSTRADO** | El **ensayo** no se ha ejecutado; la duración objetivo sigue sin ADR |
+| RNF-04 | Offline (7 días simulados + interrupción real) | **DEMOSTRADO** (C2, 2026-12-29, alcance D-61: navegador con ubicación, red y reloj EMULADOS; el dispositivo físico es un gate posterior) | Siete días simulados sin señal (una captura por día), cierre real del navegador, sesión vencida (401) sin pérdida de la cola y envío completo al volver a entrar. Duración: jornada de 24 h según ADR-0011 y sesión `JWT_TTL_SECONDS` |
 | RNF-05 | Rendimiento (budgets p95/SLO) | **NO DEMOSTRADO** | **No hay budgets acordados** (TECH-001) ni medición con dataset de piloto ni prueba de carga |
 | RNF-06 | Recuperación (RPO/RTO) | **PARCIAL** | **QA-16 completa**: respaldo y restauración verificados, con la aplicación operando sobre la copia. Faltan **RPO/RTO medidos con volumen real** |
 | RNF-07 | Privacidad | **DEMOSTRADO** | Clasificación y redacción en UI, API, logs, reportes y exportaciones, probadas. *Nota: las dos exposiciones de credenciales del 14 y 16 de octubre fueron **de procedimiento**, no del producto; corregidas con herramienta y pruebas* |
 | RNF-08 | Interoperabilidad | **DEMOSTRADO** | OpenAPI validada en cada `validate`; fixtures de GeoJSON e importación |
-| RNF-09 | Accesibilidad | **PARCIAL** | Teclado, 390 px y zoom 200 % probados **en web**; la app **móvil real** no se ha comprobado |
+| RNF-09 | Accesibilidad | **DEMOSTRADO** (C2, 2026-12-29, alcance D-61: navegador con ubicación, red y reloj EMULADOS; el dispositivo físico es un gate posterior) | Web: teclado, 390 px y zoom 200 %. Aplicación del productor: captura y envío solo con teclado a 390 px, sin desborde, estado con texto en una región `aria-live` |
 | RNF-10 | Observabilidad | **DEMOSTRADO** (2026-10-17) | Request/job IDs, `/health/live` y `/health/ready`, y **avisos verificados con fallos inducidos** en `operations-alerts.int-spec.ts` (6) y en el despliegue, sin secretos. **Cubre lo que su verificación nombra**; lo que S1 §77 pide además está ahora en **RNF-13** |
 | RNF-13 | Instrumentación de observabilidad | **DEMOSTRADO** (2026-10-17) | Métricas medidas con **peticiones reales** (la serie va de 0 a 3), **267 series sin un solo identificador**, **recorrido real** de una traza desde su `request_id` hasta sus tramos de base, y `/version` sirviendo. Saneamiento con **lista blanca** probado aparte (`sanitize.spec.ts`, 14). **No cierra RNF-05 ni RNF-06**: medir no es tener objetivos |
 | RNF-11 | Mantenibilidad | **DEMOSTRADO** | Linters sin avisos, módulos y límites conservados, ADR por cambio estructural |
@@ -313,3 +313,9 @@ en paralelo, porque su tiempo de espera no se acorta trabajando más deprisa.
 **Conteo vigente (D-61): 50 de 57 = 87,7 %.** Son los 60 requisitos menos RF-31, RF-37 y RF-38, que quedan para la etapa de pruebas externas. El histórico sobre 60 sería 50/60 = 83,3 %.
 
 Quedan 7 requisitos, todos con trabajo local: RF-07, RF-23, RF-24, RNF-04, RNF-09 (C2), RNF-05 (C3) y RNF-06 (C4).
+
+## C2 (2026-12-29): campo sin conexión en el navegador
+
+Pasan a DEMOSTRADO RF-07, RF-23, RF-24, RNF-04 y RNF-09. Evidencia en `docs/qa/C2_CAMPO_SIN_SENAL_NAVEGADOR_2026-12-29.md`.
+
+**Conteo: 55 de 57 = 96,5 %.** Quedan RNF-05 (C3) y RNF-06 (C4).
