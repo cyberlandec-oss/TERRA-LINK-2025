@@ -54,3 +54,14 @@ Requisitos que aún necesitan desarrollo o validación local (7): RF-07, RF-23, 
 - **C6. Cierre del desarrollo.**
   - Una sola `npm run validate`, despliegue local y demostración.
   - Conteo final y documento de estado listo para la etapa de pruebas externas.
+
+## Resultado (2026-12-29)
+
+C1–C6 están **completados**. La validación única sobre `5c430e9` quedó APROBADA, con despliegue local y comprobación en vivo.
+
+**Conteo: 55/57 (96,5 %).** Para llegar a 57/57 faltan tres decisiones del propietario:
+- adoptar los objetivos de p95;
+- adoptar el RPO/RTO;
+- resolver H-C2-1 (cifrado de la cola de la PWA).
+
+El detalle está en el bloque C1–C6 de `docs/23`.

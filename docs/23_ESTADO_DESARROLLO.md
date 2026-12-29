@@ -1,5 +1,26 @@
 # Estado compartido de desarrollo
 
+## C1–C6: cierre del desarrollo de esta etapa (D-61) — DONE_LOCAL (validado sobre `5c430e9`, 2026-12-29)
+- **`npm run validate` APROBADA** una sola vez sobre `5c430e9`, sin cambios locales: API 1412, web 37, mcp 20 y E2E 291, más los servicios auxiliares.
+- API, worker y web reconstruidos y en pie. Comprobación en vivo, en solo lectura, sobre el DEMO:
+  - `/health/ready` responde 200;
+  - el historial causal de eventos responde 200 a un miembro y 404 a un comprador externo;
+  - 100 migraciones.
+- **C1:** conciliación de 8 requisitos. La cadena **orgánica llega a READY** sin forzar nada; el historial es solo de miembros (`qa/C1_...`).
+- **C2:** campo sin señal en navegador: 7 días de capturas, cierre real del navegador, sesión vencida, corte a mitad del envío y separación de cuentas (`qa/C2_...`).
+- **C3 y C4:** rendimiento y recuperación **medidos** con el volumen del piloto. p95 máximo de 250 ms con 10 usuarios; RTO técnico de 3,3 s; la copia es coherente y operativa (`qa/C3_C4_...`).
+- **C5:** recorrido integral por rol desde la web, con el caso prohibido de cada frontera: 8/8 (`qa/C5_...`).
+- **Conteo: 55/57 (96,5 %).** RNF-05 y RNF-06 están medidos y llegan a 57/57 cuando el propietario adopte los objetivos propuestos.
+- **Decisiones del propietario pendientes:**
+  - H-C2-1: la cola de la PWA se guarda sin cifrar, contra lo que pide ADR-0011;
+  - objetivos de p95;
+  - RPO/RTO (propuesta: 24 h y 4 h).
+- **Siguiente etapa (D-61):**
+  - teléfono físico;
+  - cooperativa piloto;
+  - importador que valide el paquete y el GeoJSON;
+  - GUIA y EUDR-IS.
+
 ## A5: cierre de A2, A3 y A4 — DONE_LOCAL (validado sobre `faba293`, 2026-12-29)
 - **`npm run validate` APROBADA:** API 1411, web 37, mcp 20, E2E 279.
 - Migración 0100 aplicada en local; API, worker y web desplegados.
