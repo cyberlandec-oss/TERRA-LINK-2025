@@ -155,7 +155,9 @@ test('límites resueltos: parcela nueva sin señal, ubicación + polígono de la
   await ctx.setOffline(true);
   await page.reload();
   await expect(page.getByText(/Estás viendo datos guardados en este teléfono el/)).toBeVisible();
-  // 1) Parcela nueva sin señal, con ubicación, 3 vértices y una foto
+  // 1) Parcela nueva sin señal, con ubicación, 3 vértices y una foto (con otra parcela ya elegida: no debe quedar a la vista)
+  await page.locator('#cap-plotsel').selectOption(plotC);
+  await expect(page.getByRole('heading', { name: /Ubicación y revisión: APP-C/ })).toBeVisible();
   await page.getByRole('button', { name: 'Registrar una parcela nueva' }).click();
   await page.locator('#np-code').fill('APP-N');
   await page.getByRole('button', { name: 'Crear parcela' }).click();

@@ -78,7 +78,9 @@ export default function CapturaPage() {
 
   const loadPlot = useCallback(async () => {
     if (!orgId || !plotId) { setPlot(null); return; }
-    const local = pending.find((p) => p.id === plotId);
+    setPlot((prev) => (prev?.id === plotId ? prev : null)); // nunca mostrar la parcela anterior bajo otra selección
+    // Se lee la cola del teléfono (no el estado), para que una parcela recién registrada sin señal se encuentre siempre.
+    const local = (await localPlots(ws.me.id, orgId).catch(() => [] as LocalPlot[])).find((p) => p.id === plotId);
     if (local) {
       setPlot({ id: local.id, plot_code: local.plot_code, name: null, crop: local.crop, variety: null, land_use: null, province: null, canton: null, parish: null, status: 'ACTIVE',
         producer: { id: local.producer_id, display_name: '' }, row_version: 0, deletion_reason: null, geometry_status: 'NONE', current_version: null,
@@ -89,8 +91,8 @@ export default function CapturaPage() {
     if (serverPlotFor(plotId)) return; // recién enviada: el efecto anterior cambia a su identificador del servidor
     try { setPlot(await api<Plot>(`/api/v1/organizations/${orgId}/plots/${plotId}`)); setError(null); }
     catch (err) { setError(err as ApiError); }
-  }, [orgId, plotId, pending]);
-  useEffect(() => { void loadPlot(); }, [loadPlot]);
+  }, [orgId, plotId, ws.me.id]);
+  useEffect(() => { void loadPlot(); }, [loadPlot, pending]);
 
   if (!ws.activeOrg) return null;
   const canCreate = ws.can('plot:create') || ws.can('plot:create_assigned') || ws.can('plot:create_own');

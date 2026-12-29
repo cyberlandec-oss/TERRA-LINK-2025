@@ -70,23 +70,27 @@ async function warmUp(orgIds: string[]) {
   worker?.postMessage({ type: 'precache-pages', paths: pages });
   const points: Array<{ lon: number; lat: number }> = [];
   const quiet = <T,>(p: Promise<T>) => p.catch(() => null);
-  // Lo que el área de trabajo pide al abrir cualquier página: sin esto no abre sin señal.
-  await Promise.all([quiet(api('/api/v1/me')), quiet(api('/api/v1/me/permissions')), quiet(api('/api/v1/organizations'))]);
+  // Además de leerlas aquí, se piden al service worker para que las guarde él mismo con la sesión: así quedan aunque el navegador
+  // no haya pasado por él alguna petición de la página. Incluye lo que el área de trabajo pide al abrir cualquier página.
+  const toCache = ['/api/v1/me', '/api/v1/me/permissions', '/api/v1/organizations'];
+  const read = <T,>(path: string) => { toCache.push(path); return quiet(api<T>(path)); };
   for (const o of orgIds) {
     const b = `/api/v1/organizations/${o}`;
     const [producers, plots] = await Promise.all([
-      quiet(api<{ items: Array<{ id: string }> }>(`${b}/producers?limit=100`)),
-      quiet(api<{ items: Plot[] }>(`${b}/plots?limit=100`)),
-      quiet(api(`${b}/documents`)), quiet(api(`${b}/deliveries`)),
+      read<{ items: Array<{ id: string }> }>(`${b}/producers?limit=100`),
+      read<{ items: Plot[] }>(`${b}/plots?limit=100`),
+      read(`${b}/documents`), read(`${b}/deliveries`),
     ]);
-    for (const p of producers?.items ?? []) await quiet(api(`${b}/plots?producer_id=${p.id}&limit=100`));
+    for (const p of producers?.items ?? []) await read(`${b}/plots?producer_id=${p.id}&limit=100`);
     for (const plot of plots?.items ?? []) {
-      await quiet(api(`${b}/plots/${plot.id}`));
-      await quiet(api(`${b}/documents?owner_type=plot&owner_id=${plot.id}`));
-      await quiet(api(`${b}/plots/${plot.id}/polygon-drafts/current`));
+      await read(`${b}/plots/${plot.id}`);
+      await read(`${b}/documents?owner_type=plot&owner_id=${plot.id}`);
+      await read(`${b}/plots/${plot.id}/polygon-drafts/current`);
       points.push(...positions(plot.current_version?.geometry ?? null));
     }
   }
+  const token = session.get();
+  if (token) worker?.postMessage({ type: 'cache-api', urls: toCache.map((p) => `${API_URL}${p}`), token });
   if (points.length) worker?.postMessage({ type: 'precache-tiles', urls: tilesAround(points).map(([z, x, y]) => `${MAPS_URL}/satelite/${z}/${x}/${y}.png`) });
 }
 

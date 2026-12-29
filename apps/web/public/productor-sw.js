@@ -6,7 +6,7 @@
 //   · el estilo y las teselas satelitales del mapa.
 // No guarda escrituras: las capturas sin señal van a la cola de sincronización P0-024 (lib/field-outbox.ts) y el servidor las
 // revalida al enviarlas. Al cerrar sesión, o si entra otro rol, la web borra estas cachés (lib/producer-app.tsx).
-const VERSION = 'v3';
+const VERSION = 'v4';
 const PAGES = `tl-productor-paginas-${VERSION}`;
 const DATA = `tl-productor-datos-${VERSION}`;
 const MAPS = `tl-productor-mapa-${VERSION}`;
@@ -41,18 +41,21 @@ async function page(request, path) {
   }
 }
 
+async function storeApi(url, res) {
+  const body = await res.arrayBuffer();
+  const headers = new Headers(res.headers);
+  headers.set('x-terra-link-guardado', new Date().toISOString());
+  await (await caches.open(DATA)).put(url, new Response(body, { status: 200, headers }));
+}
+const cacheableApi = (url) => API && url.origin === API && url.pathname.startsWith('/api/v1/') && !NO_CACHE.some((r) => r.test(url.pathname));
+
 async function apiRead(event, request) {
   try {
     const res = await fetch(request);
     if (res.ok) {
       const copy = res.clone();
       // El guardado termina aunque la página ya tenga su respuesta (si no, el navegador puede cortarlo).
-      event.waitUntil((async () => {
-        const body = await copy.arrayBuffer();
-        const headers = new Headers(copy.headers);
-        headers.set('x-terra-link-guardado', new Date().toISOString());
-        await (await caches.open(DATA)).put(request.url, new Response(body, { status: 200, headers }));
-      })());
+      event.waitUntil(storeApi(request.url, copy));
     }
     return res;
   } catch (e) {
@@ -86,7 +89,7 @@ self.addEventListener('fetch', (event) => {
     else if (request.mode === 'navigate') event.respondWith(page(request, url.pathname));
     return;
   }
-  if (API && url.origin === API && url.pathname.startsWith('/api/v1/') && !NO_CACHE.some((r) => r.test(url.pathname))) {
+  if (cacheableApi(url)) {
     event.respondWith(apiRead(event, request));
     return;
   }
@@ -111,6 +114,20 @@ self.addEventListener('message', (event) => {
           const assets = [...html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g)].map((m) => m[1]);
           for (const a of new Set(assets)) if (!(await cache.match(a))) await cache.add(a).catch(() => undefined);
         } catch { /* sin señal: se intentará la próxima vez */ }
+      }
+    })());
+  }
+  // Lecturas que la web pide guardar con la sesión del productor: no dependen de que el navegador haya pasado cada petición de la
+  // página por este service worker (al recargar o instalar, algunas pueden ir directo a la red). El token solo se usa para pedirlas.
+  if (msg.type === 'cache-api' && Array.isArray(msg.urls) && typeof msg.token === 'string') {
+    event.waitUntil((async () => {
+      for (const u of msg.urls) {
+        let url; try { url = new URL(u); } catch { continue; }
+        if (!cacheableApi(url)) continue;
+        try {
+          const res = await fetch(url.href, { headers: { authorization: `Bearer ${msg.token}` } });
+          if (res.ok) await storeApi(url.href, res);
+        } catch { return; } // sin señal: se intentará la próxima vez
       }
     })());
   }
