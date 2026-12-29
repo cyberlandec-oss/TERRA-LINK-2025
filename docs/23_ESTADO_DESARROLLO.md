@@ -1,5 +1,21 @@
 # Estado compartido de desarrollo
 
+## D-62: cola del productor cifrada y objetivos adoptados — DONE_LOCAL (validado sobre `d123e74`, 2026-12-29). **Etapa D-61: 57/57**
+- **`npm run validate` APROBADA** una sola vez sobre `d123e74`, sin cambios locales: API 1412, web 38, mcp 20 y E2E 292.
+- **Cifrado de la cola (H-C2-1).** La cola de la PWA va cifrada con AES-GCM 256, con una clave no exportable por usuario y organización y sin PIN.
+  - Pruebas: unitarias (otra clave, otra cuenta u otra organización no la descifran) y en navegador (el almacenamiento no tiene texto legible; las capturas antiguas en claro se cifran al abrir).
+  - Demostración en vivo con el productor DEMO: captura sin señal cifrada en el navegador; se borró antes de recuperar la señal, y el DEMO no cambió (1 versión antes y después).
+- **Objetivos adoptados.** p95 por operación, y RPO de 24 h con RTO de 4 h para el piloto. Lo medido en C3 y C4 los cumple, así que RNF-05 y RNF-06 quedan DEMOSTRADOS para el piloto y en local.
+- **Conteo de esta etapa: 57/57.** No acredita producción, dispositivo real, piloto ni conformidad EUDR.
+- **Recomendado antes de producción:**
+  - RPO de 1 h con respaldo continuo;
+  - volver a medir en el alojamiento real.
+- **Siguiente etapa (D-61):**
+  - teléfono físico;
+  - cooperativa piloto;
+  - importador;
+  - GUIA y EUDR-IS.
+
 ## C1–C6: cierre del desarrollo de esta etapa (D-61) — DONE_LOCAL (validado sobre `5c430e9`, 2026-12-29)
 - **`npm run validate` APROBADA** una sola vez sobre `5c430e9`, sin cambios locales: API 1412, web 37, mcp 20 y E2E 291, más los servicios auxiliares.
 - API, worker y web reconstruidos y en pie. Comprobación en vivo, en solo lectura, sobre el DEMO:

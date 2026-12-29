@@ -65,3 +65,5 @@ C1–C6 están **completados**. La validación única sobre `5c430e9` quedó APR
 - resolver H-C2-1 (cifrado de la cola de la PWA).
 
 El detalle está en el bloque C1–C6 de `docs/23`.
+
+**D-62 (2026-12-29):** el propietario adoptó las tres decisiones y se implementó el cifrado. Validación aprobada sobre `d123e74`. **57/57.**
