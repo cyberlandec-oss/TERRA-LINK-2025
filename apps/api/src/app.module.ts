@@ -39,6 +39,7 @@ import { ShipmentsController, ShipmentsService } from './shipments/shipments';
 import { CustodyTransfersController, CustodyTransfersService, TRANSFER_DISPATCH_GATE } from './custody/custody-transfers';
 import { QualityTransferDispatchGate } from './custody/transfer-gate';
 import { SatelliteController, SatelliteService } from './satellite/satellite';
+import { LotSatelliteController, LotSatelliteService } from './satellite/lot-satellite';
 import { EvidenceAssessmentController, EvidenceAssessmentService } from './satellite/evidence-assessment';
 import { CoverageController, CoverageService } from './satellite/coverage';
 import { RasterRegistryController, RasterRegistryService } from './satellite/raster';
@@ -225,7 +226,7 @@ export class AppModule implements NestModule {
       module: AppModule,
       controllers: [PlotFileImportsController,
         HealthController, VersionController, ObservabilityController, OperationsAlertsController, OperationsOrgAlertsController,
-        RiskConclusionController, GeoConfigPlatformController, GeoConfigOrgController, RiskProfileLinkController, LegalProfileReviewController, LegalChecklistsController, LegalProfileController, LegalAssessmentsController, AuthController, EmailVerificationController, MeController, PersonalAccessTokensController, DemoProvisioningController, DemoTrialsPlatformController, OAuthServerController, OAuthConsentController, ConnectedAppsController, OrganizationsController, CatalogController, RbacController,
+        RiskConclusionController, GeoConfigPlatformController, GeoConfigOrgController, RiskProfileLinkController, LegalProfileReviewController, LegalChecklistsController, LotSatelliteController, LegalProfileController, LegalAssessmentsController, AuthController, EmailVerificationController, MeController, PersonalAccessTokensController, DemoProvisioningController, DemoTrialsPlatformController, OAuthServerController, OAuthConsentController, ConnectedAppsController, OrganizationsController, CatalogController, RbacController,
         MembersController, InvitationsController, UsersController, ProducersController, ProducerMatchingController, PlotsController, PlotProductionCountryController, PolygonDraftsController, GeometryImportsController, GisEvaluationController, GeoProfileController, ProductsController, CteController, KdeController, PublicReferencesController, AccessGrantsController, GrantedController, PlatformElevationController, EventHistoryController, DocumentsController, EvidenceController, AuditController, DeliveriesController, LotsController, InventoryController, RiskController, MitigationsController, DdController, SyncController, ImportsController, MyWorkController, OnboardingController, ExchangeController, SimulationController, CostController, HistoryController, EconomicsController, AnalyticsController, ExtractionController, LimitsController, PlatformCostController, SsoController, WebhookController, ShipmentsController, CustodyTransfersController, SatelliteController, EvidenceAssessmentController, CoverageController, RasterRegistryController, RasterAnalysisController, EudrIsController, EudrIsSubmissionsController, ReportsController, EntityReportsController,
       ],
       providers: [
@@ -287,7 +288,7 @@ export class AppModule implements NestModule {
         ShipmentsService,
         CustodyTransfersService,
         { provide: TRANSFER_DISPATCH_GATE, useClass: QualityTransferDispatchGate },
-        SatelliteService,
+        SatelliteService, LotSatelliteService,
         EvidenceAssessmentService,
         CoverageService,
         RasterRegistryService,

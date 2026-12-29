@@ -1014,6 +1014,92 @@
         ]
       }
     },
+    "/api/v1/organizations/{orgId}/lots/{lotId}/satellite": {
+      "get": {
+        "description": "Solo las parcelas que el usuario puede leer. Requiere satellite:read.",
+        "operationId": "LotSatelliteController_estado",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lotId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Estado satelital de las parcelas de origen del lote",
+        "tags": [
+          "Satélite"
+        ]
+      }
+    },
+    "/api/v1/organizations/{orgId}/lots/{lotId}/satellite/analyses": {
+      "post": {
+        "description": "Un encargo por parcela, con los mismos permisos, proveedor, idempotencia y auditoría que el encargo de una parcela. Las que no se pueden analizar se informan sin detener las demás.",
+        "operationId": "LotSatelliteController_analizar",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lotId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalizarLoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Analizar todas las parcelas de origen del lote",
+        "tags": [
+          "Satélite"
+        ]
+      }
+    },
     "/api/v1/organizations/{orgId}/legal-profile/catalog": {
       "get": {
         "description": "Versiones, fuentes y reglas CANDIDATAS. Una regla en DRAFT no es una regla aprobada.",
@@ -15965,6 +16051,27 @@
           "scope",
           "reason",
           "adopt"
+        ]
+      },
+      "AnalizarLoteDto": {
+        "type": "object",
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "description": "Identificador de la operación (idempotencia). Cada parcela deriva el suyo."
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "FOREST_COVER",
+              "DEFORESTATION_ALERTS",
+              "HISTORICAL_ANALYSIS"
+            ],
+            "description": "Por omisión, la primera operación que declara el proveedor"
+          }
+        },
+        "required": [
+          "operation_id"
         ]
       },
       "AdoptarDto": {

@@ -5,6 +5,7 @@ import { ApiError, api, apiDownload } from './api';
 import { useI18n } from './i18n';
 import { Alert, EmptyState, ErrorPanel, StatusBadge, type Tone } from './ui';
 import { SuficienciaEvidencia } from './satellite-suficiencia';
+import { lecturaClara } from './satellite-lectura';
 
 // P0-028 Análisis satelital (UX_UI §13.4): «solicitado, en cola, en proceso, fallido o disponible según contrato de
 // job. Resultado muestra fecha de análisis y del dataset, fuente y límites. Una alerta de cobertura requiere
@@ -319,6 +320,16 @@ export function SatelliteAnalysis({ orgId, plotId }: { orgId: string; plotId: st
                 ? <span className="muted">{t('Adaptador en desarrollo')}: {data.provider_selection.provider_code}</span>
                 : <span className="muted">{t('Sin proveedor seleccionado')} ({data.provider_selection.decision})</span>}
           </p>
+          {(() => {
+            const ultimo = data.jobs.find((j) => !j.is_ensayo) ?? data.jobs[0] ?? null;
+            const lc = lecturaClara(ultimo);
+            return (
+              <div className="subcard" aria-label={t('Último análisis')}>
+                <p><StatusBadge tone={lc.tone}>{t(lc.title)}</StatusBadge></p>
+                <p>{t(lc.text, lc.vars)}</p>
+              </div>
+            );
+          })()}
           {data.ensayo_mode && (
             <Alert tone="review" title={t('MODO ENSAYO: proveedor sintético local')}>
               <p>{t('Los resultados de este modo son inventados por una fixture para probar el recorrido. No observan la parcela, no acreditan deforestación ni su ausencia, y no cambian conclusiones, READY ni el despacho. Las llamadas reales al proveedor siguen deshabilitadas.')}</p>
@@ -351,9 +362,10 @@ export function SatelliteAnalysis({ orgId, plotId }: { orgId: string; plotId: st
                   </select>
                 </div>
               )}
-              {Object.entries(SAT_OPERATION).filter(([code]) => !data.supported_operations || data.supported_operations.length === 0 || data.supported_operations.includes(code)).map(([code, label]) => (
-                <button key={code} type="button" className="secondary" disabled={busy} onClick={() => void request(code)}>
-                  {t('Solicitar')}: {t(label)}
+              {/* A4: una acción principal, «Analizar», con la primera operación que declara el proveedor; las demás quedan como secundarias. */}
+              {Object.entries(SAT_OPERATION).filter(([code]) => !data.supported_operations || data.supported_operations.length === 0 || data.supported_operations.includes(code)).map(([code, label], i) => (
+                <button key={code} type="button" className={i === 0 ? undefined : 'secondary'} disabled={busy} onClick={() => void request(code)}>
+                  {i === 0 ? t('Analizar') : t('Solicitar')}: {t(label)}
                 </button>
               ))}
             </div>

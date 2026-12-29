@@ -70,6 +70,9 @@ test('resultado real guardado: origen, fecha declarada y guardada, valores sin i
   await expect(card).toContainText('Datasets no disponibles');
   await expect(card).toContainText('RADD_alerts');
   await expect(card).not.toContainText('ENSAYO');
+  // A4: la lectura clara del último análisis lo dice en una frase, sin volverlo favorable.
+  await expect(card.getByLabel('Último análisis')).toContainText('El proveedor no tiene información suficiente');
+  await expect(card.getByLabel('Último análisis')).toContainText('No es un resultado favorable');
   await card.getByText('Valores devueltos por el proveedor (sin interpretar)').click();
   const tabla = card.getByRole('table', { name: 'Valores devueltos por el proveedor' });
   await expect(tabla.getByRole('row', { name: /risk_pcrop/ })).toContainText('more_info_needed');
@@ -125,7 +128,7 @@ test('operaciones: solo se ofrecen las que el proveedor declara', async ({ brows
   const datos = { ...ficha([], 'NOT_EVALUATED', true), supported_operations: ['FOREST_COVER'] };
   const { ctx, page } = await abrir(browser, datos);
   const card = page.locator('section[aria-labelledby="sat-title"]');
-  await expect(card.getByRole('button', { name: /^Solicitar: Cobertura forestal/ })).toBeVisible();
+  await expect(card.getByRole('button', { name: /^Analizar: Cobertura forestal/ })).toBeVisible();
   await expect(card.getByRole('button', { name: /Análisis histórico|Alertas de cambio/ })).toHaveCount(0);
   await ctx.close();
 });

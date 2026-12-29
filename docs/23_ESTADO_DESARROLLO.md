@@ -1,10 +1,15 @@
 # Estado compartido de desarrollo
 
+## A4: análisis satelital en el día a día — hecho, pruebas dirigidas en verde (2026-12-29)
+- La parcela tiene «Analizar» y una lectura clara de su último análisis. El lote tiene «Analizar todas las parcelas del lote» y una fila por parcela con su lectura.
+- El encargo en bloque reutiliza el encargo por parcela, con sus permisos, idempotencia y auditoría.
+- Detalle en `qa/SATELITE_DIA_A_DIA_2026-12-29.md`.
+- **Siguiente:** A5, una validación completa, despliegue local y demostración de A2, A3 y A4.
+
 ## D-58 (A3): textos alineados — hecho, pruebas dirigidas en verde (2026-12-29)
 - La plataforma, el sitio comercial y el CRM (`f8d5888` en el repositorio del sitio) ya no prometen el envío a TRACES: la DDS la presenta el importador con el paquete y el GeoJSON.
 - El menú cambia de «Perfil jurídico» a «Lista de verificación legal», y «Conexión EUDR-IS» sale del menú, aunque se conserva por URL.
 - Detalle en `qa/TEXTOS_D58_2026-12-29.md`.
-- **Siguiente:** A4, análisis satelital en el día a día.
 
 ## D-58 §3 (A2): lista de verificación legal propia — implementada, pruebas dirigidas en verde (2026-12-29)
 - En «Perfil jurídico» la administración crea la lista de su organización desde una plantilla **orientativa** para Ecuador, desde una versión suya o vacía. La edita, la publica como versión inmutable y la adopta.
