@@ -6,7 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { ApiError, ROLE_LABELS, api, session, type Me, type Organization } from './api';
 import { Loading, ErrorPanel, StatusBadge } from './ui';
 import { Logo } from './brand';
-import { ProducerApp, forgetProducerApp, isProducerOnly } from './producer-app';
+import { FieldSyncStatus, ProducerApp, forgetProducerApp, isProducerOnly } from './producer-app';
 import { useI18n } from './i18n';
 
 // Workspace (docs/UX_UI.md §6): persona + organización activa + permisos efectivos + estado de la
@@ -227,11 +227,12 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     };
   }, [state, orgId, load]);
 
+  const producerOnly = isProducerOnly(state?.perms.organizations ?? [], !!ws?.isPlatformAdmin);
   if (error) return <div className="tl-access"><div className="tl-access-card"><ErrorPanel error={error} onRetry={load} /></div></div>;
   if (!ws) return <div className="tl-access"><div className="tl-access-card"><Loading label={t('Cargando tu espacio de trabajo…')} /></div></div>;
   return (
     <Ctx.Provider value={ws}>
-      <ProducerApp enabled={isProducerOnly(state?.perms.organizations ?? [], ws.isPlatformAdmin)} />
+      <ProducerApp enabled={producerOnly} userId={ws.me.id} orgIds={(state?.perms.organizations ?? []).map((o) => o.organization_id)} />
       <Shell orgId={orgId}>{children}</Shell>
     </Ctx.Provider>
   );
@@ -362,7 +363,7 @@ function Shell({ orgId, children }: { orgId: string | null; children: ReactNode 
               revelar si existe; evita páginas en blanco y no carga datos (UX_UI §6.3, §9.2; P0-027). */}
           {orgId && !ws.activeOrg
             ? <ErrorPanel error={new ApiError(404, { code: 'NOT_FOUND', message: t('El recurso no existe o no está disponible para ti.'), request_id: null })} />
-            : children}
+            : <>{orgId && isProducerOnly(ws.activePerms ? [ws.activePerms] : [], ws.isPlatformAdmin) && <FieldSyncStatus userId={ws.me.id} orgId={orgId} />}{children}</>}
         </main>
       </div>
     </div>

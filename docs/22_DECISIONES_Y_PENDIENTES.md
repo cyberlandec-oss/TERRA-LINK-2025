@@ -216,7 +216,7 @@ cambian. Sigue pendiente D-07.5/D-07.6 y la revisión regulatoria. Contenido y o
 > - **Retirados:** la ruta `/campo-offline`, su sincronización propia, las entregas sin conexión del técnico (§4) y las zonas preparadas por la administración (§5, permiso `field_imagery:manage`).
 > - **Se mantiene:** la corrección de `delivery_code` en la sincronización P0-024.
 > - **Detalle:** ADR-0011, «Corrección 2026-12-29».
-> - **Pendiente:** trabajo sin señal con datos dentro de las pantallas existentes del productor, sobre P0-024.
+> - **Trabajo sin señal del productor (2026-12-29):** dentro de sus pantallas de siempre, sobre P0-024: sesión recordada, datos y mapa satelital guardados al abrirlos con señal, y ubicación, vértices de polígono y fotos encolados que se envían solos al volver la señal. Detalle y límites: ADR-0011.
 
 Motivo del propietario: terminar lo antes posible y **solo en web**. El productor captura en terrenos sin señal y una PWA instalable lo resuelve sin la validación larga de una app nativa en teléfono real.
 1. **App nativa `apps/mobile` (Expo): SUSPENDIDA, no eliminada.**

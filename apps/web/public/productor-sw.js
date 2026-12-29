@@ -1,38 +1,122 @@
 // Terra Link instalada como aplicación del PRODUCTOR (D-59, corregida 2026-12-29). Es la misma plataforma: este service worker
-// no agrega pantallas ni datos propios. Solo guarda las páginas y los archivos de la web que el productor ya abrió, para que la
-// aplicación instalada abra rápido y, sin señal, muestre la última versión de la página en lugar del error del navegador.
-// No intercepta la API ni otros orígenes: los datos siguen viniendo del servidor y su autorización no cambia.
-const CACHE = 'tl-productor-v1';
+// no agrega pantallas. Guarda en el equipo lo que el productor ya abrió con señal, para usarlo en la parcela sin señal:
+//   · páginas y archivos de la web (las páginas, primero la red; los archivos con huella, desde el equipo);
+//   · lecturas de la API (GET) de su sesión: primero la red; sin señal, la última respuesta guardada, marcada con su fecha
+//     (cabecera x-terra-link-guardado) para que la pantalla diga que son datos guardados;
+//   · el estilo y las teselas satelitales del mapa.
+// No guarda escrituras: las capturas sin señal van a la cola de sincronización P0-024 (lib/field-outbox.ts) y el servidor las
+// revalida al enviarlas. Al cerrar sesión, o si entra otro rol, la web borra estas cachés (lib/producer-app.tsx).
+const VERSION = 'v2';
+const PAGES = `tl-productor-paginas-${VERSION}`;
+const DATA = `tl-productor-datos-${VERSION}`;
+const MAPS = `tl-productor-mapa-${VERSION}`;
+const params = new URL(self.location.href).searchParams;
+const API = params.get('api') || '';
+const MAPS_ORIGIN = params.get('maps') || '';
 const SHELL = ['/', '/productor.webmanifest', '/android-chrome-192x192.png', '/android-chrome-512x512.png'];
+// Lecturas que no se sirven desde el equipo: la sesión y el borrador de polígono del servidor (sin señal se captura aparte).
+const NO_CACHE = [/^\/api\/v1\/auth\//, /\/polygon-drafts\//, /\/sync\//, /\/devices$/];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(PAGES).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(caches.keys()
-    .then((keys) => Promise.all(keys.filter((k) => k.startsWith('tl-productor-') && k !== CACHE).map((k) => caches.delete(k))))
+    .then((keys) => Promise.all(keys.filter((k) => k.startsWith('tl-productor-') && ![PAGES, DATA, MAPS].includes(k)).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
+
+const save = (cache, key, res) => { if (res.ok) { const copy = res.clone(); void caches.open(cache).then((c) => c.put(key, copy)); } return res; };
+
+async function staticAsset(request) {
+  const hit = await caches.match(request);
+  return hit || save(PAGES, request, await fetch(request));
+}
+
+async function page(request, path) {
+  try { return save(PAGES, path, await fetch(request)); } catch {
+    return (await caches.match(path)) || (await caches.match('/'));
+  }
+}
+
+async function apiRead(request) {
+  try {
+    const res = await fetch(request);
+    if (res.ok) {
+      const copy = res.clone();
+      const body = await copy.arrayBuffer();
+      const headers = new Headers(copy.headers);
+      headers.set('x-terra-link-guardado', new Date().toISOString());
+      void caches.open(DATA).then((c) => c.put(request.url, new Response(body, { status: 200, headers })));
+    }
+    return res;
+  } catch (e) {
+    const hit = await caches.match(request.url, { cacheName: DATA });
+    if (hit) return hit;
+    throw e;
+  }
+}
+
+async function mapRead(request, url) {
+  if (url.pathname.startsWith('/satelite/')) { // teselas: no cambian, primero el equipo
+    const hit = await caches.match(request.url, { cacheName: MAPS });
+    if (hit) return hit;
+    const res = await fetch(request);
+    if (res.status === 200) { const copy = res.clone(); void caches.open(MAPS).then((c) => c.put(request.url, copy)); }
+    return res;
+  }
+  try { return save(MAPS, request.url, await fetch(request)); } catch {
+    const hit = await caches.match(request.url, { cacheName: MAPS });
+    if (hit) return hit;
+    throw new Error('sin mapa guardado');
+  }
+}
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return; // API, mapas y demás: sin tocar
-  if (url.pathname.startsWith('/_next/static/')) {
-    // Archivos con huella en el nombre: no cambian, se sirven desde el equipo si ya están.
-    event.respondWith(caches.match(request).then((hit) => hit || fetch(request).then((res) => {
-      if (res.ok) { const copy = res.clone(); void caches.open(CACHE).then((c) => c.put(request, copy)); }
-      return res;
-    })));
+  if (url.origin === self.location.origin) {
+    if (url.pathname.startsWith('/_next/static/')) event.respondWith(staticAsset(request));
+    else if (request.mode === 'navigate') event.respondWith(page(request, url.pathname));
     return;
   }
-  if (request.mode === 'navigate') {
-    // Páginas: primero la red (siempre la versión vigente); sin señal, la última guardada de esa página o el inicio.
-    event.respondWith(fetch(request).then((res) => {
-      if (res.ok) { const copy = res.clone(); void caches.open(CACHE).then((c) => c.put(url.pathname, copy)); }
-      return res;
-    }).catch(() => caches.match(url.pathname).then((hit) => hit || caches.match('/'))));
+  if (API && url.origin === API && url.pathname.startsWith('/api/v1/') && !NO_CACHE.some((r) => r.test(url.pathname))) {
+    event.respondWith(apiRead(request));
+    return;
+  }
+  if (MAPS_ORIGIN && url.origin === MAPS_ORIGIN && (url.pathname === '/estilo.json' || url.pathname.startsWith('/satelite/'))) {
+    event.respondWith(mapRead(request, url));
+  }
+});
+
+// La web pide guardar de antemano las páginas del productor y las teselas alrededor de sus parcelas mientras hay señal.
+self.addEventListener('message', (event) => {
+  const msg = event.data || {};
+  if (msg.type === 'precache-pages' && Array.isArray(msg.paths)) {
+    event.waitUntil((async () => {
+      const cache = await caches.open(PAGES);
+      for (const path of msg.paths) {
+        try {
+          const res = await fetch(path, { credentials: 'same-origin' });
+          if (!res.ok) continue;
+          const html = await res.clone().text();
+          await cache.put(path, res);
+          // Los archivos que esa página necesita para funcionar (scripts y estilos con huella).
+          const assets = [...html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g)].map((m) => m[1]);
+          for (const a of new Set(assets)) if (!(await cache.match(a))) await cache.add(a).catch(() => undefined);
+        } catch { /* sin señal: se intentará la próxima vez */ }
+      }
+    })());
+  }
+  if (msg.type === 'precache-tiles' && Array.isArray(msg.urls)) {
+    event.waitUntil((async () => {
+      const cache = await caches.open(MAPS);
+      for (const u of msg.urls) {
+        if (await cache.match(u)) continue;
+        try { const res = await fetch(u); if (res.status === 200) await cache.put(u, res); } catch { return; }
+      }
+    })());
   }
 });

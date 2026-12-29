@@ -8,6 +8,9 @@ import { accuracyLabel } from './location-capture';
 import { GeometrySketch } from './plots';
 import { type MyLocation } from './mi-ubicacion';
 import { ErrorPanel, StatusBadge } from './ui';
+import { OUTBOX_EVENT, PROVIDER_DETAIL, discard, enqueue, isOffline, list, type OutboxItem } from './field-outbox';
+import { producerAppEnabled } from './producer-app';
+import { useWorkspace } from './workspace';
 
 const MapCapture = dynamic(() => import('./map-capture').then((m) => m.MapCapture), { ssr: false });
 
@@ -55,10 +58,16 @@ export function accuracySummaryLabel(a: Pick<Draft['accuracy_summary'], 'with_ac
   return a.without_accuracy > 0 ? `${base} ${t('(resumen incompleto)')}` : base;
 }
 
-export function PolygonCapture({ orgId, plotId, plotVersion, onConfirmed }: {
-  orgId: string; plotId: string; plotVersion: number; onConfirmed: () => Promise<void>;
+export function PolygonCapture({ orgId, plotId, plotVersion, onConfirmed, plotLabel = '' }: {
+  orgId: string; plotId: string; plotVersion: number; onConfirmed: () => Promise<void>; plotLabel?: string;
 }) {
   const { t, dt, num, locale } = useI18n();
+  const ws = useWorkspace();
+  // Productor sin señal: los vértices se guardan en este teléfono como operaciones P0-024 (PLOT_POLYGON_VERTEX_ADD) de una
+  // misma captura; al enviarse, el servidor abre con ellos un borrador de polígono que luego se revisa y confirma aquí con señal.
+  const [offline, setOffline] = useState(false);
+  const [localVerts, setLocalVerts] = useState<OutboxItem[]>([]);
+  const captureKey = `tl_poligono_${ws.me.id}_${plotId}`;
   const [draft, setDraft] = useState<Draft | null | undefined>(undefined);
   const [capture, setCapture] = useState<Capture>({ kind: 'idle' });
   const [busy, setBusy] = useState(false);
@@ -71,14 +80,53 @@ export function PolygonCapture({ orgId, plotId, plotVersion, onConfirmed }: {
   const base = `/api/v1/organizations/${orgId}`;
   const ISSUE: Record<string, string> = { LESS_THAN_3_DISTINCT_VERTICES: t('Se necesitan al menos 3 vértices distintos.') };
 
+  const loadLocal = useCallback(async () => {
+    const items = (await list(ws.me.id, orgId).catch(() => [] as OutboxItem[])).filter((i) => i.op.operation_type === 'PLOT_POLYGON_VERTEX_ADD' && i.plot_id === plotId && i.state !== 'ATTENTION');
+    setLocalVerts(items.sort((a, b) => Number(a.op.payload.vertex_seq) - Number(b.op.payload.vertex_seq)));
+    return items;
+  }, [ws.me.id, orgId, plotId]);
   const reload = useCallback(async () => {
     try {
       const r = await api<{ draft: Draft | null }>(`${base}/plots/${plotId}/polygon-drafts/current`);
       setDraft(r.draft);
       setError(null);
-    } catch (e) { setError(e as ApiError); }
-  }, [base, plotId]);
+      setOffline(false);
+      // Sin borrador en el servidor y nada pendiente: la captura sin señal terminó (se confirmó o se canceló).
+      if (!r.draft && !(await loadLocal()).length) localStorage.removeItem(captureKey);
+    } catch (e) {
+      if (isOffline(e) && producerAppEnabled()) { setOffline(true); await loadLocal(); return; }
+      setError(e as ApiError);
+    }
+  }, [base, plotId, loadLocal, captureKey]);
   useEffect(() => { void reload(); return () => { cancelled.current = true; }; }, [reload]);
+  useEffect(() => { const f = () => { void loadLocal(); }; window.addEventListener(OUTBOX_EVENT, f); return () => window.removeEventListener(OUTBOX_EVENT, f); }, [loadLocal]);
+
+  async function saveLocalVertex(sample: Sample) {
+    const stored = JSON.parse(localStorage.getItem(captureKey) ?? 'null') as null | { capture_id: string; last_seq: number; last_op: string };
+    const capture = stored ?? { capture_id: crypto.randomUUID(), last_seq: 0, last_op: '' };
+    const seq = capture.last_seq + 1;
+    await enqueue({
+      operation_id: sample.operation_id, user_id: ws.me.id, organization_id: orgId, plot_id: plotId,
+      label: t('Vértice {n} del polígono de la parcela {p}', { n: seq, p: plotLabel || plotId.slice(0, 8) }),
+      op: { operation_id: sample.operation_id, operation_type: 'PLOT_POLYGON_VERTEX_ADD', entity_id: plotId, base_version: plotVersion,
+        depends_on: capture.last_op ? [capture.last_op] : [], captured_at: sample.captured_at,
+        payload: { plot_id: plotId, latitude: sample.latitude, longitude: sample.longitude, accuracy_m: sample.accuracy_m, acquired_at: sample.captured_at,
+          source: 'DEVICE_LOCATION_SERVICE', provider_detail: PROVIDER_DETAIL, mocked: null, capture_id: capture.capture_id, vertex_seq: seq } },
+    });
+    localStorage.setItem(captureKey, JSON.stringify({ capture_id: capture.capture_id, last_seq: seq, last_op: sample.operation_id }));
+    setCapture({ kind: 'idle' });
+    setNotice(t('Vértice {n} guardado en este teléfono.', { n: seq }));
+    await loadLocal();
+  }
+  async function undoLocalVertex() {
+    const last = localVerts[localVerts.length - 1];
+    if (!last || last.state !== 'PENDING') return;
+    await discard(last.operation_id);
+    const prev = localVerts[localVerts.length - 2];
+    const stored = JSON.parse(localStorage.getItem(captureKey) ?? 'null') as null | { capture_id: string; last_seq: number };
+    if (stored) localStorage.setItem(captureKey, JSON.stringify({ capture_id: stored.capture_id, last_seq: stored.last_seq - 1, last_op: prev?.operation_id ?? '' }));
+    await loadLocal();
+  }
 
   async function run(fn: () => Promise<void>) {
     setBusy(true); setError(null); setNotice(null);
@@ -158,6 +206,50 @@ export function PolygonCapture({ orgId, plotId, plotVersion, onConfirmed }: {
     await onConfirmed();
   });
 
+  if (offline) {
+    const pts = localVerts.map((i) => [Number(i.op.payload.longitude), Number(i.op.payload.latitude)]);
+    const localSketch = pts.length >= 2 ? { type: 'Polygon', coordinates: [[...pts, pts[0]]] } : pts.length === 1 ? { type: 'Point', coordinates: pts[0] } : null;
+    return (
+      <div className="capture polygon-capture" aria-live="polite">
+        <h3>{t('Capturar polígono')}</h3>
+        <div className="alert info" role="status">
+          <p className="alert-title">{t('Sin señal: los vértices se guardan en este teléfono.')}</p>
+          <p>{t('Recorre el borde y guarda un vértice en cada esquina. Al volver la señal se envían solos y forman un borrador de polígono; después lo revisas y confirmas aquí, con señal. Hasta entonces no es una versión de la parcela.')}</p>
+        </div>
+        {notice && <p className="alert valid" role="status">{notice}</p>}
+        <p className="muted">{t(localVerts.length === 1 ? '{n} vértice guardado en este teléfono, pendiente de enviar' : '{n} vértices guardados en este teléfono, pendientes de enviar', { n: localVerts.length })}</p>
+        {localSketch && <GeometrySketch geometry={localSketch} label={t('Vista previa de los vértices guardados en este teléfono ({n})', { n: localVerts.length })} />}
+        {capture.kind === 'idle' && (
+          <div className="actions">
+            <button type="button" onClick={locate}>{t('Añadir vértice')}</button>
+            <button type="button" className="secondary" onClick={() => void undoLocalVertex()} disabled={!localVerts.length || localVerts[localVerts.length - 1].state !== 'PENDING'}>{t('Deshacer último')}</button>
+            <button type="button" className="secondary" onClick={() => void reload()}>{t('Reintentar con señal')}</button>
+          </div>
+        )}
+        {capture.kind === 'requesting' && <p className="muted" role="status">{t('Obteniendo ubicación… Si el navegador lo pregunta, permite el acceso.')}</p>}
+        {capture.kind === 'failed' && (
+          <div className="error" role="alert"><p>{capture.message}</p>
+            <div className="actions"><button type="button" onClick={locate}>{t('Intentar de nuevo')}</button><button type="button" className="secondary" onClick={() => setCapture({ kind: 'idle' })}>{t('Cerrar')}</button></div>
+          </div>
+        )}
+        {capture.kind === 'review' && (
+          <div className="card capture-review">
+            <p className="alert-title">{t('Revisa el vértice antes de guardarlo')}</p>
+            <dl className="props">
+              <dt>{t('Latitud')}</dt><dd>{capture.sample.latitude}</dd>
+              <dt>{t('Longitud')}</dt><dd>{capture.sample.longitude}</dd>
+              <dt>{t('Precisión horizontal')}</dt><dd>{accuracyLabel(capture.sample.accuracy_m, t, num)}</dd>
+              <dt>{t('Hora de adquisición')}</dt><dd>{dt(capture.sample.captured_at)}</dd>
+            </dl>
+            <div className="actions">
+              <button type="button" onClick={() => void saveLocalVertex(capture.sample)}>{t('Guardar vértice en este teléfono')}</button>
+              <button type="button" className="secondary" onClick={() => setCapture({ kind: 'idle' })}>{t('Descartar')}</button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
   if (draft === undefined) return error ? <ErrorPanel error={error} /> : <p className="muted">{t('Cargando borrador de polígono…')}</p>;
 
   const included = draft?.vertices.filter((v) => !v.excluded) ?? [];
@@ -170,7 +262,7 @@ export function PolygonCapture({ orgId, plotId, plotVersion, onConfirmed }: {
   return (
     <div className="capture polygon-capture" aria-live="polite">
       <h3>{t('Capturar polígono')}</h3>
-      <p className="field-help">{t('Recorre el borde de la parcela y guarda un vértice en cada esquina. El borrador se guarda en el servidor: si recargas la página, lo recuperas. No funciona sin conexión.')}</p>
+      <p className="field-help">{t('Recorre el borde de la parcela y guarda un vértice en cada esquina. El borrador se guarda en el servidor: si recargas la página, lo recuperas. Sin señal, en la aplicación instalada del productor, los vértices se guardan en el teléfono y se envían al volver la conexión.')}</p>
       {notice && <p className="alert valid" role="status">{notice}</p>}
       {error && <ErrorPanel error={error} />}
       {error?.status === 409 && <p className="muted">{t('El borrador cambió en otra pestaña o dispositivo; se recargó la versión actual.')}</p>}

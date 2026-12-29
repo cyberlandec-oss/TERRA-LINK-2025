@@ -10,7 +10,7 @@ test.describe.configure({ mode: 'serial' });
 
 const ADMIN = { email: 'admin-app@e2e.local', password: randomBytes(12).toString('base64url') };
 const PROD = { email: 'productor-app@e2e.local', password: randomBytes(12).toString('base64url') };
-let adminTok = ''; let prodTok = ''; let orgId = '';
+let adminTok = ''; let prodTok = ''; let orgId = ''; let plotA = ''; let plotB = '';
 
 async function api(path: string, init: { method?: string; body?: unknown; token?: string } = {}) {
   const res = await fetch(`${API_URL}${path}`, { method: init.method ?? 'GET', headers: { 'content-type': 'application/json', ...(init.token ? { authorization: `Bearer ${init.token}` } : {}) }, body: init.body === undefined ? undefined : JSON.stringify(init.body) });
@@ -43,6 +43,8 @@ test('preparación: organización, administración y productor vinculado', async
   const p = (await api(`${base}/producers`, { method: 'POST', token: adminTok, body: { producer_code: 'APP-P', legal_name: 'Finca App (sintética)' } })).id;
   const det = await api(`${base}/producers/${p}`, { token: adminTok });
   await api(`${base}/producers/${p}/self-membership`, { method: 'PUT', token: adminTok, body: { expected_version: det.row_version, membership_id: mem, reason: 'Alta del productor en la plataforma' } });
+  plotA = (await api(`${base}/plots`, { method: 'POST', token: adminTok, body: { producer_id: p, plot_code: 'APP-A', crop: 'Cacao' } })).id;
+  plotB = (await api(`${base}/plots`, { method: 'POST', token: adminTok, body: { producer_id: p, plot_code: 'APP-B', crop: 'Cacao' } })).id;
 });
 
 test('productor: la web se declara instalable (manifiesto + service worker) y abre sin señal la página ya vista', async ({ browser }) => {
@@ -58,10 +60,71 @@ test('productor: la web se declara instalable (manifiesto + service worker) y ab
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await ctx.setOffline(true);
   await page.reload();
-  // La página de la plataforma (no el dinosaurio del navegador) abre desde el equipo; los datos que pida a la API dirán que no hay conexión.
-  await expect(page.getByText('Sin conexión con el servidor.')).toBeVisible();
-  await expect(page.getByRole('button', { name: /Reintentar/ })).toBeVisible();
+  // La página de la plataforma (no el dinosaurio del navegador) abre desde el equipo, con los datos guardados y su fecha.
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByText(/Estás viendo datos guardados en este teléfono el/)).toBeVisible();
   await ctx.setOffline(false);
+  await ctx.close();
+});
+
+// 1×1 PNG sin metadatos (solo IHDR, IDAT, IEND).
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC', 'base64');
+
+test('productor sin señal: ubicación, vértices y foto quedan en el teléfono y se envían solos al volver la señal', async ({ browser }) => {
+  const ctx = await browser.newContext({ geolocation: { latitude: -1.0461, longitude: -79.4672, accuracy: 8 }, permissions: ['geolocation'] });
+  await ctx.addInitScript(([t]) => { if (!localStorage.getItem('tl_token_productor')) sessionStorage.setItem('tl_token', t); localStorage.setItem('tl_lang', 'es'); }, [prodTok] as const);
+  const page = await ctx.newPage();
+  const captura = `/organizaciones/${orgId}/captura`;
+  await page.goto(captura);
+  await page.waitForFunction(async () => !!navigator.serviceWorker.controller || (await navigator.serviceWorker.getRegistrations()).some((r) => r.active?.scriptURL.includes('/productor-sw.js')));
+  // Con señal: abrir las dos parcelas (así quedan guardadas sus lecturas en el equipo).
+  await page.reload();
+  for (const [code, id] of [['APP-A', plotA], ['APP-B', plotB]]) {
+    await page.locator('#cap-plotsel').selectOption(id);
+    await expect(page.getByRole('heading', { name: new RegExp(`Ubicación y revisión: ${code}`) })).toBeVisible();
+  }
+  await page.waitForTimeout(1500);
+
+  await ctx.setOffline(true);
+  await page.reload();
+  await expect(page.getByText(/Estás viendo datos guardados en este teléfono el/)).toBeVisible();
+  // 1) Ubicación de APP-A
+  await page.locator('#cap-plotsel').selectOption(plotA);
+  await page.getByRole('button', { name: /Ubicación del navegador/ }).click();
+  await page.getByRole('button', { name: 'Capturar ubicación' }).click();
+  await page.getByRole('button', { name: 'Guardar como nueva versión' }).click();
+  await expect(page.getByText('Sin señal: la ubicación quedó guardada en este teléfono.')).toBeVisible();
+  // 2) Foto de APP-A
+  await page.locator('#fe-file').setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: PNG });
+  await page.locator('#fe-title-in').fill('Foto del lindero');
+  await page.getByRole('button', { name: 'Subir evidencia' }).click();
+  await expect(page.getByText(/Sin señal: la foto quedó guardada en este teléfono/)).toBeVisible();
+  // 3) Tres vértices de APP-B
+  await page.locator('#cap-plotsel').selectOption(plotB);
+  await page.getByRole('button', { name: /Polígono por vértices/ }).click();
+  await expect(page.getByText('Sin señal: los vértices se guardan en este teléfono.')).toBeVisible();
+  for (const [lat, lon] of [[-1.0461, -79.4672], [-1.0461, -79.4662], [-1.0471, -79.4662]]) {
+    await ctx.setGeolocation({ latitude: lat, longitude: lon, accuracy: 6 });
+    await page.getByRole('button', { name: 'Añadir vértice' }).click();
+    await page.getByRole('button', { name: 'Guardar vértice en este teléfono' }).click();
+    await expect(page.getByRole('button', { name: 'Añadir vértice' })).toBeVisible();
+  }
+  await expect(page.getByText('5 capturas guardadas en este teléfono, pendientes de enviar.')).toBeVisible();
+
+  // Vuelve la señal: se envían solas.
+  await ctx.setOffline(false);
+  await expect(page.getByText(/capturas? guardadas? en este teléfono, pendientes? de enviar/)).toHaveCount(0, { timeout: 30_000 });
+  await expect(page.getByText('El servidor no aceptó estas capturas hechas sin señal:')).toHaveCount(0);
+  const base = `/api/v1/organizations/${orgId}`;
+  const a = await api(`${base}/plots/${plotA}`, { token: adminTok });
+  expect(a.current_version?.geometry?.type).toBe('Point');
+  const docs = await api(`${base}/documents?owner_type=plot&owner_id=${plotA}`, { token: adminTok });
+  expect((docs as Array<{ document_type: string }>).some((d) => d.document_type === 'FIELD_PHOTO')).toBe(true);
+  const draft = await api(`${base}/plots/${plotB}/polygon-drafts/current`, { token: adminTok });
+  expect(draft.draft?.vertices?.filter((v: { excluded: boolean }) => !v.excluded).length).toBe(3);
+  // Con señal, el borrador aparece en la pantalla de siempre para revisarlo y confirmarlo.
+  await page.getByRole('button', { name: 'Reintentar con señal' }).click();
+  await expect(page.getByText('Borrador abierto')).toBeVisible();
   await ctx.close();
 });
 

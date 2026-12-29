@@ -7,6 +7,9 @@ import { AVAILABILITY, type Doc } from './documents';
 import { useI18n } from './i18n';
 import { hasImageMetadata, stripImageMetadata } from './image-metadata';
 import { Alert, EmptyState, ErrorPanel, StatusBadge } from './ui';
+import { enqueue, isOffline, sha256Hex } from './field-outbox';
+import { producerAppEnabled } from './producer-app';
+import { useWorkspace } from './workspace';
 
 // A-01 — Evidencias del recorrido de campo adjuntas a la PARCELA (foto, croquis, acta).
 //   · Se suben con el mismo servicio de documentos: escáner antimalware, límites, versiones y alcance por titular.
@@ -15,8 +18,10 @@ import { Alert, EmptyState, ErrorPanel, StatusBadge } from './ui';
 //     comentarios (solo se conserva la orientación) como «Fotografía de campo» (dato personal); el original NO se toca y el servidor
 //     rechaza una imagen que aún traiga metadatos. Actas y croquis en PDF van como «Evidencia del recorrido».
 
-export function FieldEvidence({ orgId, plotId, canUpload }: { orgId: string; plotId: string; canUpload: boolean }) {
+export function FieldEvidence({ orgId, plotId, canUpload, plotLabel = '' }: { orgId: string; plotId: string; canUpload: boolean; plotLabel?: string }) {
   const { t, dt, num } = useI18n();
+  const ws = useWorkspace();
+  const [queued, setQueued] = useState<string | null>(null);
   const [docs, setDocs] = useState<Doc[] | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [denied, setDenied] = useState(false);
@@ -73,6 +78,24 @@ export function FieldEvidence({ orgId, plotId, canUpload }: { orgId: string; plo
       await load();
     } catch (err) {
       const ae = err as ApiError;
+      // Sin señal (solo el productor): una FOTO queda en la cola de sincronización P0-024 con la copia ya sin metadatos; el
+      // archivo se sube cuando el servidor acepta el registro (comprueba tamaño, SHA-256 y metadatos). Un PDF necesita señal.
+      if (isOffline(ae) && producerAppEnabled() && docType === 'FIELD_PHOTO') {
+        const opId = op.current ?? crypto.randomUUID();
+        const mimeType = blob.type || (fileName.endsWith('.png') ? 'image/png' : 'image/jpeg');
+        await enqueue({
+          operation_id: opId, user_id: ws.me.id, organization_id: orgId, plot_id: plotId, file: blob,
+          label: t('Foto «{t}» de la parcela {p}', { t: title.trim(), p: plotLabel || plotId.slice(0, 8) }),
+          op: { operation_id: opId, operation_type: 'PLOT_PHOTO_ATTACH', entity_id: plotId, base_version: null, depends_on: [], captured_at: new Date().toISOString(),
+            payload: { plot_id: plotId, sha256: await sha256Hex(blob), size_bytes: blob.size, mime_type: mimeType, caption: title.trim().slice(0, 160) } },
+        });
+        setQueued(file.name); setStripped(removed); setFile(null); setTitle(''); op.current = null;
+        return;
+      }
+      if (isOffline(ae) && producerAppEnabled()) {
+        setError(new ApiError(0, { code: 'NETWORK', message: t('Sin señal: los PDF (actas, croquis) se suben con conexión. Las fotos JPEG o PNG sí se guardan en este teléfono para enviarlas después.'), request_id: null }));
+        return;
+      }
       if (!(ae.status === 0 || ae.status >= 500)) op.current = null; // un rechazo exige otro archivo; un corte se reintenta igual
       setError(ae);
     } finally { setBusy(false); }
@@ -109,10 +132,11 @@ export function FieldEvidence({ orgId, plotId, canUpload }: { orgId: string; plo
       {canUpload && (
         <form onSubmit={submit} className="stack" aria-label={t('Adjuntar una evidencia')}>
           <h3>{t('Adjuntar una evidencia')}</h3>
+          {queued && <Alert tone="info" title={t('Sin señal: la foto quedó guardada en este teléfono ({f}).', { f: queued })}><p>{t('Se enviará sola cuando vuelva la conexión, ya sin metadatos. Hasta entonces no aparece en la lista de evidencias.')}</p></Alert>}
           {done && <Alert tone="valid" title={t('Evidencia recibida: {f}', { f: done })}><p>{t('Queda pendiente del análisis antimalware; no estará disponible hasta que salga limpio.')}</p>{stripped !== null && <p>{stripped ? t('Se quitaron los metadatos de la copia subida; tu archivo original no se modificó.') : t('La foto no traía metadatos que quitar.')}</p>}</Alert>}
           <label htmlFor="fe-file">{t('Archivo (PDF, JPEG o PNG)')}</label>
           <input id="fe-file" type="file" required accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-            onChange={(e) => { setFile(e.target.files?.[0] ?? null); op.current = null; setError(null); setDone(null); setStripped(null); }} />
+            onChange={(e) => { setFile(e.target.files?.[0] ?? null); op.current = null; setError(null); setDone(null); setQueued(null); setStripped(null); }} />
           <label htmlFor="fe-title-in">{t('Título')}</label>
           <input id="fe-title-in" required minLength={3} maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} />
           <p className="field-help">{t('Las fotos se suben como «Fotografía de campo»: se prepara una copia sin metadatos (EXIF/XMP: ubicación, dispositivo, hora). Tu archivo original no se modifica y sigue en tu equipo; la copia tiene otro SHA-256. La ubicación de la parcela se registra aparte, con su procedencia.')}</p>

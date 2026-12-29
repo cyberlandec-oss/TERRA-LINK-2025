@@ -25,7 +25,8 @@ import { Alert } from './ui';
 //   · Teclado: el mapa es enfocable (flechas desplazan, + y − acercan); «Fijar vértice en la mira» y Enter colocan un vértice en el
 //     centro; cada vértice además se corrige en la tabla de coordenadas. La revisión del servidor y la confirmación son las de siempre.
 
-export const MAPS_URL = (process.env.NEXT_PUBLIC_MAPS_URL ?? 'http://localhost:8090').replace(/\/$/, '');
+export { MAPS_URL } from './map-capture-config';
+import { MAPS_URL } from './map-capture-config';
 
 interface LonLat { lon: number; lat: number }
 interface MapMeta { fecha_extracto?: string; fuente?: string; cobertura?: string; limites?: string }

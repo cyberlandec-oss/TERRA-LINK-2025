@@ -33,6 +33,11 @@ export default function LoginPage() {
   const [sso, setSso] = useState<{ enabled: boolean; label: string | null } | null>(null);
 
   useEffect(() => {
+    // Aplicación instalada del productor: su sesión se recuerda en este equipo (también sin señal); se entra directamente.
+    if (session.remembered()) router.replace('/organizaciones');
+  }, [router]);
+
+  useEffect(() => {
     // Si no responde, simplemente no se ofrece el acceso federado: el local no depende de esto.
     api<{ enabled: boolean; label: string | null }>('/api/v1/auth/sso/config').then(setSso).catch(() => setSso(null));
   }, []);

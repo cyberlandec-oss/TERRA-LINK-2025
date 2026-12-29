@@ -4,6 +4,10 @@
 
 El cierre de la plataforma es exclusivamente **web/PWA**. El propietario reemplaza el gate Android físico por pruebas de navegador persistente: preparación online, imagen satelital local, autorización de campo independiente del JWT, captura/evidencia recuperable sin servidor, sincronización idempotente y conflictos/rechazos sin pérdida. Ver [ADR-0010](adr/0010-campo-offline-web.md). La política histórica D-40 de una hora queda reabierta para esta nueva autorización de jornada; no se extiende la sesión online. Los bloques móviles siguientes se conservan como antecedentes, no como promesa de capacidad PWA. Implementación y validación del recorrido web están **pendientes** hasta registrar resultados sobre SHA. El importador multiformato mantiene su flujo conectado. **Corrección 2026-12-29:** la ruta aparte `/campo-offline` se retiró; la PWA es la misma plataforma instalable solo para el productor (ADR-0011, D-59).
 
+## Estado vigente — 2026-12-29 (D-59 corregida)
+
+La aplicación instalable es **la misma plataforma web, solo para el productor**. Sin señal, el productor sigue en sus pantallas de siempre: ve lo que abrió con señal (finca, parcelas, documentos, entregas, mapa satelital alrededor de sus parcelas) y en «Captura de campo» registra ubicación, vértices de polígono y fotos que quedan en el teléfono (IndexedDB) y se envían solos por la sincronización **P0-024** (`sync/push`, idempotente; el servidor revalida todo). Rechazos y conflictos quedan visibles con su motivo. Las secciones anteriores sobre `/campo-offline` (PIN, permiso de jornada, `field-offline/sync`) describen un mecanismo **retirado**. Detalle y límites: [ADR-0011](adr/0011-campo-offline-web.md), «Corrección 2026-12-29».
+
 FUENTE: S1 §§45–48 y S3 §18. La arquitectura móvil y sus librerías se confirman en repo. SQLite es propuesta de la fuente; preservar almacenamiento real si ofrece las garantías y hay ADR.
 
 ## Flujo
