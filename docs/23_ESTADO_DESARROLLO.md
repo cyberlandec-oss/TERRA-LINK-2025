@@ -1,5 +1,434 @@
 # Estado compartido de desarrollo
 
+## Hallazgo H7: el formulario de subida conservaba los datos del documento anterior — DONE_LOCAL (validado sobre `1e96d25`, 2026-12-30)
+- **Origen.** Al grabar el video didáctico, el RUC y la declaración juramentada de la productora de ejemplo heredaron la fecha de vencimiento de la cédula: tras registrar un documento, el formulario conservaba tipo, título, emisor y fechas.
+- **Corrección.** `lib/document-upload.tsx` vacía tipo, título, emisor, fechas y archivo tras un registro exitoso (el titular fijo de la ficha se conserva). En la ficha del productor, el motivo de la baja o reactivación tiene etiqueta propia («Motivo de la baja (queda en el historial)»), distinta del responsable asignado.
+- **Pruebas dirigidas.** `documentos-organizacion.spec.ts` comprueba el formulario vacío y el botón deshabilitado tras subir; `productores.spec.ts` actualizado; 27/27 con legalidad-soportes y mi-finca.
+- **Validación.** `1e96d25` **APROBADA** (`validation-results/2026-12-30T16-39-38-347Z`; API 1423, web 39, mcp 20, E2E 292).
+- **Despliegue local comprobado.** Web reconstruida con `.env` y reiniciada. En el navegador, tras subir un documento ficticio de la organización («Verificación H7: formulario se limpia (ejemplo)»), título, vencimiento y tipo quedaron vacíos y el botón deshabilitado; la etiqueta del motivo de la baja se muestra correctamente.
+- **Datos de ejemplo.** Los dos documentos afectados se corrigen con versiones nuevas, sin vencimiento heredado (toma `d03b-correccion` del video); las versiones anteriores se conservan.
+
+## Hallazgos H1–H5 del recorrido por roles (video de la demostración) — DONE_LOCAL (validado sobre `fa1b3e0`, 2026-12-30)
+- **Origen.** Al grabar el recorrido completo por roles aparecieron cinco fallos de uso; se corrigen antes de grabar el video didáctico.
+- **H1 Identidad del productor.** Migración aditiva `0102`: tipos `PRODUCER_IDENTITY` (cédula o pasaporte), `PRODUCER_TAX_REGISTRY` (RUC, régimen RIMPE; el RISE no existe desde 2022) y `PRODUCER_SWORN_STATEMENT`, solo para productor y como datos personales. Guía documental «Identificación del productor» (orientativa). La ficha del productor ahora muestra la evidencia de campo (`FIELD_EVIDENCE`).
+- **H2 Legalidad por parcela.** «Preparar» es idempotente (bloqueo consultivo; reutiliza la evaluación abierta) y `GET /legal-assessments?plot_id=` lista las evaluaciones; la pantalla del perfil jurídico permite elegir la parcela y revisar cada requisito con procedencia, admisibilidad y resultado. `fa1b3e0`: el selector usa el productor anidado de la lista de parcelas y conserva la evidencia ya registrada en una versión anterior.
+- **H3 Proceso.** El tipo de proceso ya no tiene valor por defecto: es obligatorio elegirlo.
+- **H4 Despacho.** Un embarque despachado muestra «Comprobaciones al despachar» con la evaluación registrada en la transacción (`mode AT_DISPATCH`), no una reevaluación en vivo; el expediente DD indica en qué embarque e instantánea se despachó.
+- **H5 Suficiencia satelital.** Marcar SUFFICIENT con una señal desfavorable del proveedor (riesgo distinto de bajo, cobertura parcial o no cubierta) exige reconocerla y justificar con al menos 30 caracteres; si no, 422 `PROVIDER_SIGNAL_NOT_ACKNOWLEDGED`. La auditoría guarda las señales y el reconocimiento. Los datos siguen siendo del proveedor.
+- **Validación.** `11d9e07` APROBADA (`validation-results/2026-12-30T14-40-50-166Z`, E2E 292) → la comprobación en el despliegue reveló tres defectos visuales (selector sin nombre del productor, evidencia previa no preseleccionada, botones de opción estirados) → candidato `fa1b3e0` **APROBADA** (`validation-results/2026-12-30T15-25-44-282Z`: integración 136 archivos, E2E 292/292).
+- **Despliegue local comprobado.** Migración `0102` aplicada; API, worker y web reconstruidos. Comprobado en el navegador: tipos de identidad en el formulario de la ficha, guía, evidencia de campo visible; EMB-2026-00003 con «Comprobaciones al despachar»; DD-2026-00003 con el aviso de despacho (instantánea 4); en DEMO-PAR-011 la suficiencia exige el reconocimiento; el perfil jurídico elige «DEMO-PAR-011 · Rosa Cedeño (ejemplo)», reutiliza la evaluación vigente y preselecciona la evidencia existente.
+- **Pendientes.** Las instituciones citadas en la guía son orientativas (confirmación del propietario). No acredita producción ni conformidad EUDR.
+
+## D-64: pasaporte de origen con QR para el empaque y QR internos en la cadena — DONE_LOCAL (validado sobre `fd9a217`, 2026-12-30)
+- **Pedido del propietario.** Ofrecer a fabricantes de chocolate, manteca de cacao y otros elaborados un QR en el empaque para que el consumidor europeo vea el origen del cacao, mostrando solo lo que autorizan la exportadora y el comprador. Decisión `docs/decisiones/D-64-PASAPORTE-ORIGEN-CONSUMIDOR.md`; evidencia `docs/qa/EVIDENCIA_PASAPORTE_ORIGEN_QR_2026-12-30.md`.
+- **Qué hay.** Doble autorización (exportadora propone, marca aprueba con su marca y producto); solo expedientes READY y aprobados; lista blanca de bloques; contenido congelado con SHA-256; retiro por cualquiera de las partes; página pública `/p/<token>` en español, inglés y alemán; QR vectorial y hoja de etiquetas. QR internos en entrega, parcela, embarque, productor e instantánea DD, con etiqueta imprimible; el comprador que escanea llega a su concesión.
+- **Validación.** `65f47bd` FALLIDA (inventario A-11 sin la ruta pública) → `3bb5b91` APROBADA → `fd9a217` **APROBADA** (API 1420, web 39, mcp 20, E2E 283), tras corregir un 500 del bloque de procesos que reveló la demostración.
+- **Demostración local.** PAS-2026-00001 del lote A (DD-2026-00003, instantánea 4) aprobado por el comprador como «Chocolates Europa · Tableta 70 % cacao Ecuador · Manabí»; página pública sin sesión, cero fugas de nombres, códigos o coordenadas; el QR decodifica al enlace público. 17/17 comprobaciones. Migración `0101` aditiva aplicada a la base local.
+- **Pendientes.** Dominio público para `WEB_ORIGIN` antes de imprimir empaques; revisión jurídica de los textos al consumidor (externo); mezclas de varios lotes y mapa, fuera de alcance. No es certificación, ni DDS, ni conformidad EUDR.
+
+## Ejemplo completo de la cadena con debida diligencia en el DEMO (2026-12-29) — demostración local, sin cambios de código
+- **Pedido del propietario.** Analizar todas las parcelas de ejemplo, llenar datos y documentos ficticios por rol y recorrer la cadena hasta el comprador europeo. Evidencia: `docs/qa/EVIDENCIA_EJEMPLO_COMPLETO_CADENA_DD_2026-12-29.md`; scripts `e2e/review/ejemplo-completo/`; capturas `docs/qa/capturas/ejemplo-completo/`.
+- **Análisis satelital real.** 13 parcelas de 9 productores con Whisp, 254 indicadores cada una; ninguna muestra pérdida ni alertas después de 2020.
+- **Documentos.** 144 documentos ficticios, cada uno con la marca «EJEMPLO — DOCUMENTO FICTICIO» y aceptado por otra persona. Las 13 parcelas tienen su evaluación legal 9/9.
+- **Cadena física.**
+  - 9 entregas: 5 en baba y 4 secas, con peso de báscula, humedad, fermentación e impurezas.
+  - Beneficio del cacao en baba: 2.041,7 kg → 786,1 kg seco, rendimiento 38,5 %, humedad final 7 %BH.
+- **Resultado de la diligencia.**
+  - **Lote A (LOT-2026-00009):** READY 16/16 → aprobado → paquete DD y GeoJSON → **EMB-2026-00003 despachado** a Hamburgo.
+  - **Lote B (LOT-2026-00007):** **no apto**, con riesgo no despreciable por 3 parcelas registradas solo como punto sin superficie.
+  - El comprador europeo ve ambos expedientes con su estado.
+- **Nueve controles de la plataforma se activaron y se respetaron.** Incluyen la separación de funciones en la suficiencia satelital, la desactualización del riesgo al cambiar el embarque y que no se reaprueba lo ya despachado.
+- **Observaciones de producto pendientes:**
+  - O-1: estado de la cabecera del expediente después del despacho;
+  - O-2: códigos en inglés en la vista del comprador;
+  - O-3: GPS_POLYGON no disponible por API.
+- **Límites.** Perfil jurídico, catálogo y documentos ficticios. Ninguna DDS presentada (`NOT_SUBMITTED`). No acredita conformidad EUDR. Sin `npm run validate`, porque no hubo cambios de código del producto.
+
+## D-62: cola del productor cifrada y objetivos adoptados — DONE_LOCAL (validado sobre `d123e74`, 2026-12-29). **Etapa D-61: 57/57**
+- **`npm run validate` APROBADA** una sola vez sobre `d123e74`, sin cambios locales: API 1412, web 38, mcp 20 y E2E 292.
+- **Cifrado de la cola (H-C2-1).** La cola de la PWA va cifrada con AES-GCM 256, con una clave no exportable por usuario y organización y sin PIN.
+  - Pruebas: unitarias (otra clave, otra cuenta u otra organización no la descifran) y en navegador (el almacenamiento no tiene texto legible; las capturas antiguas en claro se cifran al abrir).
+  - Demostración en vivo con el productor DEMO: captura sin señal cifrada en el navegador; se borró antes de recuperar la señal, y el DEMO no cambió (1 versión antes y después).
+- **Objetivos adoptados.** p95 por operación, y RPO de 24 h con RTO de 4 h para el piloto. Lo medido en C3 y C4 los cumple, así que RNF-05 y RNF-06 quedan DEMOSTRADOS para el piloto y en local.
+- **Conteo de esta etapa: 57/57.** No acredita producción, dispositivo real, piloto ni conformidad EUDR.
+- **Recomendado antes de producción:**
+  - RPO de 1 h con respaldo continuo;
+  - volver a medir en el alojamiento real.
+- **Siguiente etapa (D-61):**
+  - teléfono físico;
+  - cooperativa piloto;
+  - importador;
+  - GUIA y EUDR-IS.
+
+## C1–C6: cierre del desarrollo de esta etapa (D-61) — DONE_LOCAL (validado sobre `5c430e9`, 2026-12-29)
+- **`npm run validate` APROBADA** una sola vez sobre `5c430e9`, sin cambios locales: API 1412, web 37, mcp 20 y E2E 291, más los servicios auxiliares.
+- API, worker y web reconstruidos y en pie. Comprobación en vivo, en solo lectura, sobre el DEMO:
+  - `/health/ready` responde 200;
+  - el historial causal de eventos responde 200 a un miembro y 404 a un comprador externo;
+  - 100 migraciones.
+- **C1:** conciliación de 8 requisitos. La cadena **orgánica llega a READY** sin forzar nada; el historial es solo de miembros (`qa/C1_...`).
+- **C2:** campo sin señal en navegador: 7 días de capturas, cierre real del navegador, sesión vencida, corte a mitad del envío y separación de cuentas (`qa/C2_...`).
+- **C3 y C4:** rendimiento y recuperación **medidos** con el volumen del piloto. p95 máximo de 250 ms con 10 usuarios; RTO técnico de 3,3 s; la copia es coherente y operativa (`qa/C3_C4_...`).
+- **C5:** recorrido integral por rol desde la web, con el caso prohibido de cada frontera: 8/8 (`qa/C5_...`).
+- **Conteo: 55/57 (96,5 %).** RNF-05 y RNF-06 están medidos y llegan a 57/57 cuando el propietario adopte los objetivos propuestos.
+- **Decisiones del propietario pendientes:**
+  - H-C2-1: la cola de la PWA se guarda sin cifrar, contra lo que pide ADR-0011;
+  - objetivos de p95;
+  - RPO/RTO (propuesta: 24 h y 4 h).
+- **Siguiente etapa (D-61):**
+  - teléfono físico;
+  - cooperativa piloto;
+  - importador que valide el paquete y el GeoJSON;
+  - GUIA y EUDR-IS.
+
+## A5: cierre de A2, A3 y A4 — DONE_LOCAL (validado sobre `faba293`, 2026-12-29)
+- **`npm run validate` APROBADA:** API 1411, web 37, mcp 20, E2E 279.
+- Migración 0100 aplicada en local; API, worker y web desplegados.
+- Demostración en vivo con Río Verde DEMO (sin publicar ni encargar nada en DEMO):
+  - lista legal con plantillas orientativas;
+  - textos D-58 en el expediente y en el menú;
+  - lectura «El proveedor indica riesgo bajo» del resultado real de Whisp en el lote y en la parcela.
+- Detalle en `qa/CIERRE_A2_A4_2026-12-29.md`.
+- **D-61 (2026-12-29):** el teléfono físico, la cooperativa piloto y el importador salen de esta etapa y van después.
+- **Siguiente:** C1–C6 de `sesiones/PLAN_CIERRE_DESARROLLO_2026-12-29.md`. Avance estimado: 50/57 (≈ 88 %); oficial: 42/57.
+
+
+## A4: análisis satelital en el día a día — DONE_LOCAL (validado en A5 sobre `faba293`)
+- La parcela tiene «Analizar» y una lectura clara de su último análisis. El lote tiene «Analizar todas las parcelas del lote» y una fila por parcela con su lectura.
+- El encargo en bloque reutiliza el encargo por parcela, con sus permisos, idempotencia y auditoría.
+- Detalle en `qa/SATELITE_DIA_A_DIA_2026-12-29.md`.
+
+## D-58 (A3): textos alineados — DONE_LOCAL (validado en A5 sobre `faba293`)
+- La plataforma, el sitio comercial y el CRM (`f8d5888` en el repositorio del sitio) ya no prometen el envío a TRACES: la DDS la presenta el importador con el paquete y el GeoJSON.
+- El menú cambia de «Perfil jurídico» a «Lista de verificación legal», y «Conexión EUDR-IS» sale del menú, aunque se conserva por URL.
+- Detalle en `qa/TEXTOS_D58_2026-12-29.md`.
+
+## D-58 §3 (A2): lista de verificación legal propia — DONE_LOCAL (validado en A5 sobre `faba293`)
+- En «Perfil jurídico» la administración crea la lista de su organización desde una plantilla **orientativa** para Ecuador, desde una versión suya o vacía. La edita, la publica como versión inmutable y la adopta.
+- La lista adoptada rige la legalidad por parcela y `LEGAL_PROFILE`, con el estado «revisada por la propia organización», que no acredita cumplimiento. El perfil de plataforma sigue siendo la referencia del catálogo de riesgo.
+- Pruebas: integración 5/5 nueva, 39/39 legal y 49/49 expediente y riesgo; unitarias 58/58; E2E 8/8.
+- La validación completa, el despliegue y la demostración quedan para el cierre A5. Detalle en `qa/LISTA_LEGAL_PROPIA_2026-12-29.md`.
+
+## D-58 §4: GeoJSON del lote para el importador — DONE_LOCAL (validado sobre f678cbe, 2026-12-29)
+- Cada paquete de diligencia final ofrece «Descargar GeoJSON para el importador». Es una FeatureCollection RFC 7946 con una parcela por elemento, 6 decimales y `ProductionPlace`; lleva `ProducerCountry` solo si está declarado y `Area` solo en puntos. No incluye nombres.
+- Sale de la misma instantánea del paquete, con sus permisos y auditoría. Si falta una geometría no se genera.
+- **`npm run validate` APROBADA:** API 1399, web 33, mcp 20, E2E 274. Desplegado y demostrado con el paquete DEMO DD-2026-00002.
+- No se probó contra el sistema de la UE: lo confirma un importador (B3). Detalle en `qa/GEOJSON_IMPORTADOR_2026-12-29.md`.
+- La prueba en un teléfono físico queda para otra etapa: este entorno en la nube no permite el emulador de Android (sin virtualización).
+- **Siguiente:** A2, perfil legal configurable con plantillas orientativas para Ecuador.
+
+## D-59: campo sin conexión solo por web (PWA) y app nativa en suspenso (2026-12-28)
+- La app nativa `apps/mobile` queda **SUSPENDIDA** (se conserva y no se borra).
+- Se **reintegra la PWA `/campo-offline`** de la rama `feat/campo-offline-jornada`. La migración pasa a `0098_campo_offline_pwa` y el ADR a 0011.
+- **`npm run validate` APROBADA** sobre `8cc6a03` (reintegración) y sobre `717a992` (errores de red en español): API 1398/1398, web 32/32, mcp 20/20 y E2E 261.
+- Desplegada en local y comprobada con la cuenta DEMO del productor, vinculada a su ficha propia DEMO-RV-010: captura sin red, reapertura sin red y sincronización sin pendientes.
+- Detalle en `qa/CAMPO_PWA_2026-11-25.md`.
+- **Fondo satelital funcionando:** zona `rio-verde-demo` (Sentinel-2 del 25/09/2025, 0 % de nubes en la zona), publicada en `maps`. La PWA la descarga, verifica y muestra sin red con la captura encima.
+- **Entregas sin conexión del técnico de campo** (D-59 §4): `65fca72`, validación APROBADA (API 1398, web 35, mcp 20, E2E 262). Desplegada y comprobada con `tecnico1.cooperativa`: entrega registrada sin red, reapertura sin red y sincronización con código `ENT-2026-00006`. También corrige el `delivery_code` vacío en la sincronización.
+- **Zonas satelitales preparadas desde la web** (D-59 §5): `4c8195e`, validación APROBADA (API 1403, web 36, mcp 20, E2E 263). Desplegada y comprobada con Sentinel-2 real: la administración DEMO pide la zona desde dos parcelas, el worker la deja lista y el productor la descarga en la PWA.
+- **Mapa base satelital Sentinel-2 en toda la plataforma** (D-60): `31408fe`, validación APROBADA (API 1403, web 38, E2E 272). Desplegado y comprobado en la captura del productor.
+- **Corrección D-59** (`692f7de`, validación APROBADA): la PWA es la misma plataforma, instalable solo para el productor. Se retiraron la pantalla aparte, las funciones del técnico y de la administración y las pestañas nuevas. Comprobado con las cuentas DEMO.
+- **Trabajo sin señal en las pantallas del productor** (`912afed`, `38ef037`) y **límites resueltos** (`66d2894`): parcela nueva sin señal, ubicación y polígono de la misma parcela sin conflicto, y continuación sin señal de un borrador abierto con señal.
+- Correcciones halladas al comprobar en vivo: `0f65c7c`, `b96268f`, y `5c493e2` (prueba). **`npm run validate` APROBADA sobre `b96268f`** (API 1395, web 33, mcp 20, E2E 274). Desplegada y comprobada con `productor.cooperativa` (3/3 corridas sin señal, datos DEMO sin cambios).
+- Icono «Instalar» comprobado en Chromium con ventana: aparece para el productor y no para la administración.
+- Pendiente de la PWA: probarla instalada en un teléfono real (sin APK). Guía en `docs/20`.
+
+## Decisión D-58 y resumen de estado (2026-12-28)
+- Análisis de Koltiva, Satelligence y Sylva: `contexto/ANALISIS_COMPETIDORES_EUDR_2026-12-28.md`.
+- **D-58 adoptada:**
+  - sin «DDS aprobada» ni presentación en TRACES en la hoja de ruta actual (conector EUDR-IS guardado y desactivado);
+  - el entregable es el paquete descargable para el importador;
+  - la legalidad pasa a lista configurable que revisa el cliente.
+- Estado y próximos pasos: `sesiones/RESUMEN_ESTADO_Y_PROXIMOS_PASOS_2026-12-28.md`. Siguiente entrega recomendada: exportación GeoJSON del lote y perfil legal configurable.
+
+## Diligencia debida de punta a punta con configuración ficticia (2026-12-28)
+- Detalle: `qa/AUDITORIA_INTEGRAL_2026-12-28.md` §8. H-11 corregido y T15 actualizado (commit `2e436a6`, **`npm run validate` APROBADA**, registro `validation-results/2026-12-28T17-18-28-139Z`; H-11 comprobado en el despliegue local).
+- Expediente DD-2026-00002 (LOT-2026-00005, DEMO Río Verde): 14/16 requisitos cumplidos con cada rol y la configuración regulatoria FICTICIA (solo base local).
+- **Cerrado el mismo día:**
+  - Whisp quedó seleccionado (D-09 B, base local) con la clave de plataforma del propietario en `.env`.
+  - Análisis satelital REAL y operativo de la parcela, con suficiencia SAT-07 decidida por el responsable EUDR.
+  - Instantánea 3 con **16/16 y READY**; **aprobada** y **exportada (DD_PACKAGE)** en la web por el responsable EUDR.
+  - Es un paquete interno: no es una DDS. La configuración legal es ficticia.
+- La presentación oficial en TRACES queda diferida por decisión del propietario.
+
+## Auditoría integral por roles, aprobaciones y app móvil (2026-12-28)
+- Informe: `qa/AUDITORIA_INTEGRAL_2026-12-28.md`.
+- **Alcance:** 22 contextos usuario×organización, 1001 páginas recorridas sin caídas, circuitos de aprobación entre roles ejecutados con datos DEMO, y comprobación móvil (`npm run check -- --api`).
+- **Entrega de correcciones H-01 a H-08, M-01, M-02 y H-10 (nuevo): HECHA.**
+  - `npm run validate` **APROBADA** sobre `c7e0940`: API 1394/1394, web 27/27, mcp 20/20, E2E 258/258.
+  - Comprobada en el despliegue local con datos DEMO (detalle en §7 del informe).
+  - Migración aditiva 0097: catálogo KDE 1.8.0.
+  - Pendiente menor: H-11 (enlace a la extracción de un documento con datos personales para el auditor; la página ya lo explica).
+- **A-11 y D-57:** su código está incluido en la validación APROBADA de `7994583`, así que pueden registrarse como DONE_LOCAL.
+- **Sin cambios:** porcentajes 42/60 (70 %) y 30/44 (68,2 %); intervenciones externas P1–P8.
+
+## UX — «ojito» para mostrar u ocultar la contraseña en web y móvil — DONE_LOCAL (validado sobre 7994583, 2026-12-28)
+- **Hecho:** componente web `apps/web/lib/password-input.tsx` en el inicio de sesión (sustituye el botón de texto «Mostrar»), aceptar invitación (2), autorizar acceso, solicitud de acceso a la plataforma y clave de EUDR IS. Móvil: `PasswordField` en `apps/mobile/src/ui/kit.tsx` (ojo dibujado con vistas, sin dependencias nuevas) en el inicio de sesión. Cumple UX_UI §Acceso («mostrar/ocultar contraseña»; permite pegar y gestor de contraseñas).
+- **Accesibilidad:** botón `type="button"` con `aria-pressed`, alcanzable con teclado; nombre «Mostrar clave» / «Ocultar clave» (inglés: Show/Hide password), distinto de la etiqueta «Contraseña» para que los selectores por etiqueta sigan siendo únicos.
+- **Pruebas:** E2E nueva en `organizaciones-usuarios.spec.ts`; móvil typecheck y 64/64 pruebas; vista web móvil comprobada (oculta → visible → oculta, valor conservado).
+- **`npm run validate` sobre `7994583`: APROBADA** — servicios, analizador ráster, typecheck, lint, build, OpenAPI, API 1393/1393, web 27/27, mcp 20/20, E2E 258/258. Registro `validation-results/2026-12-28T03-32-52-944Z/` (ignorado por git).
+- El mismo cambio se hizo en el CRM del repositorio del sitio (`main` `fa6daae`). El APK registrado no se recompiló: el cambio móvil entra en el próximo build nativo.
+
+## D-57 E1 + E2 — Demo de autoservicio implementada en Terra Link y el CRM (local, 2026-12-24)
+- **Hecho:** migración aditiva `0096`; servicio y rutas `apps/api/src/demo/` (provisión firmada para el CRM, gestión del súper administrador con `demo_trial:manage`, datos de ejemplo por la API real, tarea de vencimiento, cierre y eventos); límites de demo (webhooks, satélite, concesiones); pantalla **Plataforma → Demos de autoservicio**; OpenAPI regenerado; docs 06/07/09, ADR-0010 aceptada.
+- **Pruebas dirigidas:** `test/demo-trials.int-spec.ts` 13/13; regresiones `access-grants`, `webhooks`, `organizations`, `members`, `satellite`, `authz` en verde; web `lib/` 27/27.
+- **`npm run validate` sobre `b9b0c9e`: bloqueada en «servicios» por el entorno** (el contenedor no alcanza `deb.debian.org` para construir las imágenes GDAL). Pasos sueltos: typecheck, lint y build aprobados; API 1379/1393, web 27/27, mcp 20/20, E2E 206/257. Fallas: importación de parcelas sin lector GDAL; dos barridos que debían reconocer las rutas de provisión firmadas (corregidos, 32/32); y `mitigations`, que vence por calendario (fecha fija 2026-12-31, ajena a D-57). [Evidencia](qa/EVIDENCIA_D57_DEMO_AUTOSERVICIO_2026-12-24.md). **No es DONE_LOCAL** hasta ejecutar `npm run validate` en el equipo local.
+- **Comprobado en la app local (contenedor):** el súper administrador otorgó una demo desde la pantalla, la persona aceptó el enlace, entró como administradora de `DEMO · <Empresa>` con 4 productores y 2 lotes de ejemplo, y la tarea registró primer ingreso y día activo.
+- **E2 en el CRM hecho** (`main` `0029735` del repositorio del sitio): regla A/B/ABM/C, cola de revisión, provisión firmada, T0–T4 e ingreso de eventos. **Punta a punta en local:** exportadora A → demo → ingreso → eventos → Lead Score 76 → 86; cooperativa A; productor → demo guiada; importador con correo gratuito → revisión → aprobado 3 días → recibe el lote del proveedor de ejemplo. Revisión por rol: solo el súper administrador gestiona demos (los demás roles reciben 403).
+- **E3 y correo verificado hechos** (`main` `2fa6ecc` del repositorio del sitio, 2026-12-25):
+  - Los cuatro formularios (diagnóstico, demo, contacto y recursos) exigen confirmar el correo desde el enlace que envía el CRM.
+  - Tras confirmar sale la bienvenida `w0` (o `dg1`, si viene del diagnóstico) y el contacto entra al embudo según MKT-00 §7.
+  - En el sitio: botón «Probar Terra Link 5 días», `/diagnostico?objetivo=demo` y `/condiciones-demo` (borrador), con aceptación obligatoria.
+  - Extensión pedida por el prospecto desde T3/T4.
+  - **Punta a punta en local, con los formularios reales:** recurso, contacto, demo A provisionada en Terra Link y extensión de 2 días reflejada en `demo_trials`. Detalle: MKT-16 §13.
+- **Prueba `mitigations`:** usa ahora un vencimiento relativo (+120 días) y ya no depende del calendario; 6/6 en local. El resto de la validación de `b9b0c9e` sigue igual.
+- **`npm run validate` APROBADA sobre `f4982b3`** (2026-12-26), en el contenedor de nube autorizado por el propietario: API 1393/1393, web 27/27, mcp 20/20, E2E 257.
+  - El intento anterior, sobre `a736cb4`, falló por una prueba de concurrencia de lotes que dependía del orden de una carrera; se corrigió como candidato nuevo.
+  - Las imágenes GDAL se construyeron con paquetes de Ubuntu porque la red no alcanza `deb.debian.org`.
+  - [Evidencia](qa/EVIDENCIA_D57_VALIDACION_Y_QA_CORREOS_2026-12-26.md).
+- **QA local de todos los correos del CRM** (`main` `2b2f493` del repositorio del sitio), con Mailpit: 58/58 flujos, 64/64 correos y 47/47 plantillas, incluido el enlace de acceso de T0 en la web de Terra Link.
+- **Decisiones del propietario (2026-12-26):**
+  - SMTP real al final;
+  - firma «Equipo Terra Link» y pie legal AGRODEVEC;
+  - plan maestro recorrido a finales de enero de 2027 (inicio 2027-01-21);
+  - condiciones de la demo como borrador;
+  - plantillas aprobadas para la etapa local.
+- **Prueba completa de una demo (2026-12-26): APROBADA, 16/16** (repositorio del sitio, `main` `ff8bef6`). Pasos: solicitud en el sitio → confirmación desde el correo → registro y decisión A en el CRM → provisión en Terra Link → T0 con usuario y enlace → el lead crea su contraseña, entra a «DEMO · empresa» y vuelve a entrar con usuario y contraseña → `TRIAL_STARTED` en el CRM → el súper administrador ve la demo (origen CRM, primer ingreso) en *Plataforma → Demos* y la extiende → el CRM registra y cuenta la extensión.
+  - El súper administrador tiene todas las acciones que pide el CRM: otorgar, extender, suspender y nuevo enlace, además de reactivar.
+  - El código de Terra Link no cambió en esta prueba; las correcciones fueron en el CRM.
+  - Detalle: MKT-16 §15 y `docs/marketing/evidencia/demo-completa-2026-12-26/` del repositorio del sitio.
+- **2026-12-27 (repositorio del sitio, `main` `a50c4b3`):**
+  - El logo oficial de Terra Link, el mismo de esta plataforma (`apps/web/public/brand`), se incorporó al sitio, al CRM y a los correos.
+  - El blog tiene una guía para solicitar la demo y cinco artículos de capacidades. La página Plataforma se actualizó.
+  - Prueba de Lead Scoring desde la evaluación de la Home y el formulario de demo: APROBADA, 30/30 (MKT-16 §16).
+  - Sin cambios de código en Terra Link.
+- **Siguiente:**
+  - seguir afinando el flujo de demo en local;
+  - después, E4 (VPS de demos) y el servidor de correo.
+
+## D-57 — Demo de autoservicio (3–5 días) desde el CRM — diseño (2026-12-24)
+- Diseño del flujo: solicitud → diagnóstico obligatorio → puntaje del CRM → regla A (5 días) / B (3 días) / ABM (un clic) / C (revisión) → organización `DEMO · <Empresa>` con el rol del perfil → correos WF-04T → vencimiento y suspensión → eliminación a los 30 días. Documentos: `docs/adr/0010-demo-autoservicio.md` y, en el repositorio del sitio y CRM, `docs/marketing/MKT-16-DEMO-AUTOSERVICIO.md`.
+- **Pendiente:** las 8 decisiones del propietario (D-57); entregas E1 (plataforma) y E2 (CRM) pueden avanzar en local cuando se aprueben; E4 necesita el servidor del entorno de demo.
+- Sitio (`main` del repositorio del sitio, `c69747a`): franja «Nuevo» tras la portada con descarga directa del conector `.mcpb`; artefacto público regenerado (versión `1797698509-6979`; el visor no sirve `.mcpb`, la descarga funciona en el sitio desplegado).
+
+## Marca AGRODEVEC y publicación en el sitio comercial (2026-12-19)
+- **Decisión del propietario:** la empresa se llama **AGRODEVEC**; «AG TECH EC» ya no se usa. Sustituido en CLAUDE.md/AGENTS.md, `package.json`, el autor de la extensión `.mcpb` y las copias S2/S4 de `docs/sources` (nota y hashes nuevos en `docs/sources/README.md`). Se conserva el identificador Android `agtech.terralink.campo` (cambiarlo rompe la actualización de la app instalada).
+- **Sitio y CRM (`cyberlandec-oss/CRM-INTERNO-TERRA-LINK`, `main` en `3a664df`):** marca AGRODEVEC en sitio, CRM, correos, documentos y PDF de recursos; cookies con prefijo `agrodevec` que respetan las anteriores. Se publicaron, con texto que no promete conformidad, los asistentes de IA por MCP (Claude Desktop; Claude.ai/ChatGPT web «en piloto»), la doble lectura satelital, los traspasos con origen consentido y la importación de archivos de mapas. El dominio `agtech.ec` y sus correos se mantienen hasta comprar el dominio nuevo.
+- **Vista pública:** artefacto del sitio regenerado desde el código (versión `1797659602-bee7`).
+- **Pendiente:** dominio definitivo; capturas PNG y manuales PDF del CRM con la marca anterior (requieren regenerarse desde la aplicación); `npm run validate` de A-11 sigue pendiente.
+
+## A-11 — extensión de Claude Desktop (`.mcpb`) para distribuir el conector (2026-12-19)
+- `npm run pack:mcpb -w apps/mcp [-- --web]` genera `terra-link-0.2.0.mcpb` (275 KiB) y su SHA-256; Mi cuenta ofrece la descarga si el despliegue la publicó. Comprobado: esquema oficial (`mcpb validate`), servidor empaquetado contra la API real (E2E `asistente-ia-mcp.spec.ts` 4/4) y la tarjeta con y sin archivo publicado; typecheck, lint, build, OpenAPI, mcp 20/20 y web 27/27. `fast-uri` 3.1.8 → 3.1.9 (avisos de seguridad; va dentro del paquete). Suite completa de la API no repetida (solo cambió el lockfile en `fast-uri`; OpenAPI, que lo usa, validado).
+- **Pendiente del propietario:** direcciones públicas por omisión, firma del archivo y página donde publicarlo; `npm run validate` local (A-11 sigue sin DONE_LOCAL).
+
+## A-11 fase 2 — conector MCP remoto con OAuth 2.1 para Claude.ai y ChatGPT (D-56) — IMPLEMENTADO Y PROBADO; validación local PENDIENTE (2026-12-19)
+- **Pedido del propietario:** «Continúa con la fase 2». Decisiones de diseño D-56 propuestas e implementadas, **desactivadas por defecto** (`OAUTH_ENABLED=false`). `docs/decisiones/A-11-MCP-ASISTENTES-IA.md` § Fase 2.
+- **Implementación** (rama `claude/kind-galileo-jrmmqw`, candidato `34cbeca`): migración aditiva `0095` (4 tablas OAuth, solo huellas); la API como servidor de autorización (metadatos, registro dinámico con orígenes permitidos, PKCE S256, audiencia, rotación con detección de reutilización, revocación); credencial `tlo_` con el **mismo alcance cerrado de solo lectura** que el token personal; web `/autorizar` y «Aplicaciones conectadas»; `apps/mcp` modo HTTP (`npm run start:http -w apps/mcp`).
+- **Pruebas en un entorno de nube aislado:** typecheck, lint, build y OpenAPI aprobados; API 1369/1380, web 27/27, mcp 20/20, E2E 206/257 (las 62 fallas: importación de parcelas sin lector GDAL, iguales a la fase 1). Propias: 14 de integración, 5 unitarias, 6 E2E, todas aprobadas. [Evidencia](qa/EVIDENCIA_A11_FASE2_MCP_REMOTO_OAUTH_2026-12-19.md).
+- **Pendiente del propietario:** `npm run validate` local; publicar API/web/conector por HTTPS para usarlo con Claude.ai/ChatGPT; confirmar orígenes de retorno; SSO en `/autorizar`. No es DONE_LOCAL ni acredita uso real con esos proveedores.
+
+
+## A-11 — conector MCP de solo lectura para asistentes de IA (D-55) — IMPLEMENTADO Y PROBADO; validación local completa PENDIENTE (2026-12-19)
+- **Decisión del propietario (2026-12-19):** D-55, cinco puntos adoptados (local por stdio, token personal, solo lectura, datos minimizados, rama base `feat/archivos-prueba-parcelas`). `docs/decisiones/A-11-MCP-ASISTENTES-IA.md`.
+- **Implementación** (rama `claude/kind-galileo-jrmmqw`, candidato `f7ee520`): migración aditiva `0094` (`personal_access_tokens`); tokens `tlp_` de solo lectura limitados a 18 rutas GET (`@TokenScope('mcp:read')`); `apps/mcp` (SDK oficial, stdio, 14 herramientas, 2 prompts, minimización); «Acceso para asistentes de IA» en Mi cuenta.
+- **Pruebas en un entorno de nube aislado:** typecheck, lint, build y OpenAPI aprobados; API 1355/1366, web 27/27, mcp 15/15, E2E 200/251. Las 62 fallas son de importación de parcelas por el lector GDAL no disponible en ese entorno (sin acceso a `deb.debian.org`), ajenas al diff. Pruebas propias de A-11: 9 de integración (incluye barrido de la superficie HTTP), 15 unitarias y 4 E2E, todas aprobadas. [Evidencia](qa/EVIDENCIA_A11_MCP_ASISTENTES_IA_2026-12-19.md).
+- **No es DONE_LOCAL:** falta `npm run validate` aprobada una vez en el equipo local. No acredita producción, uso real con Claude Desktop/Code ni conformidad EUDR. Fase 2 (Claude.ai/ChatGPT con OAuth) y fase 3 (escrituras con confirmación) no incluidas.
+
+## SAT-08 D6 — cobertura calculada del análisis propio (TL_RASTER) con criterio ESTRICTO — DONE_LOCAL (validado sobre 28d2913, 2026-12-19)
+- **Decisión del propietario (2026-12-18):** criterio estricto. Un dataset de **cambio** (Hansen) debe llegar hasta la fecha del análisis; si el dato termina antes, el periodo NO está cubierto. La **línea base** (JRC GFC2020) basta con que su periodo contenga el corte 2020-12-31.
+- **Implementación:** migración aditiva `0093` (`satellite_coverage_criteria.dataset_roles`; `{}` = todo CHANGE, así el criterio de Whisp no cambia); `computeCoverage` aplica el rol; `computeForRasterAnalysis` calcula la cobertura de cada análisis propio con los datasets de los productos que usó; `computed_coverage` en la vista de análisis y en `profiles.raster_cross_check` del expediente. Un análisis no completado es `NOT_COMPUTABLE`.
+- **Registrado en la base real (verificado en los archivos, no inventado):** extensiones de `HANSEN_GFC` (2001-01-01..2024-12-31, 30 m) y `JRC_GFC2020` (2020, 10 m) = envolvente de las 6 teselas (lon -100..-70, lat -10..10) y criterio `TL_RASTER 1.0.0` con JRC como BASELINE y corte 2020-12-31.
+- **Resultado comprobado en despliegue:** CAD-1027213440 → `PARTIAL` (`HANSEN_GFC: PERIOD_NOT_COVERED`, `JRC_GFC2020: OK`). **No hay `COVERED` fabricado**: pasará a `FULL` solo al registrar un dato de cambio posterior que llegue a la fecha del análisis (nueva versión de Hansen con su extensión verificada).
+- **Validación:** `npm run validate` APROBADA sobre `28d2913` (`validation-results/2026-12-19T00-41-04-657Z`; unitarias+integración 1154 s, e2e 491 s). Servicios reconstruidos; migración 0093 aplicada.
+- **Límites:** la cobertura calculada no declara cobertura del proveedor ni conformidad; no se muestra aún en el panel web.
+
+## SAT-08 F4 (continuación) — alerta de discrepancia con el proveedor principal y prueba e2e del panel — DONE_LOCAL (validado sobre a347257, 2026-12-18)
+- **Push:** los 6 commits de F3 y F4 (`2c2069f`..`034608d`) se subieron a `feat/archivos-prueba-parcelas` a petición del propietario (remoto en `034608d`).
+- **Alerta de discrepancia:** cada análisis propio (vista y expediente, `primary_comparison`) se contrasta con el último resultado REAL del proveedor principal de la misma versión de parcela. **Solo presencia o ausencia** de pérdida 2021–2024 (años `GFC_loss_year_*` de Whisp frente a la pérdida propia y su cota precautoria): `CONSISTENT`, `REVIEW` (uno ve pérdida y el otro no) o `NOT_COMPARABLE`. **No se comparan magnitudes**: la unidad que devuelve Whisp no está verificada en el contrato. No es comparable cuando el análisis propio usó un buffer de punto (Whisp analiza el punto que recibió, no el mismo círculo: en el DEMO su `Area` es 0), cuando no hay resultado real del principal o cuando no informó pérdida por año. Es una alerta para revisión humana, no un veredicto.
+- **Prueba e2e del panel** (`e2e/tests/analisis-raster.spec.ts`, 6 pruebas con la API de análisis simulada en el navegador): resultado completo con alerta de revisión, parcela de punto con su buffer, fuera de alcance, versión anterior, encargo (envía solo `operation_id`, sin geometría) e inglés. Acredita la presentación; no el cálculo.
+- **Validación:** `npm run validate` APROBADA sobre `a347257` (`validation-results/2026-12-18T23-56-49-073Z`; unitarias+integración 1507 s, e2e 636,6 s). API, web, worker y analizador reconstruidos; comprobado en despliegue: el análisis de CAD-1027213440 (punto) responde `primary_comparison: NOT_COMPARABLE` por buffer.
+- **Pendiente D6 (cobertura propia de `TL_RASTER`):** requiere decisión del propietario sobre qué significa `COVERED` con datos que terminan el 2024-12-31 (Hansen) y una línea base estática de 2020 (JRC). Con la semántica actual (el dataset debe cubrir hasta la fecha del análisis) el resultado sería PARCIAL hasta registrar una versión posterior de Hansen; hace falta además distinguir datasets de línea base de los de cambio. No se registró criterio ni extensiones.
+
+## SAT-08 F4 — análisis propio de parcelas sobre ráster abierto (TL_RASTER) — DONE_LOCAL (validado sobre 69debad, 2026-12-18)
+- **Aprobación:** el propietario aprobó D1–D6 de `docs/decisiones/SAT-08-F4-ESPECIFICACION-2026-12-18.md` (2026-12-18). Alcance: Ecuador continental.
+- **Qué cambió:** migración aditiva `0092` — `satellite_providers.role` (PRIMARY/CROSS_CHECK) con un SELECTED por rol (Whisp sigue PRIMARY y sin cambios; las cinco consultas de selección filtran `PRIMARY`) y tabla append-only `satellite_raster_analyses`. Endpoints `POST|GET /organizations/:orgId/plots/:plotId/raster-analyses` (permisos `satellite:request`/`satellite:read`; alcance de la parcela; idempotente; un análisis nuevo sustituye al anterior). Regla de borde `fraction` por defecto con respaldo declarado a `center` y cota precautoria `all_touched`; fracción de bosque continua más cifra con umbral explícito (0,5 por defecto); punto → `point_buffer` etiquetado (radio √(A/π) con el área declarada o 112,84 m = tope de 4 ha; más de 4 ha → `NOT_ANALYZABLE`); fuera de la envolvente de Ecuador continental → `OUT_OF_SCOPE`. El analizador acepta `fraction_min`. El expediente de debida diligencia añade `profiles.raster_cross_check` solo si existe (sin análisis el contenido y su hash no cambian) y nunca satisface por sí solo el requisito de deforestación. Pantalla «Verificación propia sobre ráster abierto» en la parcela (es/en).
+- **Validación:** `npm run validate` APROBADA sobre `69debad` (`validation-results/2026-12-18T22-28-25-008Z`; unitarias+integración 1905,4 s, e2e 662,3 s). El primer intento sobre el candidato anterior falló en lint (dos `any` en la prueba nueva; registros en `validation-results/2026-12-18T22-25-34-861Z`); la corrección fue un candidato nuevo.
+- **Despliegue local:** API, worker, web, migrate y analizador reconstruidos; migración 0092 aplicada. **TL_RASTER seleccionado como CROSS_CHECK** en la base real (responsable: el mismo usuario que seleccionó Whisp; referencia: aprobación D4 en chat 2026-12-18); Whisp PRIMARY/SELECTED intacto.
+- **Comprobado en despliegue:** análisis de CAD-1027213440 (punto ficticio, 1,5 ha declaradas): `COMPLETED`, `POINT_BUFFER` de 69,1 m (`DECLARED_AREA`), regla `fraction`, teselas `00N_090W` y `N0_W90`, pérdida desde 2021 0 ha (cota precautoria 0 ha). Es un dato ficticio del DEMO; no es resultado real de una finca.
+- **Límites:** señal para revisión, no deforestación ni cumplimiento; la línea base JRC no verifica 0,5 ha, 5 m ni la exclusión de agroforestería (un cacaotal con sombra puede figurar como bosque 2020); resolución de 30 m; el buffer es estimado. La detección automática de discrepancias con Whisp no se implementó: el contraste es humano. Cobertura propia de `TL_RASTER` (D6, criterio y extensiones verificables) **pendiente**: no se registró criterio ni se calculó `COVERED`. Sin Galápagos, sin `treecover2000`, sin prueba e2e de navegador del panel nuevo.
+
+## SAT-08 F4 — especificación redactada, pendiente de aprobación (2026-12-18)
+- Documento: `docs/decisiones/SAT-08-F4-ESPECIFICACION-2026-12-18.md`. Alcance **Ecuador continental**. Propone D1 bosque FAO como parámetros declarados con fracción continua (el ráster no verifica 0,5 ha, 5 m ni la exclusión de agroforestería); D2 regla de borde `fraction` con `all_touched` como cota precautoria; D3 punto con `point_buffer` etiquetado (área declarada o tope de 4 ha = 113 m); D4 `role` PRIMARY/CROSS_CHECK con un SELECTED por rol, sin quitar el índice (cinco consultas asumen un único SELECTED); D5 `OUT_OF_SCOPE` fuera del continente; D6 criterio de cobertura propio de `TL_RASTER`.
+- Solo documental: sin código, sin validación nueva. No se implementa F4 hasta que el propietario apruebe D1–D6.
+
+## SAT-08 F3 — teselas de ráster abierto descargadas y registradas — DONE_LOCAL (validado sobre 2c2069f, 2026-12-18)
+- **Autorización:** descarga de ráster abierto autorizada por el propietario (2026-12-18). Solo de fuentes oficiales; ninguna geometría salió.
+- **Registrado (base real, append-only):** Hansen GFC-2024-v1.12 `lossyear` (30 m, CC BY 4.0; producto `321fb033-14c7-4c85-b9d6-b10e7f91a547`, 6 teselas `00N/10N × 080W/090W/100W`) y JRC GFC2020 V4 `forest2020` (10 m, libre con cita; producto `60e5bf9d-d1bf-4517-9d39-d9a00290ea8f`, 6 teselas `N0/N10 × W80/W90/W100`). Cada tesela con SHA-256, tamaño y envolvente leída del archivo. 12 archivos (1,3 GB) en el volumen `raster-data`, montado de solo lectura en el analizador. Script: `e2e/review/sat08-f3-registrar-teselas.mjs`. Se omitió la tesela de Perú (`10S_080W`).
+- **Analizador:** la línea base puede ser n veces más fina que la pérdida (JRC 10 m frente a Hansen 30 m, n=3): se promedia cada bloque n×n; una rejilla desalineada se rechaza (`BASELINE_GRID_MISMATCH`). 8/8 pruebas sintéticas.
+- **Validación:** `npm run validate` APROBADA sobre `2c2069f` (`validation-results/2026-12-18T19-36-46-374Z`; unitarias+integración 1703,9 s, e2e 675,8 s). Analizador recreado; en la base: 2 productos y 12 teselas.
+- **Comprobado con datos reales** (polígonos ficticios de 0,01°, ~123 ha, ~200 ms): sur de Manabí, pérdida desde 2021 0,39 ha (0 ha sobre bosque 2020); Amazonía, 16,07 ha (7,07 ha sobre bosque 2020). Área por píxeles frente a exacta: diferencia <0,5 %.
+- **Límites:** no es deforestación ni conclusión; `TL_RASTER` sigue PROPOSED y sin operaciones; no hay análisis de parcelas reales (CAD-1027213440 es un punto). Abiertas para F4: definición de bosque, regla de borde por defecto, geometría punto, levantar el índice «un solo SELECTED».
+
+## SAT-08 F2 — analizador aislado de ráster abierto — DONE_LOCAL (validado sobre 22405a0, 2026-12-18)
+- **Qué cambió:** servicio `raster-analyzer` (`infra/raster-analyzer`; GDAL+NumPy; red interna, sistema de archivos de solo lectura, `cap_drop: ALL`, teselas en volumen `raster-data` de solo lectura; sin salida a red externa comprobada) con `POST /analyze` y `GET /health`; cliente `satellite/raster-client.ts`. Calcula píxeles y hectáreas por año de pérdida dentro del polígono con **reglas explícitas** (borde `center`/`all_touched`/`fraction`, año base, año desde, línea base de bosque declarada), nodata aparte, área por latitud (esfera authálica) contrastada con el área exacta en EPSG:6933, mosaico de teselas; rechaza `..`, rutas absolutas, URL, `/vsicurl/` y enlaces simbólicos. No impone definición de bosque ni concluye.
+- **Validación:** `npm run validate` APROBADA sobre `22405a0` (`validation-results/2026-12-18T18-10-00-900Z`; unitarias+integración 1090.7 s, e2e 486 s). Nuevo paso `analizador-raster` (7/7 pruebas con rásteres sintéticos en contenedor sin red) y 3 pruebas del cliente.
+- **Comprobado en despliegue:** `api → raster-analyzer` responde `/health` y devuelve `422 TILE_NOT_FOUND` sin teselas; el servicio no alcanza la red externa.
+- **Límites:** no descarga ráster ni enlaza el análisis con parcelas (F3 y F4). Decisiones SAT-08 §6 aún abiertas: definición de bosque 2020, regla de borde por defecto, datasets del primer alcance, geometría punto, autorización de descarga y levantar el índice «un solo SELECTED».
+
+## SAT-08 F1 — vía propia sobre ráster abierto: contrato y esquema — DONE_LOCAL (validado sobre 1de9cc2, 2026-12-18)
+- **Decisión del propietario:** adoptar la vía propia (`decisiones/SAT-08-ANALISIS-RASTER-ABIERTO-LATAM-2026-12-18.md`) como complemento de Whisp y empezar F1. El modo offline del productor no cambia (el análisis corre en el servidor tras sincronizar).
+- **Qué cambió (F1, solo contrato y esquema):** migración aditiva `0091` (proveedor local `LOCAL_RASTER`; `TL_RASTER` registrado `PROPOSED`, sin operaciones, sin hosts; tablas append-only `satellite_raster_products` y `satellite_raster_tiles` con licencia, atribución, periodo, resolución, codificación de valores, envolvente y SHA-256) y API de plataforma `POST/GET platform/satellite/raster-products`, `POST platform/satellite/raster-tiles` (idempotente; corrección = registro nuevo que sustituye). No analiza ni descarga nada todavía.
+- **Validación:** `npm run validate` APROBADA sobre `1de9cc2` (`validation-results/2026-12-18T17-27-36-538Z`; unitarias+integración 1160 s, e2e 487.8 s). Pruebas nuevas en `satellite-raster-registro.int-spec.ts`.
+- **Comprobado en despliegue:** API/worker reconstruidos; migración 0091 aplicada; `TL_RASTER` = `LOCAL_RASTER` / `PROPOSED` / 0 operaciones; Whisp sigue siendo el único `SELECTED`; 0 productos y 0 teselas (nada sembrado).
+- **Pendiente (decisiones de SAT-08 §6 aún abiertas):** definición de bosque 2020, regla de borde de píxel, datasets del primer alcance y geometría punto; descarga de teselas (F3, con autorización); servicio Python aislado (F2); levantar el índice «un solo proveedor SELECTED» para poder seleccionar `TL_RASTER` (F4, decisión del propietario).
+
+## Criterio de cobertura de Whisp, opción A — registrado en local (2026-12-18)
+- **Decisión del propietario:** opción A de `decisiones/SAT-07-PROPUESTA-CRITERIO-COBERTURA-2026-12-18.md`. Registrado con la cuenta de plataforma: criterio WHISP 1.0.0 (`EUFO_2020` + `GFC_TC_2020`, desde 2020-12-31) y la extensión `GFC_TC_2020` (Hansen GFC 2000-2024 v1.12, ficha oficial citada; rotulada «ENSAYO LOCAL», pendiente de verificación GIS humana). No se registró `EUFO_2020` (límite sur y resolución no figuran en la ficha del JRC) ni TMF (extensión no figura): no se inventan.
+- **Comprobado:** cobertura calculada del análisis real de CAD-1027213440 = `NOT_COMPUTABLE` (`EUFO_2020` sin extensión; `GFC_TC_2020` con `PERIOD_NOT_COVERED` porque el periodo publicado termina el 2024-12-31). La cobertura declarada sigue `UNKNOWN`; no se fabricó `COVERED`. Sin cambios de código: no se repitió `npm run validate`.
+- **Pendiente:** verificación GIS de `EUFO_2020` (JRC GFC2020 v4: extensión y resolución) y de la correspondencia `GFC_TC_2020`↔Hansen; un periodo que llegue a la fecha del análisis (nueva versión de Hansen o criterio con corte propio).
+
+## Whisp con clave de plataforma — uso real permanente en local (validado sobre a4139cc, 2026-12-18)
+- **Decisión del propietario (2026-12-18):** una sola clave de Whisp para toda la plataforma, usada por todas las organizaciones para sus análisis; activación permanente en el despliegue local; datos ficticios del DEMO. `SATELLITE_LIVE_CALLS=enabled` en `.env` (ignorado por git).
+- **Qué cambió:** `WHISP_API_KEY` (entorno) llega a API y worker (`docker-compose.yml`); `platformCredential()` en `satellite/runner.ts` la usa cuando la organización solicitante no tiene credencial propia (la propia tiene prioridad). Solo Whisp y solo con llamadas reales activas; ningún otro proveedor la hereda; nunca se devuelve, registra ni audita. Prueba unitaria `platform-credential.spec.ts`.
+- **Validación:** `npm run validate` APROBADA sobre `a4139cc` en la repetición única (`validation-results/2026-12-18T15-36-46-526Z`; unitarias+integración 1523.2 s, e2e 531 s). La primera corrida (`…T04-48-55-690Z`) fue FALLIDA solo por `webhooks.int-spec` (timeout de hook tras ~10,7 h con el equipo suspendido; aislada pasa 18/18); se repitió una vez con autorización del propietario.
+- **Comprobado en despliegue:** API y worker con `SATELLITE_LIVE_CALLS=enabled` y clave presente. Análisis `FOREST_COVER` de CAD-1027213440 (Cooperativa Río Verde, sin credencial propia, geometría POINT) → trabajo `OPERATIONAL`, `COMPLETED`, `RESULT_AVAILABLE` contra Whisp real.
+- **Límites:** la cobertura sigue `UNKNOWN` (sin criterio de cobertura aprobado; Whisp da evidencia, no cobertura calculable); el resultado no es conclusión regulatoria; GFW sigue `PROPOSED`; geometría de la parcela ficticia (punto). Sin cambiar `UNKNOWN` ni resultados históricos.
+
+## Pantalla de consentimiento y reconocimiento del origen (D3 c) y documentación A03 — DONE_LOCAL (validado sobre e4ebdbc, 2026-12-18)
+- **Qué cambió:** sección «Origen autorizado» en el detalle del traspaso (`traspasos/[transferId]`): estado del consentimiento y del reconocimiento, huella y la acción del lado que corresponde (emisora: consentir/revocar; receptora: reconocer/retirar, con motivo). Etiqueta de la compuerta actualizada a D4 (a); traducción al inglés. `e2e/review/a03-demostracion.mjs` y docs A03/09/22/evidencia A03 actualizados con nota fechada (el texto histórico se conserva).
+- **Validación:** `npm run validate` APROBADA sobre `e4ebdbc` (`validation-results/2026-12-18T03-46-28-412Z`; unitarias+integración 1081.7 s, e2e 656.7 s). Web reconstruida una vez (200).
+- **Comprobado en despliegue (TRP-2026-00002):** la emisora ve «Consentido/Reconocido» y el botón «Revocar el consentimiento»; la receptora ve lo mismo y «Retirar el reconocimiento».
+- **Límite:** no se ejecutó de nuevo `a03-demostracion.mjs` contra el despliegue ni se probó el clic de revocar/retirar en pantalla (cubierto por la prueba de integración de la API). D2 sigue pendiente.
+
+## Reconocimiento del origen en la receptora — D3 (c) — DONE_LOCAL (validado sobre 33d058a, 2026-12-18)
+- **Qué cambió:** migración 0090 (tablas append-only `custody_origin_consents` y `custody_origin_recognitions`; disparador que solo permite origen COMPLETO en un lote de custodia con consentimiento y reconocimiento vigentes sobre la huella del traspaso y origen COMPLETO en la emisora). API: `POST /organizations/:orgId/custody-transfers/:id/origin-consent` (emisora: GRANT/REVOKE) y `/origin-recognition` (receptora: RECOGNIZE/WITHDRAW), idempotentes, con huella obligatoria. Revocar el consentimiento retira el reconocimiento y devuelve el lote a INCOMPLETO. No hereda expediente, riesgo, conclusión ni calidad; D2 sigue pendiente de revisión competente.
+- **Decisión:** adoptada por instrucción del propietario («Continúa con D3 (c)»); el origen incompleto de la emisora nunca se vuelve completo.
+- **Validación:** `npm run validate` APROBADA sobre `33d058a` (`validation-results/2026-12-18T03-03-41-214Z`; unitarias+integración 1129.8 s, e2e 472 s). Prueba nueva en `custody-transfers.int-spec`.
+- **Comprobado en despliegue (TRP-2026-00002):** reconocer sin consentimiento → 409 `ORIGIN_NOT_CONSENTED`; consentimiento de la emisora 200; reconocimiento de la receptora 200; LOT-2026-00002 pasó de INCOMPLETE a COMPLETE (registros rotulados «ENSAYO LOCAL»).
+- **Pendiente:** pantalla web del consentimiento/reconocimiento y actualizar `e2e/review/a03-demostracion.mjs` y docs A03/09/22. Un traspaso no es compraventa, exportación ni DDS.
+
+## Salida real de traspasos entre organizaciones — D4 (a) — DONE_LOCAL (validado sobre a460ffb, 2026-12-18)
+- **Decisión adoptada por el propietario (instrucción «continúa con la salida real entre organizaciones»):** D4 opción (a) de `decisiones/A03-PROPUESTA-D4-SALIDA-Y-ORIGEN-RECEPTORA.md` §3. La compuerta `TRANSFER_DISPATCH_GATE` (`custody/transfer-gate.ts`) exige lote de la emisora, cantidad positiva y calidad **liberada por decisión humana**; reserva y estado «aceptado» los verifica el preflight. No exige DD aprobada, conclusión de riesgo ni origen COMPLETO (el origen incompleto se conserva INCOMPLETE en ambas organizaciones); no hereda D-34. Sin bypass; cada causa se informa.
+- **Validación:** `npm run validate` APROBADA sobre `a460ffb` (`validation-results/2026-12-18T01-54-07-730Z`). Prueba nueva en `custody-transfers.int-spec` (bloquea con calidad rechazada/pendiente; con calidad liberada deja salir sin sustituir la compuerta; el ledger cuadra).
+- **Comprobado en despliegue (API real, cuentas demo):** TRP-2026-00002 de LOT-2026-00009 (60 kg) de Cooperativa Río Verde a Exportadora Pacífico: oferta → aceptación → preflight (`TRANSFER_DISPATCH_D4A_OK`) → salida (`IN_TRANSIT`) → recepción de 60 kg → `CLOSED`/`COMPLETE`. El lote receptor LOT-2026-00002 nace `INCOMPLETE` (D3 c sin adoptar: no hereda origen, expediente ni conclusión).
+- **Pendiente:** D3 (c) reconocimiento del origen en la receptora y D2 (obligaciones que pasan al receptor); la demostración `e2e/review/a03-demostracion.mjs` conserva el texto de «salida bloqueada» y debe actualizarse. Un traspaso no es compraventa, exportación ni presentación de DDS.
+
+## Recorrido de despacho de EMB-2026-00001 con datos ficticios (2026-12-17, ENSAYO LOCAL)
+- **Resultado:** `EMB-2026-00001` quedó **Despachado** en local (Administrador de la cooperativa) tras cumplir TODAS las comprobaciones de `preflightChecks`, sin rebajar ninguna: reservas, calidad liberada, origen, paquete DD aprobado/vigente/exportado (DD-2026-00002, instantánea 6 READY con todos los requisitos MET), evidencias y compuerta `SHIPMENT_DISPATCH`.
+- **Pasos con separación de funciones:** soporte aportado a la mitigación y entregado por el Administrador, verificado por el Responsable EUDR; soporte ficticio subido y vinculado a ENT-2026-00004 (Administrador); evaluación 7/8 de riesgo con 8 de 8 reglas evaluadas y sin hallazgos (catálogo 1.0.4); revisión humana resuelta y conclusión humana de ensayo (4 carencias resueltas «no aplica» rotuladas) por el Responsable EUDR; expediente aprobado y paquete interno generado.
+- **Límites:** todos los registros son de ENSAYO LOCAL con datos ficticios; no acreditan conformidad EUDR, revisión real, cobertura satelital ni presentación de DDS. La cobertura declarada de Whisp sigue `UNKNOWN`. El catálogo 1.0.4 sigue sin aprobación técnica global.
+- **Observación:** quien sube el soporte de entrega necesita permiso de entregas (el Responsable EUDR no lo tiene); y la evaluación se duplicó al pulsar dos veces «Reevaluar» (evaluaciones 5/6 y 7/8), sin efecto en datos.
+
+## Catálogo de riesgo 1.0.3 y 1.0.4 — GEOLOCATION_PROFILE evaluable — DONE_LOCAL (validado sobre 21a5473, 2026-12-17)
+- **Cambio:** migración 0089 publica el catálogo 1.0.3 (copia de 1.0.1); la regla `GEOLOCATION_PROFILE` pasa a `geolocation_requirement` y se evalúa con la configuración de geolocalización adoptada (mismo criterio que el requisito del expediente). `NOT_HIT` solo con configuración revisada, aplicable y parcelas conformes; en otro caso `NOT_EVALUABLE`; nunca hallazgo ni conclusión regulatoria. Sin severidad. 1.0.1/1.0.2 no se tocan.
+- **Validación:** primer intento sobre `613a87b` FALLIDA (2 pruebas que usaban `GEOLOCATION_PROFILE` como causa no mitigable: `mitigations`, `recorrido-integral`); corregidas en el candidato nuevo `21a5473` (sin cambios de producto). `npm run validate` APROBADA sobre `21a5473` (`validation-results/2026-12-17T22-06-50-692Z`).
+- **Despliegue local:** api/web/worker/migrate reconstruidos; 1.0.3 `APPROVED` técnico, regla evaluable; web y Swagger 200.
+- **Registros de ENSAYO LOCAL (datos ficticios):** plataforma vincula 1.0.3 al perfil 0.1.1 → catálogo 1.0.4; cooperativa retira 1.0.2 y adopta 1.0.4; evaluación de suficiencia de ensayo del análisis Whisp (Responsable EUDR, distinta de quien lo encargó; cobertura declarada sigue `UNKNOWN`).
+- **Comprobado:** Evaluación 4 de LOT-2026-00005 con reglas 1.0.4: 7 de 8 reglas evaluadas; sin evaluar solo `DOCUMENT_EXPIRED`; hallazgo `MITIGATION_UNVERIFIED`.
+- **Pendiente para despachar EMB-2026-00001 (sin rebajar requisitos):** verificación de la mitigación por otra persona, soporte de ENT-2026-00004, revisión y conclusión humana del riesgo (Responsable EUDR), `RISK_CATALOG_APPROVED` (1.0.4 sin aprobación técnica global), nueva instantánea aprobada y dato D-34 de la compuerta `SHIPMENT_DISPATCH`.
+
+## 2026-12-17 · Registros de ENSAYO LOCAL para recorrer DD-2026-00002 (NO son datos ni revisiones reales)
+Ordenados por el propietario en el chat, solo en la base local `terra_link_importacion_20261130`, con datos ficticios. **Nada de esto es migración, ni debe existir fuera de esta base.**
+- **Parcela CAD-1027213440:** superficie declarada FICTICIA de 1,5 ha (versión nueva; geometría de punto conservada); perfil `EUDR_GEO_V1` pasó a «Cumple».
+- **Perfil jurídico `0.1.1`:** FICTICIO, declarado de alcance completo, insertado a mano en `legal_profile_versions`/`legal_profile_sources` (sin migración; fuente inexistente). Primero se insertó como `0.0.1` y se borró (con disparadores desactivados y reactivados en una transacción) porque la pantalla ofrece la versión más alta. Revisión de ensayo registrada por plataforma: «ENSAYO LOCAL (sin revisor real)». Adoptado por Cooperativa Río Verde (retirado el `0.1.0`).
+- **Revisión de ensayo del perfil `0.1.0`** (parcial) y de la **configuración de geolocalización `0.1.1`** (solo regla técnica activa, aplicable solo a Cooperativa Río Verde, adoptada).
+- **Catálogo de riesgo `1.0.2`:** vinculado al perfil `0.1.1` por plataforma; adoptado por Cooperativa Río Verde (retirado el `1.0.0`). Sigue «sin aprobar» globalmente.
+- **Whisp:** con autorización expresa del propietario se activó `SATELLITE_LIVE_CALLS=enabled`, se encargó UN análisis `FOREST_COVER` de la parcela ficticia (job `c744a760`, `COMPLETED/RESULT_AVAILABLE`, cobertura `UNKNOWN`) y se **restauró `disabled`** en API y worker (verificado con `printenv`).
+- **Estado del expediente:** instantánea 5 con 8 de 16 requisitos cumplidos (`LEGAL_PROFILE` y `GEOLOCATION_PROFILE` cumplidos solo bajo estos perfiles de ensayo). Siguen: análisis satelital (cobertura desconocida; requiere evaluación humana de suficiencia por una persona distinta de quien lo encargó, NO registrada), mitigación sin verificar, soporte de entrega, conclusión humana (Responsable EUDR) y dato de la compuerta `SHIPMENT_DISPATCH`. El despacho de `EMB-2026-00001` sigue bloqueado.
+
+## 2026-12-16 · SAT-07 F4 y F5 — DONE_LOCAL (validado sobre `90eff16`)
+- **F4 (`4b6377e`)**: cobertura calculada con criterio versionado y extensiones de datasets verificadas por la plataforma (migración 0087, solo inserción, **sin filas sembradas**), API de plataforma (`SUPER_ADMIN`), cálculo puro FULL/PARTIAL/NONE/NOT_COMPUTABLE, guardado en cada evaluación y tarjeta de la parcela. Sin extensión o criterio → `NOT_COMPUTABLE`.
+- **F5 (`90eff16`)**: adaptador GFW de desarrollo (`gfw.ts`), llamadas reales apagadas, GFW sigue `PROPOSED`; migración 0088 solo precisa la ficha (`HISTORICAL_ANALYSIS`). Cobertura siempre UNKNOWN, filas sin interpretar, atribución CC BY 4.0. Contrato y lo NO verificado (campos del SQL, forma de filas, límites, 401/403/429, términos): `docs/decisiones/SAT-07-F5-CONTRATO-GFW-DATA-API.md`.
+- **Validación**: `npm run validate` APROBADA sobre `90eff16` (`validation-results/2026-12-17T03-54-51-452Z`): typecheck, lint, build, OpenAPI, unitarias+integración (1391 s) y e2e (561 s).
+- **Despliegue local**: api/web/worker/migrate reconstruidos; migraciones 0087 y 0088 aplicadas aditivamente; extensiones 0, criterios 0; GFW `PROPOSED`.
+- **Pendiente humano**: poblar extensiones y criterio con fuentes oficiales (GIS/plataforma); leer términos y decidir selección de GFW (D-09, D-14); confirmar campos del SQL; evaluación de suficiencia por otra persona con permiso. `SATELLITE_LIVE_CALLS` sigue deshabilitado.
+
+## SAT-07 F1-F3: suficiencia de la evidencia satelital (2026-12-16, DONE_LOCAL de F1-F3; F4 y F5 pendientes)
+Diseño: `docs/decisiones/SAT-07-DISENO-SUFICIENCIA-EVIDENCIA-SATELITAL-2026-12-16.md`. Auditoría previa SAT-06 (dictamen B: Whisp da evidencia útil, no cobertura calculable; `COVERED` era inalcanzable para Whisp).
+- **F1 `4b0eccf`** (validate APROBADA): migración `0085` `satellite_evidence_assessments` (append-only, cadena lineal por `supersedes_id`, idempotente), permiso `satellite:assess_evidence` (ORG_ADMIN, EUDR_MANAGER), `POST /satellite/results/{id}/evidence-assessments` y `GET /plots/{id}/satellite/evidence-assessments`. Separación de funciones (quien encargó no evalúa), sintético/ensayo no se evalúa, geometría nueva deja la evaluación vencida sin reescribirla. La cobertura declarada no se toca; la calculada es `NOT_COMPUTABLE` hasta F4.
+- **F2 `1b5fc28` + corrección `4e7d090`**: `DEFORESTATION_ANALYSIS` lee la suficiencia vigente (`SUFFICIENT` la satisface aunque se declare `UNKNOWN`; `INSUFFICIENT` manda sobre un `COVERED` ajeno; sin evaluación, solo `COVERED`). Catálogo de riesgo **1.0.1** (migración `0086`, publicado, NO adoptado): copia de 1.0.0 con `SATELLITE_COVERAGE_UNKNOWN` evaluable, sin severidad; da `NOT_HIT` o **`NOT_EVALUABLE`** (no `HIT`, para no cambiar el resultado de quien no adoptó). **Correcciones al diseño:** la versión es 1.0.1 (1.1.0 la usa el flujo de vinculación de perfiles) y la regla da `NOT_EVALUABLE`. La validación de `1b5fc28` FALLÓ en 1 de 1302 (`recorrido-integral` usaba esa causa como no accionable; registros en `validation-results/2026-12-17T01-29-57-009Z`); corregida en `4e7d090`.
+- **F3 `6a9e4f5`**: tarjeta «Suficiencia de la evidencia» en la parcela (`apps/web/lib/satellite-suficiencia.tsx`), cuatro conceptos separados, vigente/vencida/sustituida, formulario con motivo, EN, `result.id` en la ficha satelital, 5 pruebas de navegador (API simulada).
+- **Validación completa sobre `6a9e4f5`: APROBADA** (`validation-results/2026-12-17T02-03-53-041Z`; incluye `4e7d090`).
+- **Despliegue local**: reconstruidos api, web, worker y migrate; `0085` y `0086` aplicadas de forma aditiva sobre `terra_link_importacion_20261130`; catálogo adoptado por la Exportadora sigue en 1.0.0.
+- **Comprobado en la parcela real `ENSAYO-WHISP-ART-A`**: la tarjeta aparece bajo los resultados operativos (ninguno de ensayo la lleva), cobertura declarada «desconocida», calculada «no calculable», suficiencia «sin evaluar»; evaluar con quien encargó el análisis devuelve `SEPARATION_OF_DUTIES` (403) y no escribe nada (0 evaluaciones).
+- **No hecho / pendiente**: ninguna evaluación de suficiencia registrada (decisión humana de otra persona con permiso); F4 (tabla de extensiones verificadas por el especialista GIS) y F5 (adaptador GFW); sin llamadas externas (`SATELLITE_LIVE_CALLS=disabled`); sin push (los commits siguen locales). DONE_LOCAL no acredita conformidad EUDR ni producción.
+## Verificación del correo (D-19), adopción del catálogo de riesgo (D-07.1 en pantalla) y P1-015 — 2026-12-16 — DONE_LOCAL
+
+- **Qué cambió**: (1) migración aditiva `0084` y verificación del correo por enlace de un solo uso (`/cuenta`, `/verificar-correo`): hash SHA-256, caducidad 24 h, reenvío mínimo 60 s, auditoría; `MAIL_TRANSPORT=local` (por defecto fuera de producción) muestra el enlace y marca `LOCAL_LINK`, que **no prueba el control del buzón**; `disabled` (por defecto en producción) no entrega nada; no bloquea el acceso ni cambia permisos; la ruta de confirmación es pública por diseño (el token es la credencial). (2) Tarjeta «Catálogo de reglas de riesgo de esta organización» en `/riesgo`: adoptar o retirar con motivo y confirmación, con el permiso `risk:approve_rules`. Adoptar **no** cumple el requisito «catálogo aprobado bajo perfil jurídico» (exige además un perfil jurídico revisado, D-07.5), no concluye y no recalcula. (3) P1-015 cerrada como DONE_LOCAL por decisión del propietario (no acredita producción ni un piloto real; el conteo 42/60 no se recalcula aquí).
+- **SHA validado**: `4b6d105`, `npm run validate` APROBADA (`validation-results/2026-12-16T22-42-48-451Z`). La validación sobre `d5949dc` falló por una sola prueba (el barrido de rutas exigía declarar la ruta pública de confirmación); se conserva y la corrección fue este candidato.
+- **Despliegue local**: api, worker y web reconstruidos; migración 0084 aplicada sin tocar datos. Cuentas existentes: sin cambios, siguen entrando igual.
+- **Pendiente**: adopción del catálogo en la organización DEMO (la hace el propietario en pantalla); transporte de correo real (SMTP/API con credenciales del propietario) para que la verificación sea `MAIL_LINK`; D-05.B, D-07.5/7.6, P1-005, D-09.B y GUIA/EUDR-IS siguen dependiendo de revisión competente o terceros; teléfono Android físico.
+## Pruebas de navegador de la concesión con documentos de la organización — 2026-12-15 — DONE_LOCAL (solo pruebas)
+
+- **Qué cambió**: `e2e/tests/concesion-documentos-organizacion.spec.ts` (3 pruebas): la casilla «documentos de la organización» solo aparece con la de documentos de exportación y la revisión previa y la fila de la concesión la nombran; el destinatario externo ve el RUC aceptado marcado «de la organización exportadora» junto a la lista de empaque, y no el SURO sin aceptar (control: el RUC sí aparece); 390 px sin desborde. Sin cambios de producto.
+- **Resultado**: suite de navegador completa sobre `9672d75`: 239 pasadas (8.9 min). No se repitió `npm run validate` completa (no cambió código de producto; la última completa, sobre `c21cacd`, fue APROBADA).
+- **No cubierto en navegador**: la sección del expediente con documentos de la organización (solo API con PostgreSQL real).
+## Pruebas de navegador de los documentos de la organización — 2026-12-15 — DONE_LOCAL (solo pruebas)
+
+- **Qué cambió**: `e2e/tests/documentos-organizacion.spec.ts` (4 pruebas): la administración aporta el RUC con titular «la propia organización» y no puede aceptarlo ella misma; el Responsable EUDR lo acepta y la lista de verificación pasa de «Pendiente de revisión» a «Aceptado y vigente» (también en `/diligencia`, 390 px sin desborde); el Operador de recepción aporta un soporte desde la entrega con el catálogo acotado a «Soporte de entrega» y no accede a `/documentos`. Sin cambios de producto.
+- **Resultado**: suite de navegador completa sobre `cef6e66`: 236 pasadas (8.8 min). No se repitió `npm run validate` completa porque no cambió código de producto (la última completa, sobre `c21cacd`, fue APROBADA).
+- **No cubierto en navegador**: casilla de la concesión (documentos de la organización) y sección del expediente con documentos de la organización; solo por pruebas de API con PostgreSQL real.
+## Debida diligencia: documentos de la organización en el expediente — 2026-12-15 — DONE_LOCAL
+
+- **Qué cambió**: el contenido de cada instantánea incluye `organization_documents` (versión vigente, SHA-256, estado de revisión, vigencia) solo si la organización tiene documentos propios; el manifiesto los lista como `organization_document_version`, el borrador/paquete interno los referencia con un aviso y la pantalla del expediente los muestra como «informativos». **No son requisitos, no cambian los requisitos ni `READY`** (probado: requisitos y estado idénticos con y sin ellos). Sin documentos de la organización el contenido y su hash quedan como antes. Un cambio en ellos deja la instantánea desactualizada, como cualquier otra sección. Sin migración.
+- **SHA validado**: `c21cacd`, `npm run validate` APROBADA (`validation-results/2026-12-15T03-16-32-857Z`), a la primera. Prueba nueva en `dd.int-spec` + 19 suites de expediente/concesiones/riesgo (235 pruebas) en verde.
+- **Despliegue local**: api, worker y web reconstruidos, sanos; la lista de verificación sigue visible en `/diligencia`. La sección nueva del expediente aparece al capturar una instantánea de una organización con documentos propios; la organización DEMO no tiene ninguno y no se crearon datos para comprobarlo en pantalla (solo por pruebas con PostgreSQL real).
+- **Pendiente**: los mismos pendientes externos de P0-022 (perfil jurídico, catálogo de riesgo, proveedor satelital); confirmar nombres SURO/Agrocalidad/SRI con la autoridad.
+## Pendientes de documentos de la organización — 2026-12-15 — DONE_LOCAL
+
+- **Qué cambió**: migración aditiva `0083` (término de concesión `include_organization_documents`: en una concesión de EMBARQUE con documentos de exportación, comparte además los documentos de la organización ya ACEPTADOS por otra persona; explícito, apagado por omisión, no editable); casilla en Concesiones y marca «de la organización exportadora» en la vista del destinatario; tarjeta «aportar soporte» en el detalle de la entrega para el Operador de recepción (el catálogo de tipos le devuelve solo `DELIVERY_SUPPORT`); `e2e/review/revision-por-rol.mjs` cierra el menú con Escape; contraste de nombres con fuentes públicas en `docs/contexto/ANALISIS_…2026-12-14.md`.
+- **SHA validado**: `c8d239c`, `npm run validate` APROBADA (`validation-results/2026-12-15T00-57-06-824Z`), a la primera. Pruebas dirigidas nuevas: concesión con documentos de la organización (aceptado/no aceptado, sin el término, sin exportación, no editable, otra cuenta, revocada) y catálogo acotado de recepción.
+- **Despliegue local**: api, worker, web reconstruidos; migración 0083 aplicada sin tocar datos. Comprobado: la API y las pruebas de navegador; la casilla nueva de Concesiones no se recorrió a mano para no crear una concesión real.
+- **Pendiente**: SURO/Agrocalidad (requisitos), SRI y guía de remisión sin confirmar con la autoridad; `e2e/review/revision-por-rol.mjs` ajustado pero sin ejecutar; el soporte subido por recepción lo vincula otra persona con `document:read`.
+## Documentos de la organización exportadora y lista de verificación de exportación — 2026-12-14 — DONE_LOCAL
+
+- **Qué cambió**: migración aditiva `0082` (titular `organization`; 7 tipos nuevos: RUC, SURO, Agrocalidad, IESS, cumplimiento tributario, BPA/orgánico, permiso ambiental); permiso `document:upload_delivery_support` (Operador de recepción, solo soportes de entrega; sin `document:read`); separación de funciones en **todos** los documentos (quien aporta no revisa); `GET export-documents-checklist` y lista de verificación informativa en Documentos y Debida diligencia (no bloquea ni acredita cumplimiento). Análisis: `docs/contexto/ANALISIS_DOCUMENTOS_EXPORTACION_EUDR_ECUADOR_2026-12-14.md`.
+- **SHA validado**: `2d13d7f`, `npm run validate` APROBADA (`validation-results/2026-12-14T22-57-17-548Z`): 1284 pruebas API + web + 217 E2E. Cuatro candidatos previos fallaron (variable sin uso en lint; regresión del rol de recepción; traducciones EN; E2E que se autorrevisaba) y se corrigieron como candidatos nuevos.
+- **Despliegue local**: api, worker, web reconstruidos; migración 0082 aplicada sin tocar datos; sin respaldos ni seeds. Comprobado en pantalla (sesión del propietario): lista de verificación con responsables por rol en `/documentos` y `/diligencia`; formulario con los tipos nuevos.
+- **Pendiente**: pantalla web para que el Operador de recepción suba soportes (hoy solo API); compartir documentos de la organización con el comprador por concesión; fuente del análisis es secundaria (confirmar SURO/Guía/IESS con autoridad); `e2e/review` y `e2e/movil` buscan «Cerrar sesión»/«Cerrar menú» y no se ajustaron. No acredita producción ni conformidad EUDR.
+
+## Menú lateral fijo en escritorio — 2026-12-12 — ajuste de interfaz (solo CSS)
+
+- **Problema:** el menú lateral era una celda de la cuadrícula del layout y se desplazaba junto con el contenido. **Corrección:** en ≥768 px `.tl-sidebar` es `sticky`, a la altura de la ventana (`100dvh`), con scroll propio si el menú es más largo; en móvil sigue el panel fijo existente. Cambio en `apps/web/app/globals.css` (fuente única de estilos).
+- **Revisión de toda la plataforma (2026-12-13, cuenta DEMO de administración, 1280×720):** se navegó a las 40 pantallas del menú de la organización más `/organizaciones` y `/cuenta` y se midió tras bajar al final: menú en `top=0`, alto 720 px, `sticky`, cabecera en `top=0`. Las que caben en una pantalla no hacen scroll. `/compartido` usa el diseño de portal sin menú (por diseño). Hallazgo: `/indicadores` desbordaba en horizontal (2243 px) porque envolvía cada par dt/dd en un `<div>` dentro de la cuadrícula `dl.props`, lo que ocultaba 15 px del menú; corregido con `dl.props > div { display: contents }` en `globals.css` y verificado (ancho 1265 px, menú a `top=0`). No se revisaron páginas de detalle con parámetros ni otros roles/idiomas.
+- **Comprobado** en la web reconstruida (cuenta DEMO, sin cambios de datos): tras bajar 1544 px la página, el menú queda en `top: 0` con 720 px de alto; la cabecera sigue fija; el menú largo hace scroll interno; el modo plegado conserva la posición; en móvil el panel es `fixed` y se abre en `left: 0`. **No se ejecutó `npm run validate`** (cambio solo de CSS; lint de la web en verde).
+
+## Documentos de exportación del embarque — 2026-12-10 — DONE_LOCAL (decisiones D-1 a D-5 aprobadas por el propietario)
+
+- **Qué cambió:** migración aditiva `0081` (titular `shipment`, 9 tipos orientativos, términos de concesión `include_export_documents` e `include_commercial_documents` no editables), permiso acotado `shipment:attach_document` (EXPORT_MANAGER y ORG_ADMIN), revisión por segunda persona (`SELF_REVIEW_NOT_ALLOWED`), resumen **informativo** en el preflight (no bloquea), rutas del destinatario `…/granted/:id/export-documents`, pantallas (embarque, concesiones, compartido, EN) y OpenAPI (321 rutas). Diseño: `docs/contexto/PROPUESTA_DOCUMENTOS_DE_EXPORTACION_2026-12-10.md`; contrato: `docs/12`.
+- **Validación:** `npm run validate` **APROBADA sobre `664f19c`** (118 suites, 1278 pruebas, 232 E2E). Un primer intento sobre `817a5c3` falló en 2 pruebas de satélite que revierten y reaplican migraciones (el `up` de 0081 duplicaba tipos de catálogo); se corrigió con inserción idempotente y se validó de nuevo. Registros: `validation-results/2026-12-10T15-36-35-515Z/`.
+- **Comportamiento comprobado tras reconstruir** (`docker compose --profile app up -d --build --wait`, sin respaldos ni cambios de datos salvo la migración aditiva): `node e2e/review/documentos-exportacion-demostracion.mjs` con cuentas DEMO existentes, 15/15 (marcador `ENSAYO-DOCEXP`): el exportador aporta, no sube a productores, no revisa lo suyo, otra persona revisa, el preflight lo informa sin bloquear, el comprador ve solo lo concedido, la factura exige su término, la huella coincide, y revocar corta el acceso.
+- **Revisión visual en el navegador (2026-12-11, cuentas DEMO exportador, administración y comprador):** sección del embarque, formulario de concesiones y «Compartido conmigo» se ven y funcionan. Hallazgos corregidos solo en textos de UI (el resumen «Revisa antes de otorgar» no declaraba los documentos ni la factura; el texto introductorio de «Compartido» solo citaba soportes de instantánea) y web reconstruida; **no se repitió `npm run validate`** por ser un cambio de textos, con typecheck y lint de la web en verde. Queda una concesión de ensayo vigente (motivo `ENSAYO-DOCEXP revisión visual`, vence 18/12/2026).
+- **No demostrado:** E2E Playwright propios del flujo; que estos documentos sean exigibles, completos o auténticos (los tipos son orientativos y no equivalen a READY ni a una DDS).
+- **Siguiente recomendado:** revisión visual de la sección del embarque y de «Compartido» con las cuentas DEMO; luego la siguiente historia del backlog.
+
+## Revisión por rol y cadena de trazabilidad de extremo a extremo — 2026-12-10 — demostración local (no es validación integral)
+
+Commit `d7330b9` en `feat/archivos-prueba-parcelas`, push `d07ede3..d7330b9` sin force: solo alinea el arnés de `e2e/review/` (10 archivos); **sin cambios en `apps/` ni en datos conservados**, por lo que no se repitió `npm run validate`.
+
+- **Matriz por cuenta** (`qa-cuentas-matriz.mjs`): 19 cuentas / 22 contextos en PASS (permisos, menú, lecturas permitidas, accesos prohibidos). Se añadieron al oráculo las rutas `/importar-parcelas` y `/eudr-is`, que ya existían en `apps/web/lib/workspace.tsx`.
+- **Revisión visual por rol** (`revision-por-rol.mjs`, Chromium, escritorio y 390 px): 41 entradas, **0 incidencias** tras cinco corridas. Las 20 incidencias iniciales se contrastaron una a una con pantalla y documentos: **ningún defecto de producto**; eran expectativas ligadas a la semilla de octubre o a textos superados (D-32 resuelta el 2026-10-15; Productor con documentos; `SHIPMENT_LINK` «Pendiente»; más productores y parcelas; botón de polígono que aparece al cargar el borrador). Dos casos de mitigaciones se declaran **NO APLICABLE** (exigen la secuencia de corrección de octubre, que ya no está en los datos y no se reprodujo para no alterarlos). Las corridas reescriben `docs/qa/`; se restauró con `git checkout -- docs/qa` tras cada una.
+- **Cadena web** (`cadena-integral-web.mjs --marca ENSAYO-CADENA-1210`, cuentas existentes, datos ficticios en el DEMO: ENT-2026-00009, LOT-2026-00012/13): **T1–T8, T10, T13, T14 OK; T9, T11, T12 BLOQUEO ESPERADO; T15 NO DEFINIDO**. Recorre técnico → administración → recepción → calidad → supervisión → fermentación (450 + 30 kg) → inventario conciliado → riesgo → mitigación → expediente (instantánea 1, paquete bloqueado) → embarque con 450 kg reservados (despacho bloqueado) → auditoría → comprador (sin identidad ni geometrías; recurso ajeno 404). T14 usa una concesión otorgada por API (no hay pantalla del propietario).
+- **Tramo posterior a `READY`, en base desechable `*_test`** (`npx jest --runInBand cadena-tecnica-completa d34a-despacho`, desde `apps/api`, OpenSSL de Git en el PATH): **2 suites, 15 pruebas aprobadas**. Por las rutas del producto, con perfil jurídico, catálogo, geolocalización, soportes y resultado satelital **sintéticos**, todo se cumple salvo `RISK_NO_BLOCKING_FINDINGS` (depende de D-09.B y D-05.B); solo ese requisito y el `READY` se fuerzan en la base de pruebas, y la suite lo declara. Con ese `READY` pasan aprobación humana, paquete interno con huella, concesiones, presentación de ensayo a EUDR-IS con transporte controlado, desactualización y despacho (acreditación por ítem, reversión total, idempotencia y concurrencia).
+
+Límites: no es `npm run validate`; lo regulatorio de la base desechable es sintético y no acredita conformidad EUDR, presentación oficial de DDS, producción ni Android real; el `READY` por la vía normal sigue sin alcanzarse (decisiones D-05.B, D-07.5/D-37, D-09.B). El traspaso a la Exportadora (T15) mantiene la salida bloqueada (A-03/D4). Los datos ficticios del DEMO no se limpiaron.
+
+## Validación integral sobre `2f34fcf` — 2026-12-10 — DONE_LOCAL
+
+Rama `feat/archivos-prueba-parcelas` en `origin` (`cyberlandec-oss/TERRA-LINK-2025`), push `a99013f..2f34fcf` sin force; HEAD local y remoto coinciden. Commits: `d892f8d` (aviso satelital: una parcela de ensayo autorizada muestra «Ensayo local autorizado con WHISP» en lugar de «Nuevos análisis… deshabilitados», usando `trial_scope`; resto de casos sin cambio) y `2f34fcf` (importación de archivos de coordenadas y puntos desde Excel, es decir, el trabajo descrito en los dos bloques siguientes). **`npm run validate` APROBADA** sobre `2f34fcf` con 0 archivos sin commit, registros en `validation-results/2026-12-10T02-55-09-883Z`: servicios, typecheck, lint, build, OpenAPI validado, unitarias + integración (**115 de 117 suites; 1215 aprobadas, 55 omitidas, 1270 en total**; la web 27/27) y E2E en Chromium (**232 aprobadas**, 8,6 min) con código 0. Esto sustituye la frase «Sin commit ni validación integral» de los dos bloques siguientes para ese trabajo y lo cierra como DONE_LOCAL.
+
+**Segunda validación, con OpenSSL en el PATH (2026-12-10): APROBADA y sin omitidas.** `npm run validate` sobre `aa920c6` (`2f34fcf` más los dos commits solo documentales `d17c421` y `aa920c6`; mismo código funcional), 0 archivos sin commit, con `C:\Program Files\Git\usr\bin` añadido al PATH solo en la sesión; registros en `validation-results/2026-12-10T03-39-08-874Z`. Siete pasos con código 0: unitarias + integración **117 de 117 suites; 1270 aprobadas, 0 omitidas** (la web 27/27; las 55 pruebas TLS ahora se ejecutan y pasan) y E2E en Chromium **232 aprobadas** (8,7 min). Cierra el hueco de cobertura del límite (1) para este código. Para repetirlo, `npm run validate` necesita `openssl` en el PATH; sin él, esas 55 pruebas vuelven a omitirse y el resumen sigue diciendo «APROBADA». No se cambió el script.
+
+Límites: (1) *[Corrida con `2f34fcf`, previa a la segunda validación]* las **55 pruebas omitidas son todas pruebas TLS**, omitidas porque `openssl` no está en el PATH del equipo (`tlsAvailable` en `apps/api/test/tls-fixture.ts` es `false` y usan `describe.skip`): 41 en las suites completas `egress-transporte.spec.ts` y `whisp.spec.ts` (las 2 suites omitidas) y 14 en el bloque «Whisp 2.3.1 · servidor controlado» de `satellite.int-spec.ts`. Comprobado el 2026-12-10 con el OpenSSL de Git (`C:\Program Files\Git\usr\bin`) solo en el PATH de la sesión: las 2 suites unitarias pasan 41/41 (sin OpenSSL, 41 omitidas) y `satellite.int-spec` pasa 42 de 43 con las 14 TLS incluidas (sin OpenSSL, 14 omitidas). La prueba restante falla fuera de `validate` porque el `.env` tiene `SATELLITE_LIVE_CALLS=enabled` y `validate` hace el entorno hermético; las 14 TLS no se aislaron una a una. En esa primera corrida **esas 55 pruebas no se ejecutaron**: eran un hueco de cobertura de la validación integral, no un fallo, y la segunda validación, con OpenSSL en el PATH, lo cerró. (2) Lo anterior es aceptación **local**: no acredita producción, despliegue, Android real ni conformidad EUDR. (3) El aviso satelital se comprobó en el panel del navegador y con lint, typecheck y pruebas web; no se añadió una prueba específica. (4) El análisis WHISP de `ENSAYO-LOCAL-DD-1101` (trabajo `89431aa6-44c5-476e-85ea-2de4eb3d1065`, 2026-12-09) es un ensayo con geometría artificial: alcance `LOCAL_TRIAL`, cobertura `UNKNOWN`, conclusión `NOT_EVALUATED`; no cuenta para D-09 parte B ni para el expediente. Para ejecutarlo se registró la credencial cifrada de WHISP en la organización Río Verde y se autorizó esa parcela en `SATELLITE_TRIAL_PLOT_IDS` (`.env`, no versionado). La activación permanente sigue sin decidirse. El despliegue local en ejecución se reconstruyó antes de los commits (web desde el árbol sucio con el aviso ya corregido); no se reconstruyó tras la validación.
+
+## Puntos X/Y desde CSV de Excel — 2026-11-30
+
+Misma rama. El importador acepta sin modificar una hoja de Excel en Windows-1252 con separador `;` o `,` detectado, punto por fila (≤ 4 ha), decimal perdido leído solo si es inequívoco dentro de Ecuador (aviso por fila), columnas X/Y invertidas señaladas con botón de intercambio y celdas `#¡VALOR!` explicadas. Lector 17/17, ejemplos 24/24, integración 11/11, Chromium 49/51 → 3/3 tras actualizar el texto del aviso de punto. Desplegado `a99013f+sucio`, comprobado con la réplica del archivo del propietario. Sin commit ni validación integral: no DONE_LOCAL. Pendientes: exclusión explícita de filas con error y columna de superficie declarada. [Evidencia](qa/IMPORTACION_PUNTOS_EXCEL_2026-11-30.md).
+
+## Retorno solicitado a archivos de prueba — 2026-11-30
+
+Rama activa `feat/archivos-prueba-parcelas`, base `a99013f10593f184a9eb09af8c914c861a046a8f`. El propietario solicita retirar del recorrido actual las incorporaciones PWA posteriores. Cambios locales anteriores conservados en stash `a400071483bc88e8aa0a0e8c657aea171521f44c`; no se aplican a esta rama. Código API/web sin modificaciones respecto a la base; se añade comprobación de los 24 archivos reales de ejemplo con dos roles. Lector 24/24, integración 10/10, Chromium 50/50, typecheck/lint y builds aprobados. Despliegue local `a99013f+sucio`, esquema público 0080, ready ok, ruta PWA retirada 404 y sin endpoints field-offline en OpenAPI. Base original 0081 conservada; ejecución en copia local verificada de 165 tablas, con registros posteriores resguardados. [Evidencia, configuración local y límites](qa/RETORNO_IMPORTACION_2026-11-30.md). Sin commit/push ni nueva validación integral sobre SHA limpio: no se asigna un nuevo DONE_LOCAL a esta comprobación. Los bloques siguientes son antecedentes.
+
 ## Integración y despliegue local vigentes (2026-11-25)
 
 Rama `feat/integracion-importacion-local`, merge de `a56f020` con la versión local preservada en `e82411f`. Código combinado **`00c1c1b84e3f626fdd20a877802b4e6acdfdfe69` VALIDADO Y DESPLEGADO LOCALMENTE**; menú/estilos/idioma conservados byte por byte. Validación integral limpia aprobada: API 1.269, web 27, navegador 180, lector 11; **55 TLS ejecutadas/aprobadas y 0 omitidas** usando OpenSSL de Git solo en PATH de sesión. `/version = 00c1c1b`, ready ok, web 200. [Evidencia, TLS y recorrido PRODUCER a 390 px](qa/INTEGRACION_IMPORTACION_2026-11-25.md). El commit posterior solo documenta; no es la revisión que corre. Sin push, producción ni conformidad EUDR acreditadas. El cierre aislado siguiente se conserva como histórico.

@@ -8,12 +8,14 @@ import { useWorkspace } from '../../../../../lib/workspace';
 import { useI18n } from '../../../../../lib/i18n';
 import { FieldCapture } from '../../../../../lib/field-capture';
 import { Alert, Breadcrumb, EmptyState, ErrorPanel, Loading, PageHeader, StatusBadge } from '../../../../../lib/ui';
+import { ReferenciaDeEntidad } from '../../../../../lib/public-reference';
 import { accuracyLabel } from '../../../../../lib/location-capture';
 import { VersionDownloads } from '../../../../../lib/geometry-downloads';
 import { GisEvaluation } from '../../../../../lib/gis-evaluation';
 import { GeoProfileEvaluation } from '../../../../../lib/geo-profile';
 import { SatelliteAnalysis } from '../../../../../lib/satellite';
 import { AutorizarAnalisisPanel } from '../../../../../lib/satellite-autorizacion';
+import { AnalisisRasterPanel } from '../../../../../lib/raster-analysis';
 import { PaisDeProduccionPanel } from '../../../../../lib/pais-produccion';
 import { EntityDocuments } from '../../../../../lib/entity-documents';
 import { FieldEvidence } from '../../../../../lib/field-evidence';
@@ -144,9 +146,10 @@ export default function PlotDetailPage() {
           <GeoProfileEvaluation orgId={orgId} plotId={plot.id} canEvaluate={!!plot.can_evaluate_gis} hasVersion={!!plot.current_version} />
 
           <SatelliteAnalysis orgId={orgId} plotId={plot.id} />
+          <AnalisisRasterPanel orgId={orgId} plotId={plot.id} hasVersion={!!plot.current_version} />
           <AutorizarAnalisisPanel orgId={orgId} plotId={plot.id} />
 
-          <FieldEvidence orgId={orgId} plotId={plot.id} canUpload={!!plot.can_update && ws.can('document:upload')} />
+          <FieldEvidence orgId={orgId} plotId={plot.id} plotLabel={plot.plot_code} canUpload={!!plot.can_update && ws.can('document:upload')} />
 
           {/* A-05: documentos en contexto (tenencia, soportes) con su guía orientativa; las fotos y actas del recorrido siguen en su sección. */}
           <EntityDocuments orgId={orgId} ownerType="plot" ownerId={plot.id} ownerLabel={plot.plot_code} canUpload={!!plot.can_update && ws.can('document:upload')} excludeTypes={['FIELD_EVIDENCE', 'FIELD_PHOTO']} />
@@ -194,6 +197,7 @@ export default function PlotDetailPage() {
           </section>
         </>
       )}
+      <ReferenciaDeEntidad orgId={orgId} tipo="PLOT" id={plotId} />
     </>
   );
 }

@@ -94,6 +94,14 @@ export const GUIA: Record<OwnerKind, Aspecto[]> = {
   ],
   producer: [
     {
+      id: 'identificacion', titulo: 'Identificación del productor',
+      para: 'Permite saber con certeza quién es la persona productora que entrega el cacao y a quién corresponden sus parcelas.',
+      ejemplos: ['Cédula de ciudadanía o pasaporte (la emite el Registro Civil)', 'RUC en régimen RIMPE, si la persona lo tiene (lo emite el SRI)', 'Declaración juramentada firmada por la persona productora'],
+      aclarar: 'No todo productor tiene RUC: no tenerlo no impide registrarlo. Sube copias legibles, completas y solo lo necesario.',
+      fuente: 'Registro de productores de la organización (2026-12-30); no proviene de una guía EUDR específica',
+      tipos: ['PRODUCER_IDENTITY', 'PRODUCER_TAX_REGISTRY', 'PRODUCER_SWORN_STATEMENT'], nota: NOTA_PRIVACIDAD,
+    },
+    {
       id: 'operaciones', titulo: 'Actividad y operaciones',
       para: 'Documenta lo que produces y entregas.',
       ejemplos: ['Registros propios de producción y venta', 'Comprobantes de compra, venta, entrega o traslado'],
@@ -138,6 +146,7 @@ export const NOTA_VIGENCIA = 'Las guías son de años distintos y no están armo
 /** Tipo de documento → aspecto de la guía (para saber qué aspectos ya tienen soporte aportado). */
 export const ASPECTO_POR_TIPO: Record<string, string> = {
   LAND_TENURE: 'tenencia', ENVIRONMENTAL_SUPPORT: 'ambiente', LABOR_SUPPORT: 'trabajo', THIRD_PARTY_RIGHTS_SUPPORT: 'terceros', FIELD_EVIDENCE: 'cobertura', DELIVERY_SUPPORT: 'operaciones',
+  PRODUCER_IDENTITY: 'identificacion', PRODUCER_TAX_REGISTRY: 'identificacion', PRODUCER_SWORN_STATEMENT: 'identificacion',
 };
 
 /** Todos los textos de la guía (para comprobar su traducción). */

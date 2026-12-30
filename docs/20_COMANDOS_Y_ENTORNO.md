@@ -1,5 +1,30 @@
 # Comandos y entorno comprobables
 
+## Retorno solicitado y comprobación completa de formatos — 2026-11-30
+
+El propietario solicita volver todo el proyecto a `feat/archivos-prueba-parcelas` (`a99013f`) y comprobar los 24 archivos en la aplicación. Cambios posteriores preservados mediante `git stash push --include-untracked -m 'resguardo-campo-offline-antes-de-volver-a-archivos-prueba-2026-11-30'`; cambio con `git switch feat/archivos-prueba-parcelas`. Carpeta de ejemplos presente. `infra/maps/prepared/` queda sin seguimiento porque el ignore específico pertenecía a la rama posterior; no borrar ni publicar esas imágenes. Sin commit/push por la restricción previa del propietario.
+
+Comandos registrados antes de ejecución: `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run build -w apps/api`, `npm.cmd test -w apps/api -- --runInBand test/plot-file-imports.int-spec.ts`, `npm.cmd run test -w e2e -- tests/importar-archivos-coordenadas.spec.ts tests/importar-parcelas.spec.ts tests/importar-parcelas-productor.spec.ts`; lector real en contenedor sin red con montaje readonly según el bloque de ejemplos siguiente. E2E recrea exclusivamente `terra_link_e2e`; integración exclusivamente `*_test`, sin ejecución simultánea entre suites de integración. No se recrea la base del despliegue ni se borran volúmenes. La base local tiene la migración aditiva 0081 posterior al código 0080; comprobar compatibilidad antes de levantar la API anterior, conservando los datos.
+
+Restitución local prevista para evitar downgrade destructivo: detener solo `api worker`, `pg_dump -Fc` de la base actual a un archivo temporal del contenedor, crear `terra_link_importacion_20261130` si no existe y restaurar con `pg_restore --single-transaction --no-owner`. En esa copia exclusivamente, mover las tres tablas y función de 0081 al esquema `field_offline_resguardo`, conservar su registro de migración allí y retirar solo ese registro de la tabla de migraciones pública. Verificar recuentos de todas las tablas contra la instantánea antes de cambiar configuración. La base original y sus registros no se eliminan ni modifican. Configuración local ignorada `docker-compose.override.yml` para API/migrate/worker hacia la copia, y DATABASE_URL local concordante con copia preservada del .env (sin mostrar secretos). Ejecución mediante helper temporal `node --env-file=.env C:/Users/mario/AppData/Local/Temp/vscode-agent-codex-sandbox-bksxad/restaurar-importacion-local.mjs`. Reconstrucción posterior registrada: `node scripts/desplegar.mjs`, que marcará el árbol con cambios sin commit; verificar `/version`, `/health/ready` y web. No enviar a GitHub ni ejecutar proveedores externos.
+
+Comprobaciones enfocadas: lector real 24/24 y API 10/10 aprobados. Suite Chromium ampliada 50/50 aprobada (3,7 minutos): 24 archivos × 2 roles y los dos recorridos previos. Primer intento del arnés nuevo interrumpido por URL web escrita como `/organizations` en vez de `/organizaciones`; se corrigió el arnés, sin tocar producto ni reducir aserciones. Typecheck inicial falló por tipos generados `.next` de la ruta offline retirada al cambiar de rama; el build real regeneró esos artefactos y la repetición de typecheck aprobó. Lint y build API aprobados. Construcción preparatoria registrada mientras se verifica la copia: `docker compose build --build-arg APP_COMMIT=a99013f+sucio api web` (solo imágenes; no levanta servicios ni modifica bases).
+
+Compose define la construcción de la imagen API en el servicio `migrate`; `api` solo referencia esa imagen. La preparación anterior construyó la web. Construcción API registrada: `docker compose build --build-arg APP_COMMIT=a99013f+sucio migrate`.
+
+Resultado final: copia `terra_link_importacion_20261130` verificada contra recuentos de 165 tablas; fuente `terra_link` continúa con 0081, copia con 0080 y tres tablas/función posteriores en `field_offline_resguardo`, sin borrar registros. Resumen privado de operación en `validation-results/retorno-importacion-20261130.json`; snapshot temporal dentro de postgres `/tmp/terra_link_retorno_2026-11-30T12-49-06-235Z.dump`. Override local y backup de .env ignorados, sin secretos en Git. `node scripts/desplegar.mjs` aprobado: `/version=a99013f+sucio`, esquema aplicado 0080; `/health/ready` status ok, OpenAPI contiene plot-imports y cero field-offline, `/campo-offline` 404; servicios levantados. `git diff -- apps/api apps/web` vacío: no se modificó producto respecto a la rama solicitada. Ver [reporte](qa/RETORNO_IMPORTACION_2026-11-30.md). No commit/push ni nueva acreditación DONE_LOCAL del árbol con cambios.
+
+## Archivos sintéticos para importación manual — 2026-11-25
+
+Rama `feat/archivos-prueba-parcelas`, desde main publicado `f7e3c49`. Generador y verificador en `pruebas-importacion-parcelas/generar.py`; usa el GDAL de la imagen local existente, sin instalar paquetes ni conectar proveedores. Comando previsto: `docker run --rm --network none --entrypoint /usr/bin/python3 --mount "type=bind,source=C:/Users/mario/PROYECTOS DEV/TERRA LINK 2025/pruebas-importacion-parcelas,target=/salida" terra-link-plot-reader:local /salida/generar.py`. Solo crea archivos de ejemplo en esa carpeta y los comprueba con el lector real `/app/reader.py`; no registra parcelas en la base. Publicar commit y rama tras verificar los 24 archivos. No se necesita reconstruir la aplicación: entrega de datos sintéticos, no modificación del importador.
+
+Resultado ejecutado: **24/24 aprobados**; segunda verificación con el mismo comando añadiendo `,readonly` al montaje también aprobada. La primera generación detectó que GDAL KML expone `Name`/`Description`, no los ExtendedData como columnas: se corrigió el mapeo del ejemplo, sin modificar el lector ni sobrescribir archivos previos. Se comprobaron geometrías válidas, equivalencia de superficie tras conversión, huecos, multipolígonos y códigos; GPKG lote 2 reproyecta EPSG:32717. `git diff --check` aprobado. Importación/persistencia manual de estos archivos: **no ejecutada**, queda al usuario con la guía `pruebas-importacion-parcelas/LEEME.md`. No se ejecutó nueva suite integral porque no hay cambios al producto; no se asigna DONE_LOCAL nuevo.
+## Campo offline PWA web — 2026-11-25 (en desarrollo)
+
+Ejecutados en esta rama: `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd test -w apps/web` (31/31), `node --test scripts/field-shell.test.mjs` (3/3), `npm.cmd test -w apps/api -- --runInBand test/field-offline.int-spec.ts --silent` (4/4), `npm.cmd run build -w apps/api`, `npm.cmd run test -w e2e -- tests/campo-offline.spec.ts` (recorrido aprobado, ampliado después con PIN erróneo/pestañas para validación final). Comandos y evidencia del paquete Sentinel real, fallos iniciales y límites: [reporte de campo](qa/CAMPO_PWA_2026-11-25.md). Siguiente gate: commit candidato limpio y `$env:Path = 'C:/Program Files/Git/usr/bin;' + $env:Path; npm.cmd run validate` íntegro, sin omitir E2E/TLS. Tras aprobar, registrar resultados; despliegue local mediante `node scripts/desplegar.mjs` con respaldo aditivo previo a 0081 y verificar `/version`, `/health/ready` y web. No ejecutar suites API concurrentes que recrean *_test.
+
+Nueva orden del propietario sustituye Android por web exclusivamente: PWA PRODUCER con preparación online, autorización de campo independiente del JWT, mapa descargado, punto/perímetro/evidencia persistentes, reapertura y sync idempotente. Importador multiformato conectado permanece separado. Rama `feat/campo-offline-jornada` desde main `f7e3c49`, árbol limpio al inicio. Plan de verificación: `npm.cmd run typecheck`, `npm.cmd run lint`, pruebas unitarias enfocadas Vitest, integración API enfocada contra *_test (sin concurrencia de suites que recrean esquema), `npm.cmd run build`, E2E con perfil Chromium persistente y localhost/origen seguro; commit candidato y `npm.cmd run validate` antes de DONE_LOCAL. No se harán comandos ADB, cambios móviles, pruebas físicas ni llamadas reales a WHISP. Vigencia propuesta de campo 24 h; JWT online no cambia. Los resultados se registrarán diferenciando ejecutado/pendiente. Paquetes Sentinel-2 abiertos preparados localmente; sin proveedor comercial ni dependencia de imagen para guardar captura. No declarar preparación completa si falta shell, autorización, almacenamiento o imagen verificada.
+
 ## Candidato de publicación PR #4 — 2026-11-25
 
 Origin/fetch/estado verificados. Worktree limpio separado, rama `feat/pr4-candidato`, desde `origin/feat/integracion-importacion-local` (`01c3e11`). PR #2 es ancestro; PR #3 aporta `63d5aa2` exclusivo y se incorpora conservando historial, más la base origin/main. Comparación y sondeo del historial en `docs/qa/REVISION_PR4_PUBLICACION_2026-11-25.md`. Se retira del árbol solo un log de sonda sintética sin secretos, recuperable en Git; sin borrado de datos de usuario ni reescritura. Preparación: copiar `.env` privado ignorado sin imprimirlo, `npm.cmd ci --offline --no-audit --no-fund`, commit del candidato y `$env:Path = 'C:/Program Files/Git/usr/bin;' + $env:Path; npm.cmd run validate` completo. Publicar descendiente normal en la rama del PR #4, anotar SHA y resultado en PR, merge con historial/head esperado solo tras aprobar. Después fetch, comprobar árbol y ascendencia de origin/main y actualizar main local limpia por ff-only. No ejecutar migraciones de producción ni activar llamadas externas reales.
@@ -97,9 +122,12 @@ No imprimir ni versionar `.env` (está en `.gitignore`).
 | Web: typecheck / lint / test | `npm run typecheck -w apps/web`, `npm run lint -w apps/web`, `npm test -w apps/web` | — | OK; vitest 3/3 |
 | Web: build | `npm run build -w apps/web` | — | 5 rutas compiladas |
 | Worker del outbox | `npm run worker -w apps/api` | Procesa `event_deliveries`; variables `OUTBOX_POLL_MS`, `OUTBOX_MAX_ATTEMPTS`, `OUTBOX_LEASE_SECONDS` | Arranca y procesa (ver contenedores) |
-| Todo (raíz) | `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` | API + web | OK |
+| Todo (raíz) | `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` | API + web + conector MCP (desde 2026-12-19) | OK |
 | Navegadores E2E (una vez) | `npm run install-browsers -w e2e` | Descarga Chromium (~120 MB) | OK |
 | E2E en navegador | `npm run build -w apps/api && npm run test:e2e` | Crea o recrea `terra_link_e2e`, migra, siembra un SUPER_ADMIN con contraseña aleatoria, levanta API :4100 y web :3100 (compila la web con esa URL) | **14/14** en Chromium (~38 s + build). Fallo intermitente previo (un `reload` sin respuesta en una corrida de 4,2 min): **causa no determinada**; su evidencia se perdió porque Playwright sobrescribe `test-results`. Ahora `validate` conserva trazas si vuelve a ocurrir |
+| Conector MCP (A-11) | `npm run build -w apps/mcp`; luego `npm run mcp` o `node apps/mcp/dist/main.js` con `TERRA_LINK_TOKEN`, `TERRA_LINK_API_URL`, `TERRA_LINK_WEB_URL` | Servidor MCP de solo lectura por stdio para Claude Desktop/Code; configuración en `apps/mcp/README.md`. typecheck/lint/test entran en los comandos raíz y en `validate` | 2026-12-19: 15/15 unitarias; E2E `asistente-ia-mcp.spec.ts` 4/4 |
+| Extensión de Claude Desktop (A-11) | `npm run pack:mcpb -w apps/mcp [-- --web]` con `TERRA_LINK_MCPB_API_URL` / `TERRA_LINK_MCPB_WEB_URL` opcionales | Genera `apps/mcp/paquete/terra-link-<versión>.mcpb` (+ `.sha256`); `--web` lo publica en `apps/web/public/descargas/` y Mi cuenta ofrece la descarga. Comprueba manifiesto, licencias y el servidor empaquetado antes de escribir. Archivo generado, no versionado | 2026-12-19: 275 KiB, 14 herramientas; `mcpb validate` oficial aprobado; E2E `asistente-ia-mcp.spec.ts` 4/4 con el servidor empaquetado y con/sin archivo publicado |
+| Conector MCP remoto (A-11 fase 2 / D-56) | API con `OAUTH_ENABLED=true`, `OAUTH_ISSUER`, `MCP_RESOURCE_URL`; conector: `npm run start:http -w apps/mcp` con `MCP_RESOURCE_URL`, `TERRA_LINK_AUTH_SERVER` (y opcionales en `apps/mcp/README.md`) | Servidor MCP HTTP sin estado con OAuth 2.1 para Claude.ai/ChatGPT; escucha en 127.0.0.1:4300; publicarlo exige HTTPS y decisión del propietario. El E2E lo arranca solo (puerto 4310) | 2026-12-19: 20/20 unitarias del conector; integración `oauth-aplicaciones-conectadas` 14/14; E2E `asistente-ia-mcp-remoto.spec.ts` 6/6 |
 | Web: arrancar | `npm run dev:web` (dev) o `npm run start -w apps/web` (tras build), puerto 3000 | API en `NEXT_PUBLIC_API_URL` | Páginas 200; CORS solo `WEB_ORIGIN` |
 
 ## Contenedores de la aplicación (opcional)
@@ -193,6 +221,19 @@ Móvil/Android y despliegue. Ningún comando de producción está definido. **Ba
 procedimiento está verificado y documentado abajo (QA-16), incluido el recorrido operativo sobre la copia restaurada. Lo que sigue pendiente de RNF-06 no es
 repetir la restauración sino **fijar los objetivos RPO/RTO con su responsable** y **aceptar** los tiempos observados frente a ellos
 (definiciones en `docs/17_DEVOPS_Y_OPERACION.md`).
+
+## Entorno de carga y ensayo de recuperación con volumen del piloto (C3/C4, 2026-12-29)
+- `node scripts/carga-entorno-piloto.mjs preparar`:
+  - crea o recrea la base `terra_link_carga_test` (solo `*_test`), con bucket `terra-link-carga` y API en el puerto 4200;
+  - genera por la API el tope de S1 §98 (datos sintéticos);
+  - deja las variables en `validation-results/carga-entorno/` (sin secretos; tokens en `.token*`, con permisos 0600 e ignorados por git).
+- `node scripts/carga-entorno-piloto.mjs detener`: detiene esa API.
+- Carga: `npm run carga -- --config validation-results/carga-entorno/config-<...>.json --salida <carpeta>`, con `TL_CARGA_TOKEN` (y `TL_CARGA_TOKEN_TEC` para `sync/pull`) exportados desde los archivos `.token*`.
+- Recuperación: `node scripts/recuperacion-ensayo.mjs`.
+  - Requiere el entorno de carga preparado.
+  - Restaura en `terra_link_carga_restaurada_test` y en el bucket `terra-link-carga-restaurada`, con API en el puerto 4210.
+  - Cronometra cada fase y guarda el resultado en `validation-results/recuperacion-<fecha>/`.
+- Evidencia: `qa/C3_C4_RENDIMIENTO_Y_RECUPERACION_2026-12-29.md`.
 
 ## Respaldo y restauración verificada (QA-16)
 
@@ -393,8 +434,11 @@ proveedor, tener su adaptador implementado o encontrar una credencial guardada *
 de Whisp termina el trabajo con `LIVE_CALLS_DISABLED` **sin abrir ninguna conexión**, y la API rechaza el encargo con
 `409 SATELLITE_REQUESTS_NOT_AUTHORIZED`.
 
-Hoy está **apagado** y debe seguir así hasta que se apruebe **D-09 parte B**. Encenderlo sin esa aprobación enviaría
-geometrías de productores a un tercero.
+**D-63 (2026-12-29): está SIEMPRE encendido.** Es decisión del propietario: el análisis satelital es el centro de la plataforma.
+- Se fija `enabled` en `.env`, en `.env.example` y por defecto en `docker-compose.yml` (API y worker), para que un despliegue sin la variable no lo apague por olvido.
+- Envía al proveedor seleccionado (Whisp) la geometría de la parcela, sin nombres ni identificadores.
+- Solo `npm run validate` lo neutraliza, para que las pruebas no llamen a Whisp: usan transporte controlado.
+- Antecedente: hasta D-63 estaba apagado a la espera de D-09 parte B.
 
 ### Interruptor de la fixture satelital (P0-028, 2026-10-14)
 
@@ -617,6 +661,15 @@ si una variable está puesta se mira su **efecto** (por ejemplo `live_calls_enab
 - `npx jest --runInBand test/shipments.int-spec.ts` (desde `apps/api`): autorización, reservas concurrentes e idempotentes, preflight real bloqueado y mecánica de despacho con preflight sintético.
 - `node e2e/review/embarques-web.mjs`: flujo en navegador con datos DEMO (comprador, embarque, reserva, preflight bloqueado, cancelación), roles sin permiso, auditor y 390 px. Cancela al empezar los embarques de revisión que quedaran en preparación. Evidencia en `docs/qa/embarques/`.
 
+## Mapa satelital y aplicación instalable del productor (D-60 y D-59 corregida, 2026-12-29)
+
+- `npm run validate` construye el servicio de teselas Sentinel-2 y ejecuta sus pruebas sin red: pasos
+  `servicio-teselas-satelitales` y `servicio-teselas-satelitales-pruebas`.
+- En este entorno, el servicio de teselas corre con red del host (proxy y certificado). Un puente `socat` lo conecta con
+  `maps` por la red interna (detalle en `infra/maps/README.md`).
+- Prueba de navegador de la instalación solo para el productor: `npm run test:e2e -- app-productor --trace off`.
+- Prueba unitaria: `npx vitest run lib/producer-app.test.ts` (en `apps/web`).
+
 ## Cartografía local y prueba manual de A-01 (2026-10-20)
 
 ```
@@ -680,3 +733,20 @@ El proyecto y el disco de Docker están en un disco USB mecánico (`D:`) con lat
 - `npm run map:embed` (apps/mobile) genera `src/ui/mapa-embebido.generated.ts` (no versionado; corre solo en postinstall/typecheck/test).
 - Recorrido: `node e2e/movil/recorrido-emulador.mjs <pasos>`; nuevos: relogin, altasPreparar, altasSinParcelas, altasCaptura, altasReaperturaYSync, mapaPreparar, mapaOffline, ubicacionDenegada, adjuntoInterrumpido. La sesión del servidor dura 1 h: repetir `relogin` en tandas largas. Revisión visual de Altas: `node e2e/review/movil-altas-web.mjs` (con `web:preview` en 3001).
 - Cartografía local generada el 2026-10-28 con `node infra/maps/preparar-mapa.mjs` (volumen `map-data` estaba vacío): `ecuador.pmtiles` 150 MB.
+
+## Aplicación del productor en un teléfono (D-59, 2026-12-29)
+
+Chrome solo ofrece «Instalar» en un **contexto seguro**: `https://` o `localhost`. Para probarla en un teléfono Android con la plataforma corriendo en el computador, sin publicarla:
+1. En el teléfono, activa **Opciones de desarrollador → Depuración USB** y conéctalo por USB. En el computador, instala `adb` (Android Platform Tools).
+2. Reenvía los tres puertos. Así el `localhost` del teléfono llega al computador y la web compilada con `NEXT_PUBLIC_API_URL=http://localhost:4000` funciona sin cambios:
+   `adb reverse tcp:3000 tcp:3000 && adb reverse tcp:4000 tcp:4000 && adb reverse tcp:8090 tcp:8090`
+3. En Chrome del teléfono abre `http://localhost:3000` y entra como un productor (solo rol PRODUCER).
+   - Debe aparecer «Instalar aplicación» en el menú ⋮ (o el aviso de instalación).
+   - Con un rol de oficina no debe aparecer.
+4. Abre «Captura de campo» y las parcelas con señal. Después activa el modo avión y comprueba:
+   - se ven los datos guardados, con su fecha;
+   - se pueden registrar una parcela nueva, su ubicación, sus vértices y una foto, que quedan pendientes;
+   - al quitar el modo avión se envían solos.
+5. Al terminar: `adb reverse --remove-all`.
+
+Comprobado aquí (2026-12-29) en Chromium con ventana (Xvfb) sobre `localhost`: con el productor el navegador dispara `beforeinstallprompt` y no hay errores de instalabilidad; con la administración, `no-manifest`. El teléfono físico queda como prueba del propietario.

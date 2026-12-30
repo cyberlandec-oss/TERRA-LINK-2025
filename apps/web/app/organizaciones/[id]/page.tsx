@@ -12,7 +12,6 @@ import { Alert, Breadcrumb, ErrorPanel, Loading, PageHeader, StatusBadge } from 
 const PENDING_BY_ROLE: Record<string, Array<{ capability: string; story: string }>> = {
   FIELD_TECHNICIAN: [{ capability: 'Trabajo de campo sin conexión', story: 'App móvil (P0-023/P0-024): el ensayo en teléfono físico sigue pendiente; la web no guarda datos sin conexión' }],
 };
-const PLATFORM_PENDING = { capability: 'Acceso a datos operativos de una organización', story: 'La elevación supervisada y aprobada existe en el servidor, pero la web aún no tiene la pantalla para solicitarla. La administración de plataforma no da acceso implícito' };
 
 interface FilaTrabajo {
   code: string; title: string; queue: 'MINE' | 'SUPERVISION';
@@ -175,8 +174,7 @@ export default function OrganizationHomePage() {
     return <ErrorPanel error={new ApiError(404, { code: 'NOT_FOUND', message: 'El recurso no existe o no está disponible para ti.', request_id: null })} />;
   }
   const roles = ws.activePerms?.roles ?? [];
-  const pending = [...roles.flatMap((r) => (PENDING_BY_ROLE[r] ?? []).map((p) => ({ ...p, role: r }))),
-    ...(ws.isPlatformAdmin && !ws.activePerms ? [{ ...PLATFORM_PENDING, role: 'SUPER_ADMIN' }] : [])];
+  const pending = roles.flatMap((r) => (PENDING_BY_ROLE[r] ?? []).map((p) => ({ ...p, role: r })));
 
   return (
     <>

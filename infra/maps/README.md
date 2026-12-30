@@ -1,16 +1,26 @@
 # Cartografía local de Terra Link (A-01)
 
-Mapa base **real** para dibujar parcelas desde la web, servido **desde este mismo despliegue**. Nada de Terra Link (parcelas, coordenadas,
-fotografías, identidades) sale hacia el mapa: el navegador solo pide teselas, estilo y tipografías al servicio local `maps`.
+## Mapa base satelital Sentinel-2 de toda la plataforma (D-60, 2026-12-28)
 
-| Pieza | Qué es |
-| --- | --- |
-| Datos | OpenStreetMap, extracto de **Ecuador** de Geofabrik (`ecuador-<AAMMDD>.osm.pbf`), MD5 publicado verificado |
-| Teselas | **Planetiler 0.10.2** → un solo archivo **PMTiles** (esquema OpenMapTiles), `tiles/ecuador.pmtiles` |
-| Estilo y tipografías | `estilo.json` (este directorio) y `openmaptiles/fonts v2.0` (Noto Sans) copiados al volumen |
-| Servicio | `maps` (nginx 1.27, solo lectura, lista de permitidos), puerto `${MAPS_HOST_PORT:-8090}` |
-| Cliente | MapLibre GL JS + `pmtiles` en `apps/web/lib/map-capture.tsx`; cualquier URL que no sea del servicio local se **bloquea** |
-| Almacenamiento | Volumen Docker `terra-link_map-data` (derivado y regenerable; **no** forma parte del respaldo de la base, pero cada respaldo guarda su `metadata.json`) |
+Por decisión del propietario, el mapa de las parcelas (captura de campo, importación y vistas con mapa) usa como fondo la
+imagen **Copernicus Sentinel-2 L2A de 10 m** en lugar del mapa de calles a color.
+
+- Desde zoom 10 el estilo (`estilo.json`) muestra solo la capa `satelite`. Las capas de OpenStreetMap quedan para zooms
+  menores, y solo si este despliegue preparó `ecuador.pmtiles`. Sin esos datos el mapa funciona igual, solo con el satélite.
+- `maps` sirve `/satelite/{z}/{x}/{y}.png`. La tesela ya hecha sale del volumen (`/satelite/...`). Si falta, `maps` la pide
+  por la red interna al servicio `field-imagery` (`GET /tiles/z/x/y.png`), que la genera y la guarda.
+- Cada tesela es un **compuesto por píxel**: la mediana de las observaciones despejadas de las escenas recientes, según la
+  clasificación de escena (SCL), con la máscara de nubes ampliada. Donde ninguna está despejada se usa el cuartil más oscuro.
+  Así la costa, casi siempre nublada, se ve limpia. Pueden verse bloques pequeños donde todas las escenas tenían nubes.
+- Solo se generan teselas de Ecuador (continente y Galápagos) entre los zooms 10 y 14. Zoom 14 equivale a unos 9,5 m por
+  píxel, la resolución del satélite; más cerca, el navegador amplía esa tesela.
+- La primera vez que se ve una zona tarda unos 10 a 15 s por tesela; después sale del disco al instante.
+- Solo viajan al catálogo público las coordenadas de la tesela (z/x/y). No viajan parcelas, nombres ni productores.
+- Es una **referencia visual**: no prueba titularidad, límites ni ausencia de deforestación.
+- Antes (D-59 §5) el mismo servicio preparaba paquetes de imagen para la pantalla aparte `/campo-offline`. Eso se retiró el
+  2026-12-29: ahora solo genera las teselas del mapa.
+- En esta instalación local, `field-imagery` corre con red del host (por el proxy). Un puente `socat`
+  (`tl-imagery-puente`, alias `field-imagery` en `imagery-internal`) lo conecta con `maps`. Con el perfil `app` no hace falta.
 
 ## Preparar o actualizar
 

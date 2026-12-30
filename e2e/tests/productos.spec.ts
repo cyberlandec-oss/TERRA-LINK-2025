@@ -6,6 +6,7 @@ import { API_URL, SUPER_EMAIL } from '../env';
 test.describe.configure({ mode: 'serial' });
 
 const ADMIN = { email: 'admin-productos@e2e.local', password: randomBytes(12).toString('base64url') };
+const REVISOR = { email: 'revisor-productos@e2e.local', password: randomBytes(12).toString('base64url') };
 const BUYER = { email: 'comprador-productos@e2e.local', password: randomBytes(12).toString('base64url') };
 let token: string;
 let orgUrl: string;
@@ -224,10 +225,21 @@ test('P0-018 documentos: carga con etapas y análisis real, disponible, descarga
   await expect(page.getByText(/no prueban autenticidad ni validez jurídica/)).toBeVisible();
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Descargar v1' }).click()]);
   expect(dl.suggestedFilename()).toBe('guia.pdf');
-  await page.getByLabel('Motivo de la revisión').fill('Coincide con la guía física');
-  await page.getByRole('button', { name: 'Aceptar versión' }).click();
-  await expect(page.getByText(/Revisión humana: aceptada por .+ el .+ Motivo: Coincide con la guía física/)).toBeVisible(); // atribución: quién, cuándo y por qué
-  await expect(page.getByText(/no es una certificación de Terra Link/)).toBeVisible();
+  // Separación de funciones (2026-12-14): quien aporta una versión no la revisa; la revisa una segunda persona (Responsable EUDR).
+  const docUrl = page.url();
+  const invRev = await page.request.post(`${API_URL}/api/v1/organizations/${orgId}/invitations`, { headers: { authorization: `Bearer ${token}` }, data: { email: REVISOR.email, role_code: 'EUDR_MANAGER' } });
+  expect(invRev.status()).toBe(201);
+  expect((await page.request.post(`${API_URL}/api/v1/invitations/accept`, { data: { token: (await invRev.json()).token, first_name: 'Rosa', last_name: 'Revisora', password: REVISOR.password } })).status()).toBe(200);
+  const loginRev = await page.request.post(`${API_URL}/api/v1/auth/login`, { data: { email: REVISOR.email, password: REVISOR.password } });
+  expect(loginRev.status()).toBe(200);
+  const { ctx: rctx, page: rp } = await open(browser, (await loginRev.json()).access_token as string, { width: 390, height: 844 });
+  await rp.goto(docUrl);
+  await rp.getByLabel('Motivo de la revisión').fill('Coincide con la guía física');
+  await rp.getByRole('button', { name: 'Aceptar versión' }).click();
+  await expect(rp.getByText(/Revisión humana: aceptada por .+ el .+ Motivo: Coincide con la guía física/)).toBeVisible(); // atribución: quién, cuándo y por qué
+  await expect(rp.getByText(/no es una certificación de Terra Link/)).toBeVisible();
+  await rctx.close();
+  await page.reload();
   await page.getByLabel('Archivo').setInputFiles({ name: 'guia-v2.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n% versión 2 sintética\n%%EOF\n') });
   await page.getByRole('button', { name: 'Subir versión' }).click();
   const versions = page.getByRole('list', { name: 'Versiones del documento' });
@@ -446,7 +458,7 @@ test('D-32 secado en pantalla: la humedad se exige al cerrar, en %BH y con méto
   const ferm = (await (await page.request.post(`${m.o}/lots`, { headers: m.h, data: { operation_id: crypto.randomUUID(), inputs: [{ reception_id: reception, quantity: '100' }] } })).json()).lot as { id: string; lot_code: string };
 
   await page.goto(`${orgUrl}/procesos`);
-  await page.getByLabel('Tipo', { exact: true }).selectOption('DRYING');
+  await page.getByLabel('Tipo de proceso').selectOption('DRYING');
   await page.getByLabel('Producto de salida').selectOption({ label: 'Cacao seco E2E (CACAO_SECO_E2E)' });
   await page.getByRole('button', { name: 'Preparar proceso' }).click();
   await expect(page.getByRole('heading', { name: /Secado PRC-/ })).toBeVisible();
@@ -581,6 +593,11 @@ test('P0-016 lotes y fermentación: formar lote, reservar, rechazo de balance, c
   // preparar e iniciar fermentación
   await page.goto(`${orgUrl}/procesos`);
   await page.getByLabel('Producto de salida').selectOption({ label: 'Cacao fermentado E2E (CACAO_FERM_E2E)' });
+  // Hallazgo 2026-12-30: el tipo de proceso no viene preseleccionado; sin elegirlo no se prepara nada.
+  await expect(page.getByLabel('Tipo de proceso')).toHaveValue('');
+  await page.getByRole('button', { name: 'Preparar proceso' }).click();
+  await expect(page).toHaveURL(/\/procesos$/);
+  await page.getByLabel('Tipo de proceso').selectOption('FERMENTATION');
   await page.getByRole('button', { name: 'Preparar proceso' }).click();
   await expect(page.getByRole('heading', { name: /Fermentación PRC-/ })).toBeVisible();
   await page.getByLabel(`Reservar de ${lotCode}`).fill('800');
@@ -739,12 +756,14 @@ test('P0-022 expediente: requisitos bloqueados explicados, borrador interno desc
   const download = page.waitForEvent('download');
   await page.getByRole('list', { name: 'Paquetes generados' }).getByRole('button', { name: 'Descargar' }).click();
   expect((await download).suggestedFilename()).toMatch(/borrador-interno\.json$/);
+  // El GeoJSON para el importador solo se ofrece de un paquete final, no de un borrador interno.
+  await expect(page.getByRole('button', { name: 'Descargar GeoJSON para el importador' })).toHaveCount(0);
   await page.getByLabel('Motivo').fill('Revisión E2E');
   await page.getByRole('button', { name: 'Iniciar revisión' }).click();
   await expect(page.getByText('Estado: En revisión')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Aprobar preparación' })).toBeDisabled();
   await expect(page.getByText(/Aprobar exige todos los requisitos cumplidos/)).toBeVisible();
-  await expect(page.getByText(/no presentada/).first()).toBeVisible();
+  await expect(page.getByText(/Terra Link no presenta DDS/).first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   await ctx.close();
 });
@@ -921,3 +940,39 @@ test('P0-030 reportes: sin permiso no hay menú ni acceso; la exportación exige
   await ctx.close();
 });
 
+
+// Auditoría 2026-12-28 (H-01): un borrador guardado sin producto ni origen —como los que llegan del móvil— se
+// completa en la web con producto, centro y parcela de origen, y luego se registra. Material propio de la prueba.
+test('H-01 borrador de entrega: completar producto, centro y origen en la web y registrar', async ({ browser }) => {
+  const { ctx, page } = await open(browser, token);
+  const orgId = orgUrl.split('/organizaciones/')[1];
+  const h = { authorization: `Bearer ${token}` };
+  const o = `${API_URL}/api/v1/organizations/${orgId}`;
+  const producer = await (await page.request.post(`${o}/producers`, { headers: h, data: { producer_code: 'BOR-E2E-1', legal_name: 'Finca Borrador E2E' } })).json();
+  expect((await page.request.post(`${o}/plots`, { headers: h, data: { producer_id: producer.id, plot_code: 'BOR-E2E-P1', crop: 'Cacao' } })).status()).toBe(201);
+  expect((await page.request.post(`${o}/products`, { headers: h, data: { code: 'CACAO_BORRADOR_E2E', name: 'Cacao borrador E2E', product_state: 'CACAO_BABA', unit: 'KG' } })).status()).toBe(201);
+  expect((await page.request.post(`${o}/locations`, { headers: h, data: { code: 'CA-BOR-E2E', name: 'Centro Borrador E2E', location_type: 'COLLECTION_CENTER' } })).status()).toBe(201);
+  const borrador = await page.request.post(`${o}/deliveries`, { headers: h, data: { operation_id: crypto.randomUUID(), producer_id: producer.id, notes: 'borrador sin producto' } });
+  expect(borrador.status()).toBe(201);
+  const cuerpo = await borrador.json();
+  const draftId = (cuerpo.delivery ?? cuerpo).id as string;
+  expect((cuerpo.delivery ?? cuerpo).status).toBe('DRAFT');
+  await page.goto(`${orgUrl}/entregas/${draftId}`);
+  await expect(page.getByRole('heading', { name: 'Completar borrador' })).toBeVisible();
+  await expect(page.getByText('Producto: falta').first()).toBeVisible();
+  await page.getByLabel('Producto', { exact: true }).selectOption({ label: 'Cacao borrador E2E (CACAO_BORRADOR_E2E)' });
+  await page.getByLabel('Centro de acopio (opcional)').selectOption({ label: 'Centro Borrador E2E (CA-BOR-E2E)' });
+  await page.getByRole('checkbox', { name: 'BOR-E2E-P1' }).check();
+  await page.getByLabel('Cantidad declarada (kg)').fill('80');
+  await page.getByLabel('Fecha de entrega').fill(new Date().toISOString().slice(0, 10));
+  await page.getByRole('button', { name: 'Guardar borrador' }).click();
+  await expect(page.getByText('Producto: falta')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Registrar entrega' }).click();
+  await expect(page.getByRole('heading', { name: 'Completar borrador' })).toHaveCount(0);
+  const final = await (await page.request.get(`${o}/deliveries/${draftId}`, { headers: h })).json();
+  expect(final.status).toBe('REGISTERED');
+  expect(final.product?.code).toBe('CACAO_BORRADOR_E2E');
+  expect(final.location?.code).toBe('CA-BOR-E2E');
+  expect(final.origins.map((x: { plot_code: string }) => x.plot_code)).toEqual(['BOR-E2E-P1']);
+  await ctx.close();
+});

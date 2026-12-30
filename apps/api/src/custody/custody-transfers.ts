@@ -20,8 +20,8 @@ import { holderBalances, postMovement } from '../inventory/ledger';
 // movimientos del ledger de la organización que la tiene. El TRÁNSITO no es saldo de nadie: se deriva de los pasos append-only del traspaso.
 //
 // Lo que este módulo NO hace (decisiones sin resolver, no se simulan):
-//  · D4 — la SALIDA real exige la compuerta `TRANSFER_DISPATCH_GATE`, que hoy BLOQUEA (D-34 y diligencia pendientes). No hay bypass en la API
-//    operativa; las pruebas la sustituyen únicamente mediante `jest.spyOn` sobre el proveedor.
+//  · D4 (a) — adoptada (2026-12-17): la SALIDA real exige la compuerta `TRANSFER_DISPATCH_GATE` (`transfer-gate.ts`): calidad liberada por decisión humana y lote de la emisora; sin bypass
+//    en la API operativa; las pruebas la sustituyen solo con `jest.spyOn`. D-34 (embarques) no se hereda: un traspaso no es un embarque.
 //  · D2 — el lote de la receptora nace con origen INCOMPLETO y NO hereda expediente, severidad, conclusión ni aprobación del emisor.
 //  · D3(b) — la receptora recibe una proyección técnica inmutable del origen (con hash), no acceso al inventario ni a los datos del emisor.
 //  · Un traspaso no es compraventa, no es exportación y no equivale a presentar una DDS.
@@ -36,14 +36,6 @@ export interface TransferGateInput { transferId: string; senderOrgId: string; re
 export interface TransferGateResult { allowed: boolean; code: string; message: string }
 export interface TransferDispatchGate { evaluate(input: TransferGateInput): Promise<TransferGateResult> }
 export const TRANSFER_DISPATCH_GATE = Symbol('TRANSFER_DISPATCH_GATE');
-/** Compuerta por defecto: BLOQUEA. D4(a) no está adoptada y D-34 sigue sin resolverse; ninguna salida real pasa hasta decidirlo. */
-@Injectable()
-export class BlockingTransferDispatchGate implements TransferDispatchGate {
-  async evaluate(): Promise<TransferGateResult> {
-    return { allowed: false, code: 'TRANSFER_DISPATCH_GATE_BLOCKED', message: 'La salida real de un traspaso está bloqueada: falta resolver la condición de diligencia debida (D-34 y decisión D4 de A-03). La oferta, la reserva y la aceptación sí son válidas; la salida no se simula.' };
-  }
-}
-
 class PartnershipInviteDto { @ApiProperty() @IsUUID() operation_id!: string }
 class PartnershipConfirmDto {
   @ApiProperty() @IsUUID() operation_id!: string;
@@ -93,6 +85,19 @@ class CustodyResolveDto {
   @ApiProperty() @IsUUID() operation_id!: string;
   @ApiProperty() @IsInt() @Min(1) expected_version!: number;
   @ApiProperty({ enum: ['LOSS_CONFIRMED', 'SHORTAGE_REOPENED', 'OVERAGE_CONFIRMED', 'OVERAGE_WITHDRAWN'] }) @IsIn(['LOSS_CONFIRMED', 'SHORTAGE_REOPENED', 'OVERAGE_CONFIRMED', 'OVERAGE_WITHDRAWN']) resolution!: 'LOSS_CONFIRMED' | 'SHORTAGE_REOPENED' | 'OVERAGE_CONFIRMED' | 'OVERAGE_WITHDRAWN';
+  @ApiProperty() @IsString() @Length(3, 500) reason!: string;
+}
+
+class CustodyOriginConsentDto {
+  @ApiProperty() @IsUUID() operation_id!: string;
+  @ApiProperty({ enum: ['GRANT', 'REVOKE'] }) @IsIn(['GRANT', 'REVOKE']) decision!: 'GRANT' | 'REVOKE';
+  @ApiProperty({ description: 'Huella de la proyección de origen de ESTE traspaso (la que se consiente o se revoca)' }) @Matches(/^[0-9a-f]{64}$/) projection_hash!: string;
+  @ApiProperty() @IsString() @Length(3, 500) reason!: string;
+}
+class CustodyOriginRecognitionDto {
+  @ApiProperty() @IsUUID() operation_id!: string;
+  @ApiProperty({ enum: ['RECOGNIZE', 'WITHDRAW'] }) @IsIn(['RECOGNIZE', 'WITHDRAW']) decision!: 'RECOGNIZE' | 'WITHDRAW';
+  @ApiProperty({ description: 'Huella de la proyección de origen que se reconoce: debe ser la del traspaso y la que la emisora consintió' }) @Matches(/^[0-9a-f]{64}$/) projection_hash!: string;
   @ApiProperty() @IsString() @Length(3, 500) reason!: string;
 }
 
@@ -370,17 +375,21 @@ export class CustodyTransfersService {
     const m = (mine.rows as Array<Record<string, string | null>>)[0];
     const returnedAgainst = (await sql<{ id: string; transfer_code: string; status: string; quantity: string }>`SELECT id, transfer_code, status, quantity::text AS quantity FROM custody_transfers WHERE returns_transfer_id = ${id} AND (sender_org_id = ${orgId} OR receiver_org_id = ${orgId})`.execute(db)).rows;
     const returnsOf = t.returns_transfer_id ? (await db.selectFrom('custody_transfers').select(['id', 'transfer_code']).where('id', '=', t.returns_transfer_id).executeTakeFirst()) : null;
+    const origin = await this.latestOrigin(db, id);
     const next = this.nextActions(t, party, tot);
     return {
       id: t.id, code: t.transfer_code, status: t.status, status_label: STATUS_LABEL[t.status], closure: t.closure, version: Number(t.row_version), side: party,
       sender: { organization_id: t.sender_org_id, name: names.get(t.sender_org_id) }, receiver: { organization_id: t.receiver_org_id, name: names.get(t.receiver_org_id) },
       quantity: dec(t.quantity), unit: 'KG', note: t.note, reject_reason: t.reject_reason, cancel_reason: t.cancel_reason,
       your_lot_code: m.lot_code, your_location_code: m.location_code, your_product_name: party === 'RECEIVER' ? m.product_name : undefined,
-      origin_projection: party === 'RECEIVER' ? t.origin_projection : undefined, origin_projection_hash: party === 'RECEIVER' ? t.origin_projection_hash : undefined,
+      origin_projection: party === 'RECEIVER' ? t.origin_projection : undefined, origin_projection_hash: t.origin_projection_hash,
       quantities: { offered: dec(t.quantity), in_transit: tot.in_transit, dispatched: tot.dispatched, received: tot.received, overage_confirmed: tot.overage_confirmed, returned_to_sender_in_transit: tot.rejected_returned_to_sender, loss_confirmed: tot.loss_confirmed,
         open_shortage: tot.open_shortage, open_overage: tot.open_overage },
       steps: steps.map((s) => ({ id: s.id, step: s.step, by: s.actor_org_id === orgId ? 'YOU' : 'COUNTERPART', organization_name: names.get(s.actor_org_id), quantity: s.quantity ? dec(s.quantity) : null, reason: s.reason, at: s.created_at })),
       discrepancies: discrepancies.map((d) => ({ id: d.id, kind: d.kind, quantity: dec(d.quantity), status: d.status, resolution: d.resolution, reason: d.reason, recorded_by: d.recorded_by_org === orgId ? 'YOU' : 'COUNTERPART', created_at: d.created_at, resolution_reason: d.resolution_reason, resolved_at: d.resolved_at })),
+      origin_recognition: { consent: origin.consent ? { state: origin.consent.decision === 'GRANT' ? 'GRANTED' : 'REVOKED', at: origin.consent.decided_at, reason: origin.consent.reason } : { state: 'NONE' },
+        recognition: origin.recognition ? { state: origin.recognition.decision === 'RECOGNIZE' ? 'RECOGNIZED' : 'WITHDRAWN', at: origin.recognition.decided_at, reason: origin.recognition.reason } : { state: 'NONE' },
+        note: 'Reconocer el origen no hereda expediente, riesgo, conclusión ni aprobación de la emisora; solo declara el origen del lote por la huella consentida. Lo desconocido sigue siendo desconocido.' },
       returns: returnedAgainst, is_return_of: returnsOf,
       next_actions: next,
       boundaries: ['Un traspaso mueve custodia física: no es compraventa, no es exportación ni equivale a presentar una DDS.', 'La receptora no hereda expediente, severidad, conclusión ni aprobación del emisor; el origen de su lote queda INCOMPLETO.',
@@ -510,6 +519,78 @@ export class CustodyTransfersService {
   }
   reject(user: AuthUser, orgId: string, id: string, dto: CustodyReasonDto, requestId?: string) { return this.closeOffer(user, orgId, id, dto, 'REJECT', requestId); }
   cancel(user: AuthUser, orgId: string, id: string, dto: CustodyReasonDto, requestId?: string) { return this.closeOffer(user, orgId, id, dto, 'CANCEL', requestId); }
+
+  // ---------- Origen autorizado en la receptora (D3 c) ----------
+
+  private async latestOrigin(db: Db, transferId: string) {
+    const consent = (await sql<{ decision: 'GRANT' | 'REVOKE'; projection_hash: string; decided_at: string; reason: string }>`SELECT decision, projection_hash, decided_at, reason FROM custody_origin_consents WHERE transfer_id = ${transferId} ORDER BY decided_at DESC, id DESC LIMIT 1`.execute(db)).rows[0] ?? null;
+    const recognition = (await sql<{ decision: 'RECOGNIZE' | 'WITHDRAW'; projection_hash: string; decided_at: string; reason: string }>`SELECT decision, projection_hash, decided_at, reason FROM custody_origin_recognitions WHERE transfer_id = ${transferId} ORDER BY decided_at DESC, id DESC LIMIT 1`.execute(db)).rows[0] ?? null;
+    return { consent, recognition };
+  }
+
+  /** La EMISORA consiente (o revoca) que la receptora reconozca el origen de ESTE traspaso, por huella. Consentir no cambia nada por sí solo en la receptora. */
+  async originConsent(user: AuthUser, orgId: string, id: string, dto: CustodyOriginConsentDto, requestId?: string) {
+    await this.ctx(user, orgId, 'transfer:offer', true);
+    const prior = (await sql<{ transfer_id: string; decision: string; projection_hash: string }>`SELECT transfer_id, decision, projection_hash FROM custody_origin_consents WHERE sender_org_id = ${orgId} AND operation_id = ${dto.operation_id}`.execute(this.db)).rows[0];
+    if (prior) {
+      if (prior.transfer_id !== id || prior.decision !== dto.decision || prior.projection_hash !== dto.projection_hash) throw conflict('OPERATION_ID_REUSED', 'Ese identificador de operación ya se usó con otro contenido.');
+      return { replayed: true, transfer: await this.view(this.db, orgId, id) };
+    }
+    try {
+      await this.db.transaction().execute(async (trx) => {
+        const { t } = await this.lockFor(trx, orgId, id, undefined, 'SENDER');
+        if (t.status === 'REJECTED' || t.status === 'CANCELLED') this.stateError(t, 'Un traspaso rechazado o cancelado no comparte origen.');
+        if (dto.projection_hash !== t.origin_projection_hash) throw new AppError(409, 'ORIGIN_HASH_MISMATCH', 'La huella no es la de la proyección de origen de este traspaso.', [{ field: 'projection_hash', reason: 'NOT_THIS_TRANSFER' }]);
+        const { consent, recognition } = await this.latestOrigin(trx, id);
+        if (dto.decision === 'GRANT' && consent?.decision === 'GRANT') throw new AppError(409, 'ALREADY_GRANTED', 'Ya consentiste el origen de este traspaso.');
+        if (dto.decision === 'REVOKE' && consent?.decision !== 'GRANT') throw new AppError(409, 'NOT_GRANTED', 'No hay un consentimiento vigente que revocar.');
+        await sql`INSERT INTO custody_origin_consents (id, transfer_id, sender_org_id, receiver_org_id, projection_hash, decision, reason, decided_by, operation_id)
+          VALUES (${randomUUID()}, ${id}, ${orgId}, ${t.receiver_org_id}, ${dto.projection_hash}, ${dto.decision}, ${dto.reason.trim()}, ${user.id}, ${dto.operation_id})`.execute(trx);
+        let withdrawn = false;
+        if (dto.decision === 'REVOKE' && recognition?.decision === 'RECOGNIZE' && t.receiver_lot_id) {
+          // Revocar corta el reconocimiento: el lote de la receptora vuelve a INCOMPLETO (lo ya descargado no se retira, pero el origen deja de figurar como reconocido).
+          await sql`INSERT INTO custody_origin_recognitions (id, transfer_id, receiver_org_id, receiver_lot_id, projection_hash, decision, reason, decided_by, operation_id)
+            VALUES (${randomUUID()}, ${id}, ${t.receiver_org_id}, ${t.receiver_lot_id}, ${dto.projection_hash}, 'WITHDRAW', ${'Consentimiento revocado por la emisora: ' + dto.reason.trim()}, ${user.id}, ${randomUUID()})`.execute(trx);
+          await trx.updateTable('lots').set({ origin_status: 'INCOMPLETE', row_version: sql`row_version + 1` } as never).where('id', '=', t.receiver_lot_id).execute();
+          withdrawn = true;
+        }
+        const after = await this.bump(trx, id);
+        await this.record(trx, orgId, user.id, { type: 'custody_transfer', id, code: t.transfer_code }, 'CUSTODY_TRANSFER', Number(after.row_version), dto.decision === 'GRANT' ? 'CustodyOriginConsentGranted' : 'CustodyOriginConsentRevoked',
+          { projection_hash: dto.projection_hash, reason: dto.reason.trim(), receiver_recognition_withdrawn: withdrawn }, dto.decision === 'GRANT' ? 'custody.origin_consent_grant' : 'custody.origin_consent_revoke', { decision: dto.decision, receiver_recognition_withdrawn: withdrawn }, requestId);
+      });
+    } catch (err) { this.ledgerError(err); }
+    return { replayed: false, transfer: await this.view(this.db, orgId, id) };
+  }
+
+  /** La RECEPTORA reconoce (o retira) el origen consentido, citando la misma huella. Solo vuelve COMPLETO el lote si el origen de la emisora lo era; no hereda expediente, riesgo ni conclusión. */
+  async originRecognition(user: AuthUser, orgId: string, id: string, dto: CustodyOriginRecognitionDto, requestId?: string) {
+    await this.ctx(user, orgId, 'transfer:accept', true);
+    const prior = (await sql<{ transfer_id: string; decision: string; projection_hash: string }>`SELECT transfer_id, decision, projection_hash FROM custody_origin_recognitions WHERE receiver_org_id = ${orgId} AND operation_id = ${dto.operation_id}`.execute(this.db)).rows[0];
+    if (prior) {
+      if (prior.transfer_id !== id || prior.decision !== dto.decision || prior.projection_hash !== dto.projection_hash) throw conflict('OPERATION_ID_REUSED', 'Ese identificador de operación ya se usó con otro contenido.');
+      return { replayed: true, transfer: await this.view(this.db, orgId, id) };
+    }
+    try {
+      await this.db.transaction().execute(async (trx) => {
+        const { t } = await this.lockFor(trx, orgId, id, undefined, 'RECEIVER');
+        if (!t.receiver_lot_id) throw new AppError(409, 'NO_RECEIVER_LOT', 'Aún no hay lote en tu organización: el reconocimiento se registra después de la primera recepción.', [{ field: 'status', reason: t.status }]);
+        if (dto.projection_hash !== t.origin_projection_hash) throw new AppError(409, 'ORIGIN_HASH_MISMATCH', 'La huella no es la de la proyección de origen de este traspaso.', [{ field: 'projection_hash', reason: 'NOT_THIS_TRANSFER' }]);
+        const { consent, recognition } = await this.latestOrigin(trx, id);
+        if (dto.decision === 'RECOGNIZE') {
+          if (consent?.decision !== 'GRANT' || consent.projection_hash !== dto.projection_hash) throw new AppError(409, 'ORIGIN_NOT_CONSENTED', 'La emisora no ha consentido (o revocó) el origen de este traspaso: sin consentimiento vigente no hay reconocimiento.', [{ field: 'projection_hash', reason: 'NO_CONSENT' }]);
+          if ((t.origin_projection as { origin_status?: string }).origin_status !== 'COMPLETE') throw new AppError(409, 'ORIGIN_NOT_COMPLETE_AT_SENDER', 'El origen del lote de la emisora era INCOMPLETO: lo desconocido no se vuelve completo al traspasarse.', [{ field: 'projection_hash', reason: 'SENDER_ORIGIN_INCOMPLETE' }]);
+          if (recognition?.decision === 'RECOGNIZE') throw new AppError(409, 'ALREADY_RECOGNIZED', 'Ya reconociste el origen de este traspaso.');
+        } else if (recognition?.decision !== 'RECOGNIZE') throw new AppError(409, 'NOT_RECOGNIZED', 'No hay un reconocimiento vigente que retirar.');
+        await sql`INSERT INTO custody_origin_recognitions (id, transfer_id, receiver_org_id, receiver_lot_id, projection_hash, decision, reason, decided_by, operation_id)
+          VALUES (${randomUUID()}, ${id}, ${orgId}, ${t.receiver_lot_id}, ${dto.projection_hash}, ${dto.decision}, ${dto.reason.trim()}, ${user.id}, ${dto.operation_id})`.execute(trx);
+        await trx.updateTable('lots').set({ origin_status: dto.decision === 'RECOGNIZE' ? 'COMPLETE' : 'INCOMPLETE', row_version: sql`row_version + 1` } as never).where('id', '=', t.receiver_lot_id).execute();
+        const after = await this.bump(trx, id);
+        await this.record(trx, orgId, user.id, { type: 'custody_transfer', id, code: t.transfer_code }, 'CUSTODY_TRANSFER', Number(after.row_version), dto.decision === 'RECOGNIZE' ? 'CustodyOriginRecognized' : 'CustodyOriginRecognitionWithdrawn',
+          { projection_hash: dto.projection_hash, reason: dto.reason.trim(), receiver_lot_id: t.receiver_lot_id }, dto.decision === 'RECOGNIZE' ? 'custody.origin_recognize' : 'custody.origin_recognition_withdraw', { decision: dto.decision, lot_origin_status: dto.decision === 'RECOGNIZE' ? 'COMPLETE' : 'INCOMPLETE' }, requestId);
+      });
+    } catch (err) { this.ledgerError(err); }
+    return { replayed: false, transfer: await this.view(this.db, orgId, id) };
+  }
 
   // ---------- Salida ----------
 
@@ -704,6 +785,8 @@ export class CustodyTransfersController {
   @Post('custody-transfers/:id/cancel') @HttpCode(200) cancel(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: CustodyReasonDto, @Req() req: AuthedRequest) { return this.service.cancel(u, o, id, dto, req.requestId); }
   @Post('custody-transfers/:id/dispatch') @HttpCode(200) dispatch(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: CustodyDispatchDto, @Req() req: AuthedRequest) { return this.service.dispatch(u, o, id, dto, req.requestId); }
   @Post('custody-transfers/:id/receive') @HttpCode(200) receive(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: CustodyReceiveDto, @Req() req: AuthedRequest) { return this.service.receive(u, o, id, dto, req.requestId); }
+  @Post('custody-transfers/:id/origin-consent') @HttpCode(200) originConsent(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: CustodyOriginConsentDto, @Req() req: AuthedRequest) { return this.service.originConsent(u, o, id, dto, req.requestId); }
+  @Post('custody-transfers/:id/origin-recognition') @HttpCode(200) originRecognition(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: CustodyOriginRecognitionDto, @Req() req: AuthedRequest) { return this.service.originRecognition(u, o, id, dto, req.requestId); }
   @Post('custody-transfers/:id/shortage') @HttpCode(200) shortage(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: CustodyQuantityReasonDto, @Req() req: AuthedRequest) { return this.service.declareShortage(u, o, id, dto, req.requestId); }
   @Post('custody-transfers/:id/reject-in-transit') @HttpCode(200) rejectInTransit(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: CustodyQuantityReasonDto, @Req() req: AuthedRequest) { return this.service.rejectInTransit(u, o, id, dto, req.requestId); }
   @Post('custody-transfers/:id/discrepancies/:discrepancyId/resolve') @HttpCode(200) resolve(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string, @Param('discrepancyId', ParseUUIDPipe) did: string, @Body() dto: CustodyResolveDto, @Req() req: AuthedRequest) { return this.service.resolve(u, o, id, did, dto, req.requestId); }

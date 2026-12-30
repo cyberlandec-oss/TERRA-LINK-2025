@@ -105,7 +105,7 @@ describeDb('P0-019 evidencias: afirmaciones, soportes por versión y decisiones'
   it('soportes vencidos, rechazados o no disponibles impiden verificar (motivos distintos)', async () => {
     const expired = await uploadDoc(p1, { expires_at: '2020-01-01' });
     const rejected = await uploadDoc(p1);
-    await http().post(`${base(orgA)}/documents/${rejected.id}/versions/${rejected.v1}/reviews`).set(as('admin-a@test.local')).send({ decision: 'REJECTED', reason: 'Ilegible' }).expect(201);
+    await http().post(`${base(orgA)}/documents/${rejected.id}/versions/${rejected.v1}/reviews`).set(as('eudr@test.local')).send({ decision: 'REJECTED', reason: 'Ilegible' }).expect(201);
     jest.spyOn(scanner, 'scan').mockResolvedValueOnce({ result: 'FAILED', engine: 'clamd', signature: null, error_code: 'SCANNER_UNAVAILABLE' });
     const pending = await uploadDoc(p1);
     for (const [doc, code] of [[expired, 'SOURCE_EXPIRED'], [rejected, 'SOURCE_REJECTED'], [pending, 'SOURCE_UNAVAILABLE']] as const) {

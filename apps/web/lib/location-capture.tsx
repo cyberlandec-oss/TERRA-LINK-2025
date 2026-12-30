@@ -6,6 +6,9 @@ import { ApiError, api } from './api';
 import { translate, useI18n } from './i18n';
 import { type MyLocation } from './mi-ubicacion';
 import { ErrorPanel } from './ui';
+import { PROVIDER_DETAIL, discard, enqueue, isOffline, list, plotReference } from './field-outbox';
+import { producerAppEnabled } from './producer-app';
+import { useWorkspace } from './workspace';
 
 const MapCapture = dynamic(() => import('./map-capture').then((m) => m.MapCapture), { ssr: false });
 
@@ -32,7 +35,9 @@ type State =
   | { kind: 'review'; sample: Sample }
   | { kind: 'saving'; sample: Sample }
   | { kind: 'save-error'; sample: Sample; error: ApiError }
-  | { kind: 'saved'; versionNumber: number; receivedAt: string };
+  | { kind: 'saved'; versionNumber: number; receivedAt: string }
+  /** Productor sin señal: guardada en el teléfono, en la cola de sincronización (todavía no es una versión). */
+  | { kind: 'queued'; replaced: boolean };
 
 type Tr = (es: string, vars?: Record<string, string | number>) => string;
 
@@ -49,12 +54,17 @@ export function accuracyLabel(acc: number | null, t: Tr = (es, vars) => translat
   return t('± {m} m (informada)', { m: num(acc, 1) });
 }
 
-export function LocationCapture({ orgId, plotId, rowVersion, onSaved, existing = [] }: {
+export function LocationCapture({ orgId, plotId, rowVersion, onSaved, existing = [], plotLabel = '', offlineOnly = false }: {
   orgId: string; plotId: string; rowVersion: number; onSaved: () => Promise<void>;
+  /** Código de la parcela, para nombrar la captura pendiente sin señal. */
+  plotLabel?: string;
+  /** Parcela registrada sin señal en este teléfono: la muestra va directo a la cola de envío. */
+  offlineOnly?: boolean;
   /** Geometría vigente de la parcela (solo para mostrarla como referencia en el mapa). */
   existing?: Array<{ lon: number; lat: number }>;
 }) {
   const { t, dt, num } = useI18n();
+  const ws = useWorkspace();
   const FAILURE = failure(t);
   const [state, setState] = useState<State>({ kind: 'idle' });
   const [showMap, setShowMap] = useState(false);
@@ -105,6 +115,7 @@ export function LocationCapture({ orgId, plotId, rowVersion, onSaved, existing =
   }
 
   async function save(sample: Sample) {
+    if (offlineOnly) { await queue(sample); return; }
     setState({ kind: 'saving', sample });
     try {
       const res = await api<{ version: { version_number: number; sample: { received_at: string } } }>(
@@ -114,8 +125,25 @@ export function LocationCapture({ orgId, plotId, rowVersion, onSaved, existing =
       setState({ kind: 'saved', versionNumber: res.version.version_number, receivedAt: res.version.sample.received_at });
       await onSaved();
     } catch (err) {
+      if (isOffline(err) && producerAppEnabled()) { await queue(sample); return; }
       setState({ kind: 'save-error', sample, error: err as ApiError });
     }
+  }
+
+  /** Sin señal (solo el productor): la muestra va a la cola de sincronización P0-024 con la versión sobre la que se capturó.
+   *  Una ubicación pendiente anterior de la misma parcela se reemplaza: dos sobre la misma versión chocarían en el servidor. */
+  async function queue(sample: Sample) {
+    const ref = await plotReference(ws.me.id, orgId, plotId);
+    const previous = (await list(ws.me.id, orgId)).filter((i) => i.op.operation_type === 'PLOT_LOCATION_SAMPLE_CREATE' && i.plot_id === plotId && i.state === 'PENDING');
+    for (const p of previous) await discard(p.operation_id);
+    await enqueue({
+      operation_id: sample.operation_id, user_id: ws.me.id, organization_id: orgId, plot_id: plotId,
+      label: t('Ubicación de la parcela {p}', { p: plotLabel || plotId.slice(0, 8) }),
+      // En una parcela registrada sin señal la versión la pone el servidor (la que produjo el alta) y la muestra depende del alta.
+      op: { operation_id: sample.operation_id, operation_type: 'PLOT_LOCATION_SAMPLE_CREATE', entity_id: plotId, base_version: ref.local ? null : rowVersion, depends_on: ref.dependsOn, captured_at: sample.captured_at,
+        payload: { ...ref.ref, latitude: sample.latitude, longitude: sample.longitude, accuracy_m: sample.accuracy_m, acquired_at: sample.captured_at, source: 'DEVICE_LOCATION_SERVICE', provider_detail: PROVIDER_DETAIL, mocked: null } },
+    });
+    setState({ kind: 'queued', replaced: previous.length > 0 });
   }
 
   const sampleView = (s: Sample) => (
@@ -191,6 +219,14 @@ export function LocationCapture({ orgId, plotId, rowVersion, onSaved, existing =
             )}
             <button type="button" className="secondary" onClick={cancel} disabled={state.kind === 'saving'}>{t('Descartar')}</button>
           </div>
+        </div>
+      )}
+      {state.kind === 'queued' && (
+        <div className="alert info" role="status">
+          <p className="alert-title">{t('Sin señal: la ubicación quedó guardada en este teléfono.')}</p>
+          <p>{t('Se enviará sola cuando vuelva la conexión. Hasta que el servidor la acepte no es una versión de la parcela.')}</p>
+          {state.replaced && <p>{t('Reemplazó a la ubicación de esta parcela que estaba pendiente de enviar.')}</p>}
+          <button type="button" className="secondary" onClick={() => setState({ kind: 'idle' })}>{t('Capturar otra ubicación')}</button>
         </div>
       )}
       {state.kind === 'saved' && (

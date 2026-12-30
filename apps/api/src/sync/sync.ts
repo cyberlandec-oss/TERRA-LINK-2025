@@ -90,6 +90,11 @@ class VertexPayload {
   /** Posición del vértice dentro de la captura (1 = el primero). */
   @IsInt() @Min(1) vertex_seq!: number;
   @IsOptional() @IsUUID() resolves_operation_id?: string;
+  /** Continuar SIN SEÑAL el borrador de polígono que la persona abrió con señal (aplicación web del productor): su identificador
+   *  y la versión del borrador que vio el teléfono. Solo se añade si sigue abierto y sin cambios desde entonces (cada vértice de
+   *  esta captura suma exactamente una versión). Sin estos campos, la captura abre su propio borrador como siempre. */
+  @IsOptional() @IsUUID() draft_id?: string;
+  @ValidateIf((o: VertexPayload) => o.draft_id !== undefined) @IsInt() @Min(1) draft_row_version?: number;
 }
 // D: altas sin conexión. El `entity_id` de la operación es la referencia LOCAL del teléfono (UUID propio); el servidor la mapea a su identificador definitivo.
 class ProducerCreatePayload {
@@ -383,9 +388,9 @@ export class SyncService {
           try {
             // Idempotente por operation_id (la entrega guarda el identificador de operación): un reintento tras una respuesta perdida no duplica.
             const r = await this.deliveries.create(user, orgId, { operation_id: op.operation_id, producer_id: producerId!, product_id: p.product_id, location_id: p.location_id, delivery_date: p.delivery_date, quantity_declared: p.quantity_declared, unit: p.unit, origins, notes: p.notes, register: p.register === true } as never, requestId);
-            const d = r.delivery as { id: string; code?: string; status?: string };
+            const d = r.delivery as { id: string; delivery_code?: string; status?: string };
             await trx.insertInto('sync_entity_refs').values({ organization_id: orgId, user_id: user.id, local_ref: op.entity_id, entity_type: 'DELIVERY', server_id: d.id, operation_id: op.operation_id, device_id: deviceId, produced_row_version: null }).onConflict((oc) => oc.doNothing()).execute();
-            return this.store(trx, user, ctx, deviceId, op, hash, 'ACCEPTED', { entity: 'DELIVERY', local_ref: op.entity_id, server_id: d.id, delivery_code: d.code ?? null, delivery_status: d.status ?? null, replayed: r.replayed,
+            return this.store(trx, user, ctx, deviceId, op, hash, 'ACCEPTED', { entity: 'DELIVERY', local_ref: op.entity_id, server_id: d.id, delivery_code: d.delivery_code ?? null, delivery_status: d.status ?? null, replayed: r.replayed,
               note: 'Declaración registrada. No es una recepción, un pesaje confirmado ni un movimiento de inventario: esas son transiciones aparte, con su autorización.' }, null);
           } catch (e) {
             if (e instanceof AppError && e.status < 500) return this.store(trx, user, ctx, deviceId, op, hash, 'REJECTED', null, err(e.code, e.message, e.details));
@@ -432,7 +437,7 @@ export class SyncService {
         if (op.operation_type === 'PLOT_POLYGON_VERTEX_ADD') {
           const p = await this.validatePayload(VertexPayload, op.payload);
           if ('invalid' in p) return this.store(trx, user, ctx, deviceId, op, hash, 'REJECTED', null, err('PAYLOAD_INVALID', 'Contenido del vértice no válido.', p.invalid));
-          if (p.vertex_seq === 1 && op.base_version == null) return this.store(trx, user, ctx, deviceId, op, hash, 'REJECTED', null, err('BASE_VERSION_REQUIRED', 'Falta la versión de la parcela sobre la que se capturó el primer vértice.'));
+          if (p.vertex_seq === 1 && op.base_version == null && !p.draft_id) return this.store(trx, user, ctx, deviceId, op, hash, 'REJECTED', null, err('BASE_VERSION_REQUIRED', 'Falta la versión de la parcela sobre la que se capturó el primer vértice.'));
           if (p.resolves_operation_id) {
             const r = await trx.selectFrom('sync_operations').select(['status', 'operation_type']).where('organization_id', '=', orgId).where('operation_id', '=', p.resolves_operation_id).executeTakeFirst();
             if (!r || r.status !== 'CONFLICT' || r.operation_type !== op.operation_type) return this.store(trx, user, ctx, deviceId, op, hash, 'REJECTED', null, err('RESOLVES_INVALID', 'La operación que dice resolver no existe o no está en conflicto.'));
@@ -444,7 +449,21 @@ export class SyncService {
           try {
             const open = (await this.polygons.current(user, orgId, p.plot_id)).draft;
             let draft = open;
-            if (p.vertex_seq === 1) {
+            let expectedVersion = open?.row_version ?? 0;
+            let expect: { capture_id: string; prior_vertices: number } | undefined = { capture_id: p.capture_id, prior_vertices: p.vertex_seq - 1 };
+            if (p.draft_id) {
+              // Continuación del borrador abierto con señal: mismo borrador, abierto y exactamente en la versión que dejó el vértice anterior.
+              if (!open || open.id !== p.draft_id) {
+                return conflict('DRAFT_NOT_OPEN_FOR_CAPTURE', 'El borrador de polígono que continuabas ya no está abierto (se confirmó o canceló) o lo reemplazó otro.',
+                  'Revisa el borrador de la parcela con señal; tus vértices se conservan en el teléfono.');
+              }
+              expectedVersion = p.draft_row_version! + p.vertex_seq - 1;
+              if (Number(open.row_version) !== expectedVersion) {
+                return conflict('DRAFT_CHANGED_FROM_WEB', 'El borrador cambió con señal (se añadió, deshizo o retiró un vértice) mientras el teléfono estaba sin señal. Los vértices no se mezclan.',
+                  'Revisa el borrador con señal y vuelve a capturar los vértices que falten; los de este teléfono se conservan.');
+              }
+              expect = undefined;
+            } else if (p.vertex_seq === 1) {
               // Primer vértice: la captura abre su borrador, o continúa el que ya abrió ella (reenvío). Un borrador de otra captura o de la web NO se mezcla.
               if (open && open.origin_capture_id !== p.capture_id) {
                 return conflict('DRAFT_OPEN_FROM_OTHER_SOURCE', 'La parcela ya tiene un borrador de polígono abierto que no es de esta captura (otra captura o la web). Los vértices no se mezclan.',
@@ -467,8 +486,8 @@ export class SyncService {
               return conflict('DRAFT_NOT_OPEN_FOR_CAPTURE', 'El borrador de polígono de esta captura ya no está abierto (se confirmó o canceló en la web) o lo reemplazó otro.',
                 'Revisa el estado del borrador en la web; tus vértices se conservan en el dispositivo y se pueden reenviar sobre un borrador nuevo.');
             }
-            const r = await this.polygons.addVertex(user, orgId, draft!.id, { expected_version: draft!.row_version, operation_id: op.operation_id, source: 'BROWSER_GEOLOCATION', longitude: p.longitude, latitude: p.latitude, accuracy_m: p.accuracy_m, captured_at: p.acquired_at },
-              requestId, { provider_detail: p.provider_detail, mocked: p.mocked, device_id: deviceId, expect: { capture_id: p.capture_id, prior_vertices: p.vertex_seq - 1 } });
+            const r = await this.polygons.addVertex(user, orgId, draft!.id, { expected_version: p.draft_id ? expectedVersion : draft!.row_version, operation_id: op.operation_id, source: 'BROWSER_GEOLOCATION', longitude: p.longitude, latitude: p.latitude, accuracy_m: p.accuracy_m, captured_at: p.acquired_at },
+              requestId, { provider_detail: p.provider_detail, mocked: p.mocked, device_id: deviceId, expect });
             return this.store(trx, user, ctx, deviceId, op, hash, 'ACCEPTED', { plot_id: p.plot_id, draft_id: r.draft.id, draft_row_version: r.draft.row_version, vertex_count: r.draft.vertices.length, confirmed: false,
               note: 'El vértice quedó en el borrador de polígono de la parcela. No hay geometría nueva hasta que una persona revise y confirme el borrador en la web.' }, null, p.resolves_operation_id);
           } catch (e) {

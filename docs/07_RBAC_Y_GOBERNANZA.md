@@ -101,6 +101,7 @@ BUYER y PRODUCER no ven la ficha de la organización: su acceso será por conces
 | Permiso | Alcance |
 | --- | --- |
 | organization:create, organization:suspend, organization:list_all | Metadatos de organizaciones (nombre, tipo, estado) |
+| demo_trial:manage | D-57: ver y gobernar las demos de autoservicio (otorgar a mano, extender, suspender, reactivar, reemitir enlace). Solo organizaciones `is_demo`; no concede lectura de datos operativos |
 | organization:onboard_admin | Solo en una org donde **no** es miembro: invitar ORG_ADMIN y ver o revocar invitaciones ORG_ADMIN |
 | user:deactivate | Desactivar o reactivar cuentas globales (invalida sesiones) |
 
@@ -285,6 +286,12 @@ Nuevo permiso de **plataforma** `risk_catalog:link_profile` (solo `SUPER_ADMIN`,
 
 Permiso de **plataforma** `legal_profile:record_review`, solo `SUPER_ADMIN`: capacidad específica sobre el perfil jurídico global; no pasa a ningún rol de organización y no cambia los permisos base de los demás roles. **Registrar el acto no es emitir una conclusión jurídica** ni concede concluir riesgo. Contrato: `09_CONTRATOS_API.md`; datos: `06_DICCIONARIO_DATOS.md`.
 
+## Zonas de imagen satelital de campo — RETIRADO (catálogo `2026-12-29.27`)
+
+El permiso `field_imagery:manage` (D-59 §5, catálogo `2026-12-28.26`) se retiró por pedido del propietario: la PWA es solo
+para el productor y no se agregan funciones a otros roles. El mapa satelital de toda la plataforma (D-60) no necesita permiso
+propio. La tabla `field_imagery_zones` (migración 0099) queda sin uso y se conserva.
+
 ## Configuración de reglas de geolocalización (2026-10-22)
 
 Permiso de **plataforma** `geo_config:manage` (solo `SUPER_ADMIN`): preparar versiones y registrar su revisión (capacidad específica sobre el catálogo global; no pasa a ningún rol de organización). La organización consulta con `traceability:read_catalog` y adopta con `risk:approve_rules`. **Ningún permiso para concluir riesgo**; los permisos base de los demás roles no cambian.
@@ -295,3 +302,25 @@ Las reglas «rol ⊆ permisos del actor» (invitar y cambiar roles) admiten **un
 puede asignarlo quien tenga `membership:assign`, sin poseer `risk:conclude`. `ORG_ADMIN` asigna ese rol solo dentro de su organización
 y **no puede concluir**; no obtiene capacidad para conceder otros permisos, asignar `SUPER_ADMIN` ni administrar miembros de otra organización.
 Sigue prohibido el cambio de roles a uno mismo. Pruebas: `authz/catalog.spec.ts`, `test/rbac.int-spec.ts`. Evidencia: `qa/EVIDENCIA_D076_CONCLUSION_HUMANA_2026-10-22.md`.
+
+## Tokens personales para asistentes de IA (A-11 / D-55; 2026-12-19)
+
+Un token personal (`tlp_…`, alcance `mcp:read`) **no es un rol ni un permiso nuevo**: actúa como su titular con la misma
+autorización por organización, acción, recurso y alcance, pero **restringido** a peticiones GET de una lista cerrada de
+rutas marcadas en el código (`@TokenScope('mcp:read')`): identidad y permisos propios, organizaciones, Mi trabajo, lotes,
+expedientes DD, simulación, riesgo por lote, embarques y preflight, indicadores, parcelas (sin geometría) y resumen de
+productores. Cualquier otra ruta o método —escrituras, descargas, exportaciones, geometrías, auditoría, plataforma— responde
+403 `TOKEN_SCOPE_NOT_ALLOWED`. No hereda `SUPER_ADMIN`, no tiene sesión identificada (no puede elevarse) y no actúa como sesión
+en rutas públicas. Vence (1–90 días), se revoca por su titular, y deja de valer si la cuenta se desactiva o se invalidan
+sus sesiones. Crear y revocar exige sesión interactiva y queda en la bitácora sin el secreto. Pruebas:
+`test/personal-access-tokens.int-spec.ts` (incluye barrido de toda la superficie HTTP).
+
+**Aplicaciones conectadas por OAuth (A-11 fase 2 / D-56).** Una aplicación autorizada por la persona en `/autorizar`
+(Claude.ai, ChatGPT) recibe una credencial `tlo_…` con **exactamente las mismas restricciones** que el token personal
+(`AuthUser.method = 'oauth'`; ambos son «credenciales delegadas», `isDelegated`), más audiencia: solo vale si su autorización
+se emitió para el `MCP_RESOURCE_URL` configurado y con `OAUTH_ENABLED=true`. Ver, decidir sobre una solicitud y revocar
+aplicaciones exige sesión interactiva; la decisión es de la persona titular y queda en la bitácora
+(`connected_app.authorize|deny|revoke`). Pruebas: `test/oauth-aplicaciones-conectadas.int-spec.ts`.
+
+
+**Pasaporte de origen para el consumidor (D-64, 2026-12-30)**: permisos nuevos `passport:read` (ORG_ADMIN, EUDR_MANAGER, MANAGER, EXPORT_MANAGER, AUDITOR) y `passport:manage` (ORG_ADMIN, EUDR_MANAGER). Proponer exige además `dd:read` sobre el expediente, un expediente READY con aprobación vigente y una concesión `DD_SNAPSHOT` vigente del comprador sobre esa instantánea. El comprador (BUYER) no recibe permisos de rol: aprueba, rechaza o retira **solo** los pasaportes que se le propusieron, y aprobar exige que su concesión siga vigente y que la vista previa no haya cambiado (huella). La ruta pública `GET /api/v1/public/passports/{token}` no exige sesión y solo sirve contenido **publicado por las dos partes**; borrador, rechazado o inexistente responden igual (404). Las referencias internas por entidad (`GET /api/v1/organizations/{orgId}/public-references/{tipo}/{id}`) aplican la misma autorización que resolver una referencia (RF-47).

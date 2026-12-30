@@ -18,6 +18,7 @@ export interface UsersTable {
   last_login_at: Timestamp | null;
   token_version: Generated<number>;
   email_verified_at: Timestamp | null;
+  email_verified_method: 'LOCAL_LINK' | 'MAIL_LINK' | null;
   created_at: Timestamp;
   updated_at: Timestamp;
 }
@@ -34,6 +35,9 @@ export interface OrganizationsTable {
   parish: string | null;
   status: OrganizationStatus;
   status_reason: string | null;
+  /** D-57: organización de demo de autoservicio y su vencimiento (migración 0096). */
+  is_demo: Generated<boolean>;
+  demo_expires_at: Timestamp | null;
   row_version: Generated<string>;
   created_at: Timestamp;
   created_by: string;
@@ -545,6 +549,7 @@ export interface SsoFlowsTable {
   state_hash: string; mode: 'LOGIN' | 'LINK'; user_id: string | null; nonce: string; code_verifier: string;
   redirect_uri: string; expires_at: Timestamp; created_at: Generated<Timestamp>;
 }
+export interface EmailVerificationsTable { id: Generated<string>; user_id: string; token_hash: string; delivery: 'LOCAL_DISPLAY' | 'MAIL'; requested_at: Generated<Timestamp>; expires_at: Timestamp; consumed_at: Timestamp | null; }
 export interface RevokedSessionsTable { jti: string; user_id: string; revoked_at: Generated<Timestamp>; }
 export interface DocumentExtractionsTable {
   id: string; organization_id: string; version_id: string; run_number: number;
@@ -692,6 +697,14 @@ export interface LegalProfileVersionsTable {
   technical_status: 'DRAFT' | 'PUBLISHED';
   /** Texto, no usuario: es un catálogo de sistema sembrado por la migración. */
   published_by: string; published_at: Generated<Timestamp>; reason: string;
+  /** D-58 §3 (0100): lista propia de una organización (null = catálogo de plataforma). */
+  organization_id: string | null; title: string | null; template_code: string | null;
+  orientative_template: Generated<boolean>; published_by_user: string | null; org_sequence: number | null;
+}
+export interface LegalChecklistDraftsTable {
+  id: string; organization_id: string; title: string; scope_note: string; template_code: string | null; based_on_version: string | null;
+  items: unknown; status: Generated<'OPEN' | 'PUBLISHED' | 'DISCARDED'>; published_version: string | null; revision: Generated<number>;
+  created_by: string; created_at: Generated<Timestamp>; updated_by: string; updated_at: Generated<Timestamp>; operation_id: string;
 }
 export interface LegalProfileReviewsTable {
   id: string; version: string; decision: 'REVIEWED' | 'OBJECTED' | 'WITHDRAWN';
@@ -707,7 +720,7 @@ export interface LegalProfileSourcesTable {
   modifications_found: string; gaps: string;
 }
 export interface LegalProfileRulesTable {
-  version: string; code: string; matter: string; source_code: string; article: string; subject: string;
+  version: string; code: string; matter: string; source_code: string | null; article: string; subject: string; reference: string | null;
   applicability_condition: string; evidence_required: string; product_can_check: string;
   needs_legal_review: boolean; review_status: 'DRAFT' | 'REVIEWED'; gaps: string;
 }
@@ -817,10 +830,19 @@ export interface DeliveryClosuresTable {
   justified_by: string; justified_at: Generated<Timestamp>; operation_id: string;
 }
 export interface DdCasesTable { id: string; organization_id: string; case_number: string; subject_type: 'LOT'; subject_id: string; scope_note: string; created_by: string; created_at: Generated<Timestamp>; operation_id: string }
+// D-64 pasaporte de origen para el consumidor
+export interface ConsumerPassportsTable {
+  id: string; organization_id: string; passport_code: string; token: string; dd_snapshot_id: string; grant_id: string; buyer_user_id: string;
+  status: 'PENDING_BUYER' | 'PUBLISHED' | 'REJECTED' | 'WITHDRAWN'; blocks: unknown; origin_message: string | null; preview: unknown; preview_hash: string;
+  brand_name: string | null; product_name: string | null; product_kind: string | null; content: unknown | null; content_hash: string | null;
+  proposed_by: string; proposed_at: Generated<Timestamp>; buyer_decided_at: Timestamp | null; buyer_reason: string | null; published_at: Timestamp | null;
+  withdrawn_by: string | null; withdrawn_side: 'EXPORTER' | 'BUYER' | null; withdrawn_at: Timestamp | null; withdrawn_reason: string | null; operation_id: string;
+}
+export interface ConsumerPassportViewsTable { passport_id: string; day: string; views: number }
 export interface DdSnapshotsTable { id: string; organization_id: string; case_id: string; snapshot_number: number; content: unknown; content_hash: string; section_hashes: unknown; manifest: unknown; requirements: unknown; readiness: 'BLOCKED' | 'IN_PROGRESS' | 'READY'; captured_by: string; captured_at: Generated<Timestamp>; operation_id: string }
 export interface DdReviewsTable { id: string; organization_id: string; snapshot_id: string; action: 'START_REVIEW' | 'RETURN' | 'APPROVE'; reason: string; reviewer_id: string; reviewed_at: Generated<Timestamp>; operation_id: string }
 // P0-028 análisis satelital
-export type SatelliteProviderKind = 'EXTERNAL_HTTP' | 'SYNTHETIC_FIXTURE';
+export type SatelliteProviderKind = 'EXTERNAL_HTTP' | 'SYNTHETIC_FIXTURE' | 'LOCAL_RASTER';
 export type SatelliteOperation = 'FOREST_COVER' | 'DEFORESTATION_ALERTS' | 'HISTORICAL_ANALYSIS';
 export type SatelliteJobStatus = 'REQUESTED' | 'RUNNING' | 'COMPLETED' | 'FAILED' | 'CANCELLED';
 export type SatelliteOutcome =
@@ -831,6 +853,8 @@ export interface SatelliteProvidersTable {
   selection_status: 'PROPOSED' | 'SELECTED_FOR_DEVELOPMENT' | 'SELECTED' | 'TEST_ONLY' | 'RETIRED';
   allowed_hosts: string[]; supported_operations: string[]; docs_url: string; license: string; cost_note: string; coverage_note: string; limits_note: string;
   data_sent_note: string; source: string; selected_by: string | null; decision_reference: string | null; registered_at: Generated<Timestamp>;
+  /** SAT-08 F4: un SELECTED por rol. PRIMARY = análisis principal (Whisp); CROSS_CHECK = verificación local contrastable (TL_RASTER). */
+  role: Generated<'PRIMARY' | 'CROSS_CHECK'>;
 }
 export interface SatelliteJobsTable {
   id: string; organization_id: string; plot_id: string; plot_version_id: string; geometry_hash: string;
@@ -890,6 +914,13 @@ export interface SatelliteResultsTable {
   confidence: string | null; limitations: string; indicators: unknown; raw_object_key: string | null; raw_sha256: string | null;
   conclusion: Generated<'NOT_EVALUATED'>; recorded_at: Generated<Timestamp>;
 }
+export interface SatelliteEvidenceAssessmentsTable {
+  id: string; organization_id: string; result_id: string; plot_id: string; plot_version_id: string; geometry_hash: string;
+  declared_coverage: 'COVERED' | 'PARTIAL' | 'NOT_COVERED' | 'UNKNOWN';
+  computed_coverage: Generated<'FULL' | 'PARTIAL' | 'NONE' | 'NOT_COMPUTABLE'>; computed_basis: string | null;
+  sufficiency: 'SUFFICIENT' | 'INSUFFICIENT'; reason: string; rules_version: string;
+  assessed_by: string; assessed_at: Generated<Timestamp>; supersedes_id: string | null; operation_id: string;
+}
 export interface SatelliteCredentialsTable {
   organization_id: string; provider_code: string; secret_ciphertext: string; created_by: string;
   created_at: Generated<Timestamp>; rotated_at: Timestamp | null;
@@ -908,6 +939,9 @@ export interface AccessGrantsTable {
   // 0073: la concesión de una instantánea incluye sus soportes (explícito; por omisión no).
   include_documents: ColumnType<boolean, boolean | undefined, boolean>;
   include_geometries: ColumnType<boolean, boolean | undefined, boolean>;
+  include_export_documents: ColumnType<boolean, boolean | undefined, boolean>;
+  include_commercial_documents: ColumnType<boolean, boolean | undefined, boolean>;
+  include_organization_documents: ColumnType<boolean, boolean | undefined, boolean>;
   granted_by: string; operation_id: string; created_at: Generated<Timestamp>;
   revoked_at: Timestamp | null; revoked_by: string | null; revoke_reason: string | null;
 }
@@ -985,6 +1019,75 @@ export interface ImportReferencesTable {
   created_at: Generated<Timestamp>;
 }
 
+/** A-11 / D-55: token personal de acceso (solo la huella del secreto; alcance cerrado y vencimiento obligatorio). */
+// A-11 fase 2 / D-56: aplicaciones conectadas por OAuth 2.1 (migración 0095).
+export interface OAuthClientsTable {
+  id: string;
+  client_id: string;
+  client_name: string;
+  redirect_uris: string[];
+  created_at: Timestamp;
+}
+
+export interface OAuthGrantsTable {
+  id: string;
+  client_id: string;
+  user_id: string;
+  scope: string;
+  resource: string;
+  user_token_version: number;
+  created_at: Timestamp;
+  last_used_at: Timestamp | null;
+  revoked_at: Timestamp | null;
+  revoked_reason: 'USER' | 'CLIENT' | 'REUSE_DETECTED' | null;
+  revoked_by: string | null;
+}
+
+export interface OAuthAuthorizationRequestsTable {
+  id: string;
+  client_id: string;
+  redirect_uri: string;
+  state: string | null;
+  code_challenge: string;
+  scope: string;
+  resource: string;
+  created_at: Timestamp;
+  expires_at: Timestamp;
+  decision: 'APPROVED' | 'DENIED' | null;
+  decided_at: Timestamp | null;
+  decided_by: string | null;
+  code_hash: string | null;
+  code_expires_at: Timestamp | null;
+  code_used_at: Timestamp | null;
+  grant_id: string | null;
+}
+
+export interface OAuthGrantCredentialsTable {
+  id: string;
+  grant_id: string;
+  kind: 'ACCESS' | 'REFRESH';
+  secret_hash: string;
+  created_at: Timestamp;
+  expires_at: Timestamp;
+  rotated_at: Timestamp | null;
+  revoked_at: Timestamp | null;
+}
+
+export interface PersonalAccessTokensTable {
+  id: string;
+  user_id: string;
+  name: string;
+  token_prefix: string;
+  token_hash: string;
+  scope: 'mcp:read';
+  user_token_version: number;
+  expires_at: Timestamp;
+  created_at: Timestamp;
+  last_used_at: Timestamp | null;
+  revoked_at: Timestamp | null;
+  revoked_by: string | null;
+}
+
 export interface Database {
   evidence_claim_types: EvidenceClaimTypesTable;
   evidence: EvidenceTable;
@@ -1033,6 +1136,8 @@ export interface Database {
   roles: RolesTable;
   role_assignments: RoleAssignmentsTable;
   audit_logs: AuditLogsTable;
+  demo_trials: DemoTrialsTable;
+  demo_trial_notifications: DemoTrialNotificationsTable;
   locations: LocationsTable;
   deliveries: DeliveriesTable;
   delivery_origins: DeliveryOriginsTable;
@@ -1060,6 +1165,7 @@ export interface Database {
   stock_movements: StockMovementsTable;
   stock_entries: StockEntriesTable;
   legal_profile_versions: LegalProfileVersionsTable;
+  legal_checklist_drafts: LegalChecklistDraftsTable;
   legal_profile_reviews: LegalProfileReviewsTable;
   legal_profile_sources: LegalProfileSourcesTable;
   legal_profile_rules: LegalProfileRulesTable;
@@ -1070,6 +1176,12 @@ export interface Database {
   identity_links: IdentityLinksTable;
   sso_flows: SsoFlowsTable;
   revoked_sessions: RevokedSessionsTable;
+  personal_access_tokens: PersonalAccessTokensTable;
+  oauth_clients: OAuthClientsTable;
+  oauth_grants: OAuthGrantsTable;
+  oauth_authorization_requests: OAuthAuthorizationRequestsTable;
+  oauth_grant_credentials: OAuthGrantCredentialsTable;
+  email_verifications: EmailVerificationsTable;
   document_extractions: DocumentExtractionsTable;
   document_extraction_fields: DocumentExtractionFieldsTable;
   document_extraction_decisions: DocumentExtractionDecisionsTable;
@@ -1102,6 +1214,8 @@ export interface Database {
   sync_cursors: SyncCursorsTable;
   sync_attachment_uploads: SyncAttachmentUploadsTable;
   dd_snapshots: DdSnapshotsTable;
+  consumer_passports: ConsumerPassportsTable;
+  consumer_passport_views: ConsumerPassportViewsTable;
   dd_reviews: DdReviewsTable;
   dd_exports: DdExportsTable;
   public_references: PublicReferencesTable;
@@ -1123,4 +1237,53 @@ export interface Database {
   eudr_is_submission_events: EudrIsSubmissionEventsTable;
   satellite_results: SatelliteResultsTable;
   satellite_credentials: SatelliteCredentialsTable;
+  satellite_evidence_assessments: SatelliteEvidenceAssessmentsTable;
+}
+
+// D-57 / ADR-0010: demo de autoservicio (migración 0096).
+export type DemoTrialStatus = 'ACTIVE' | 'SUSPENDED' | 'EXPIRED' | 'PURGED';
+export type DemoProfile = 'EXPORTER' | 'COOP' | 'BUYER';
+export interface DemoTrialsTable {
+  id: string;
+  trial_ref: string;
+  source: 'CRM' | 'MANUAL';
+  profile: DemoProfile;
+  organization_id: string;
+  supplier_organization_id: string | null;
+  company: string;
+  contact_email: string | null;
+  contact_first_name: string | null;
+  contact_last_name: string | null;
+  focus_blocks: Generated<string[]>;
+  duration_days: number;
+  status: DemoTrialStatus;
+  sample_data_status: Generated<'PENDING' | 'LOADED' | 'FAILED'>;
+  sample_data_error: string | null;
+  sample_data_attempts: Generated<number>;
+  grant_status: Generated<'NOT_APPLICABLE' | 'WAITING_USER' | 'GRANTED'>;
+  invitation_id: string | null;
+  prospect_user_id: string | null;
+  expires_at: Timestamp;
+  extensions: Generated<number>;
+  first_login_at: Timestamp | null;
+  last_active_day: string | null;
+  active_days: Generated<number>;
+  milestones: Generated<string[]>;
+  expired_at: Timestamp | null;
+  purged_at: Timestamp | null;
+  created_by: string;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+export interface DemoTrialNotificationsTable {
+  id: string;
+  trial_id: string;
+  event: string;
+  milestone: string | null;
+  occurred_at: Timestamp;
+  status: Generated<'PENDING' | 'SENT' | 'FAILED' | 'SKIPPED'>;
+  attempts: Generated<number>;
+  next_attempt_at: Timestamp;
+  last_error: string | null;
+  sent_at: Timestamp | null;
 }

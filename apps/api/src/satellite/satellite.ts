@@ -17,6 +17,7 @@ import { OBJECT_STORE, sha256, type ObjectStore } from '../storage/object-store'
 import { ADAPTER_CONTRACT_VERSION, FIXTURE_SCENARIOS, OPERATIONS, requestFingerprint, type FixtureScenario } from './provider';
 import { liveCallsEnabled, trialAllowed } from './runner';
 import { DEVELOPMENT_ONLY_NOTE, TRIAL_NOTE } from './whisp';
+import { assertNotDemo } from '../demo/demo-guard';
 
 // P0-028 Primer proveedor satelital (RF-28, QA-15). Contrato: docs/decisiones/P0-028-SATELITE.md.
 //
@@ -164,7 +165,7 @@ export class SatelliteService {
   async providers(user: AuthUser, orgId: string) {
     await this.ctxFor(user, orgId, SATELLITE_READ);
     const rows = await this.db.selectFrom('satellite_providers').selectAll().orderBy('selection_status').orderBy('code').execute();
-    const selected = rows.find((r) => r.selection_status === 'SELECTED') ?? null;
+    const selected = rows.find((r) => r.selection_status === 'SELECTED' && r.role === 'PRIMARY') ?? null;
     const development = rows.find((r) => r.selection_status === 'SELECTED_FOR_DEVELOPMENT') ?? null;
     return {
       selection: selected
@@ -176,7 +177,7 @@ export class SatelliteService {
       fixture_enabled: satelliteFixtureEnabled(),
       live_calls_enabled: liveCallsEnabled(),
       providers: rows.map((r) => ({
-        code: r.code, name: r.name, kind: r.kind, selection_status: r.selection_status,
+        code: r.code, name: r.name, kind: r.kind, role: r.role, selection_status: r.selection_status,
         supported_operations: r.supported_operations,
         allowed_hosts: r.allowed_hosts, docs_url: r.docs_url, license: r.license, cost: r.cost_note,
         coverage: r.coverage_note, limits: r.limits_note, data_sent_outside: r.data_sent_note, source: r.source,
@@ -202,7 +203,7 @@ export class SatelliteService {
   }
 
   private async effectiveProvider(db: Db, scope?: { organizationId: string; plotId: string; geometryHash?: string }) {
-    const selected = await db.selectFrom('satellite_providers').selectAll().where('selection_status', '=', 'SELECTED').executeTakeFirst();
+    const selected = await db.selectFrom('satellite_providers').selectAll().where('selection_status', '=', 'SELECTED').where('role', '=', 'PRIMARY').executeTakeFirst();
     if (selected) {
       return liveCallsEnabled()
         ? { provider: selected, blocked: null as string | null }
@@ -220,6 +221,7 @@ export class SatelliteService {
   }
 
   async request(user: AuthUser, orgId: string, plotId: string, dto: RequestAnalysisDto, requestId?: string) {
+    await assertNotDemo(this.db, orgId, 'solicitudes a proveedores satelitales');
     const ctx = await this.ctxFor(user, orgId, SATELLITE_REQUEST);
     if (ctx.organizationStatus !== 'ACTIVE') throw forbidden('ORGANIZATION_SUSPENDED', 'La organización está suspendida; no admite nuevas operaciones.');
     // Encargar un análisis saca las coordenadas exactas del equipo: exige el permiso que las clasifica.
@@ -371,6 +373,7 @@ export class SatelliteService {
   }
 
   async setCredential(user: AuthUser, orgId: string, providerCode: string, dto: SetCredentialDto, requestId?: string) {
+    await assertNotDemo(this.db, orgId, 'credenciales de proveedores satelitales');
     await this.authz.require(user, orgId, 'integration:manage', { mutation: true });
     await this.externalProvider(providerCode);
     const cipher = this.cipher.encrypt(dto.secret.trim(), `satellite_credentials:${orgId}:${providerCode}`);
@@ -738,6 +741,7 @@ export class SatelliteService {
       finished_at: j.finished_at,
       result: result
         ? {
+            id: result.id,
             is_synthetic: result.is_synthetic,
             synthetic_warning: result.is_synthetic ? 'FIXTURE SINTÉTICA: no es análisis satelital real y no acredita nada.' : null,
             provenance: {

@@ -5,7 +5,9 @@ import { useParams, usePathname, useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ApiError, ROLE_LABELS, api, session, type Me, type Organization } from './api';
 import { Loading, ErrorPanel, StatusBadge } from './ui';
-import { LanguageSwitcher, useI18n } from './i18n';
+import { Logo } from './brand';
+import { FieldSyncStatus, ProducerApp, forgetProducerApp, isProducerOnly } from './producer-app';
+import { useI18n } from './i18n';
 
 // Workspace (docs/UX_UI.md §6): persona + organización activa + permisos efectivos + estado de la
 // organización. Los roles de distintas organizaciones nunca se mezclan. Los permisos se vuelven a leer
@@ -147,23 +149,27 @@ function navFor(ws: Workspace, orgId: string | null, t: (es: string) => string):
     if (ws.can('membership:assign') || ws.isPlatformAdmin) {
       admin.push({ href: `${base}/acceso-plataforma`, label: t('Acceso de plataforma'), match: (p) => p.startsWith(`${base}/acceso-plataforma`) });
     }
-    if (ws.can('traceability:read_catalog')) admin.push({ href: `${base}/perfil-juridico`, label: t('Perfil jurídico (configuración técnica)'), match: (p) => p.startsWith(`${base}/perfil-juridico`) });
+    if (ws.can('traceability:read_catalog')) admin.push({ href: `${base}/perfil-juridico`, label: t('Lista de verificación legal'), match: (p) => p.startsWith(`${base}/perfil-juridico`) });
     if (ws.can('import:manage')) admin.push({ href: `${base}/importaciones`, label: t('Importar datos (Excel)'), match: (p) => p.startsWith(`${base}/importaciones`) });
     if (ws.can('location:manage')) admin.push({ href: `${base}/centros`, label: t('Centros de acopio'), match: (p) => p.startsWith(`${base}/centros`) });
     // A-02: administración de concesiones externas de lectura. Estar en el menú no concede `grant:manage`; la API decide.
     if (ws.can('grant:manage')) admin.push({ href: `${base}/concesiones`, label: t('Concesiones'), match: (p) => p.startsWith(`${base}/concesiones`) });
+    // D-64: pasaportes de origen (QR del empaque). Leer exige `passport:read`; proponer y retirar, `passport:manage`. La API decide.
+    if (ws.can('passport:read')) admin.push({ href: `${base}/pasaportes`, label: t('Pasaportes de origen (QR)'), match: (p) => p.startsWith(`${base}/pasaportes`) });
     if (ws.can('audit:read')) admin.push({ href: `${base}/auditoria`, label: t('Auditoría'), match: (p) => p.startsWith(`${base}/auditoria`) });
     if (ws.can('events:reprocess')) admin.push({ href: `${base}/entregas-eventos`, label: t('Entregas de eventos'), match: (p) => p.startsWith(`${base}/entregas-eventos`) });
     // P1-008: destinos de integración y resultado de cada entrega. Leerlo exige `integration:read`;
     // configurarlos, `integration:manage`. Estar en el menú no concede ninguno de los dos.
     if (ws.can('integration:read')) admin.push({ href: `${base}/integracion`, label: t('Integración (webhooks)'), match: (p) => p.startsWith(`${base}/integracion`) });
-    if (ws.can('integration:read')) admin.push({ href: `${base}/eudr-is`, label: t('Conexión EUDR-IS'), match: (p) => p.startsWith(`${base}/eudr-is`) });
+    // D-58 §1: sin presentación en TRACES en la hoja de ruta actual. La pantalla «Conexión EUDR-IS» se conserva (URL directa) para un
+    // cliente importador futuro, pero sale del menú.
     if (admin.length) groups.push({ title: t('Administración'), items: admin });
   }
   const general: NavItem[] = [{ href: '/organizaciones', label: ws.isPlatformAdmin ? t('Organizaciones (plataforma)') : t('Mis organizaciones'), match: (p) => p === '/organizaciones' }];
   if (ws.isPlatformAdmin) general.push({ href: '/plataforma/geolocalizacion', label: t('Reglas de geolocalización'), match: (p) => p.startsWith('/plataforma/geolocalizacion') });
   if (ws.isPlatformAdmin) general.push({ href: '/plataforma/perfil-juridico', label: t('Revisión de perfiles jurídicos'), match: (p) => p.startsWith('/plataforma/perfil-juridico') });
   if (ws.isPlatformAdmin) general.push({ href: '/plataforma/catalogo-riesgo', label: t('Catálogo de riesgo y perfil jurídico'), match: (p) => p.startsWith('/plataforma/catalogo-riesgo') });
+  if (ws.isPlatformAdmin) general.push({ href: '/plataforma/demos', label: t('Demos de autoservicio'), match: (p) => p.startsWith('/plataforma/demos') });
   if (ws.isPlatformAdmin) general.push({ href: '/plataforma/usuarios', label: t('Usuarios de la plataforma'), match: (p) => p.startsWith('/plataforma/usuarios') });
   if (ws.isPlatformAdmin) general.push({ href: '/plataforma/observabilidad', label: t('Observabilidad'), match: (p) => p.startsWith('/plataforma/observabilidad') });
   // Portal del destinatario: la pantalla existe para cualquier cuenta; sin concesión vigente muestra un vacío explicado.
@@ -224,9 +230,15 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     };
   }, [state, orgId, load]);
 
+  const producerOnly = isProducerOnly(state?.perms.organizations ?? [], !!ws?.isPlatformAdmin);
   if (error) return <div className="tl-access"><div className="tl-access-card"><ErrorPanel error={error} onRetry={load} /></div></div>;
   if (!ws) return <div className="tl-access"><div className="tl-access-card"><Loading label={t('Cargando tu espacio de trabajo…')} /></div></div>;
-  return <Ctx.Provider value={ws}><Shell orgId={orgId}>{children}</Shell></Ctx.Provider>;
+  return (
+    <Ctx.Provider value={ws}>
+      <ProducerApp enabled={producerOnly} userId={ws.me.id} orgIds={(state?.perms.organizations ?? []).map((o) => o.organization_id)} />
+      <Shell orgId={orgId}>{children}</Shell>
+    </Ctx.Provider>
+  );
 }
 
 function Shell({ orgId, children }: { orgId: string | null; children: ReactNode }) {
@@ -235,7 +247,6 @@ function Shell({ orgId, children }: { orgId: string | null; children: ReactNode 
   const router = useRouter();
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [menuCompact, setMenuCompact] = useState(false);
   const menuToggleRef = useRef<HTMLButtonElement>(null);
   const menuPanelRef = useRef<HTMLElement>(null);
   const menuWasOpenRef = useRef(false);
@@ -243,18 +254,6 @@ function Shell({ orgId, children }: { orgId: string | null; children: ReactNode 
   const switchable = ws.isPlatformAdmin ? ws.allOrgs ?? [] : ws.myOrgs;
 
   useEffect(() => setMenuOpen(false), [pathname]);
-
-  useEffect(() => {
-    try { setMenuCompact(window.localStorage.getItem('tl-sidebar-compact') === 'true'); } catch { /* almacenamiento no disponible */ }
-  }, []);
-
-  function toggleCompact() {
-    setMenuCompact((current) => {
-      const next = !current;
-      try { window.localStorage.setItem('tl-sidebar-compact', String(next)); } catch { /* almacenamiento no disponible */ }
-      return next;
-    });
-  }
 
   // Cierra ESTA sesión en el servidor (las demás de la cuenta siguen) y, si se entró por el proveedor federado,
   // cierra también la sesión allí. Si el servidor no responde, la sesión local se descarta igualmente.
@@ -265,6 +264,7 @@ function Shell({ orgId, children }: { orgId: string | null; children: ReactNode 
       destino = r.sso_end_session_url;
     } catch { /* sin conexión o sesión ya vencida */ }
     session.clear();
+    await forgetProducerApp();
     if (destino) window.location.assign(destino); else router.replace('/');
   }
   // Escape cierra el panel de navegación en móvil (UX_UI §23.1).
@@ -299,15 +299,13 @@ function Shell({ orgId, children }: { orgId: string | null; children: ReactNode 
   }, [menuOpen]);
 
   return (
-    <div className="tl-app" data-menu={menuOpen ? 'open' : 'closed'} data-sidebar={menuCompact ? 'compact' : 'expanded'}>
+    <div className="tl-app" data-menu={menuOpen ? 'open' : 'closed'}>
       <a className="skip-link" href="#contenido">{t('Saltar al contenido')}</a>
       <aside id="tl-navigation" ref={menuPanelRef} className="tl-sidebar" aria-label={t('Navegación principal')}>
         {/* Identificación textual: no hay activos oficiales del logotipo en el proyecto (UX-D01). */}
-        <button type="button" className="secondary inline tl-menu-close" onClick={() => setMenuOpen(false)}>{t('Cerrar menú')}</button>
-        <div className="tl-sidebar-topline">
-          <Link href="/organizaciones" className="tl-brand"><span className="tl-brand-mark" aria-hidden="true">TL</span><span className="tl-brand-copy">TERRA LINK<small>{t('Trazabilidad de cacao')}</small></span></Link>
-          <button type="button" className="tl-sidebar-toggle" aria-label={menuCompact ? t('Expandir menú') : t('Plegar menú')} title={menuCompact ? t('Expandir menú') : t('Plegar menú')} onClick={toggleCompact}>{menuCompact ? '›' : '‹'}</button>
-        </div>
+        <Link href="/organizaciones" className="tl-brand" aria-label={t('Terra Link, ir al inicio')}>
+          <Logo variant="cabecera" tone="oscuro" className="tl-brand-logo" alt="" />
+        </Link>
         <nav className="tl-nav">
           {groups.map((g) => (
             <div key={g.title}>
@@ -320,12 +318,20 @@ function Shell({ orgId, children }: { orgId: string | null; children: ReactNode 
             </div>
           ))}
         </nav>
+        <div className="tl-sidebar-user">
+          <span className="tl-sidebar-email" title={ws.me.email}>{ws.me.email}</span>
+          <button type="button" className="tl-logout" title={t('Cerrar sesión')} aria-label={t('Cerrar sesión')} onClick={() => { void cerrarSesion(); }}>
+            <svg className="tl-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="M16 17l5-5-5-5" /><path d="M21 12H9" /></svg>
+            <span className="tl-nav-label">{t('Cerrar sesión')}</span>
+          </button>
+        </div>
       </aside>
       <button type="button" className="tl-menu-overlay" aria-label={t('Cerrar menú')} onClick={() => setMenuOpen(false)} />
       <div className="tl-main">
         <header className="tl-header">
+          <Link href="/organizaciones" className="tl-header-logo" aria-label={t('Terra Link, ir al inicio')}><Logo variant="isotipo" tone="claro" alt="" /></Link>
           <button ref={menuToggleRef} type="button" className="secondary inline tl-menu-toggle" aria-controls="tl-navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
-            {menuOpen ? t('Cerrar menú') : t('Menú')}
+            {t('Menú')}
           </button>
           <div className="tl-header-org">
             {switchable.length > 0 && (
@@ -353,10 +359,6 @@ function Shell({ orgId, children }: { orgId: string | null; children: ReactNode 
               {ws.isPlatformAdmin && ` · ${t('Administración de plataforma')}`}
               {ws.activePerms && ` · ${ws.activePerms.roles.map((r) => t(ROLE_LABELS[r] ?? r)).join(', ')}`}
             </span>
-            <LanguageSwitcher />
-            <button type="button" className="secondary inline" onClick={() => { void cerrarSesion(); }}>
-              {t('Cerrar sesión')}
-            </button>
           </div>
         </header>
         <main id="contenido" className="tl-content" tabIndex={-1}>
@@ -364,7 +366,7 @@ function Shell({ orgId, children }: { orgId: string | null; children: ReactNode 
               revelar si existe; evita páginas en blanco y no carga datos (UX_UI §6.3, §9.2; P0-027). */}
           {orgId && !ws.activeOrg
             ? <ErrorPanel error={new ApiError(404, { code: 'NOT_FOUND', message: t('El recurso no existe o no está disponible para ti.'), request_id: null })} />
-            : children}
+            : <>{orgId && isProducerOnly(ws.activePerms ? [ws.activePerms] : [], ws.isPlatformAdmin) && <FieldSyncStatus userId={ws.me.id} orgId={orgId} />}{children}</>}
         </main>
       </div>
     </div>

@@ -1,9 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { ApiError, api } from '../../../../lib/api';
 import { useWorkspace } from '../../../../lib/workspace';
 import { Alert, Breadcrumb, EmptyState, ErrorPanel, Loading, PageHeader, StatusBadge, type Tone } from '../../../../lib/ui';
+import { ListaPropia } from './lista-propia';
+import { ElegirParcela, RegistrarRequisito } from './revision-parcela';
 
 // UX_UI (P1-005): perfil jurídico **revisable**. La pantalla existe para que alguien revise, no para acreditar.
 //
@@ -29,7 +31,7 @@ const materia = (c: string) => MATERIAS[c] ?? c;
 function estadoFrenteAlExpediente(v: { scope: string; legal_review_status: string; pending_matters: string[] }) {
   const faltas = [...(v.scope !== 'COMPLETE' ? ['materias sin cubrir'] : []), ...(v.legal_review_status !== 'REVIEWED' ? ['revisión jurídica pendiente'] : [])];
   return faltas.length
-    ? `Para el expediente, este perfil todavía no permite dar por cumplido el requisito de perfil jurídico: ${faltas.join(' y ')}. Esto puede cambiar cuando se publique y revise otra versión.`
+    ? `Para el expediente, este perfil todavía no permite dar por cumplido el requisito de perfil jurídico: ${faltas.join(' y ')}. Tu organización puede publicar y adoptar su propia lista de verificación (arriba): con ella no hace falta una revisión jurídica externa, aunque tampoco acredita cumplimiento.`
     : 'Este perfil es completo y está revisado: para el expediente falta que la organización lo adopte.';
 }
 interface Catalogo { adopted: { version: string; scope: string; legal_review_status: string } | null; note: string; versions: Version[] }
@@ -64,7 +66,9 @@ export default function PerfilJuridicoPage() {
   const [cat, setCat] = useState<Catalogo | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [evaluacion, setEvaluacion] = useState<Evaluacion | null>(null);
-  const [parcela, setParcela] = useState('');
+  const [parcela, setParcela] = useState<{ id: string; producer_id: string | null; plot_code: string } | null>(null);
+  const [editando, setEditando] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
   const [historia, setHistoria] = useState<Historia | null>(null);
   const [ocupado, setOcupado] = useState(false);
 
@@ -88,31 +92,41 @@ export default function PerfilJuridicoPage() {
     await cargar();
   });
 
-  const preparar = () => hacer(async () => {
-    const r = await api<Evaluacion>(`/api/v1/organizations/${orgId}/legal-assessments`, {
-      method: 'POST', body: { operation_id: crypto.randomUUID(), plot_id: parcela },
+  const preparar = (plotId: string, plot?: { id: string; producer_id: string | null; plot_code: string }) => hacer(async () => {
+    const r = await api<Evaluacion & { reused: boolean }>(`/api/v1/organizations/${orgId}/legal-assessments`, {
+      method: 'POST', body: { operation_id: crypto.randomUUID(), plot_id: plotId },
     });
-    setEvaluacion(r); setHistoria(null);
+    if (plot) setParcela(plot);
+    setEvaluacion(r); setHistoria(null); setEditando(null);
+    setAviso(r.reused ? 'Esta parcela ya tenía una evaluación abierta: se abrió esa, con todo lo ya revisado.' : 'Evaluación preparada: todos los requisitos empiezan en aplicabilidad desconocida.');
   });
 
+  const abrir = (id: string, plot: { id: string; producer_id: string | null; plot_code: string }) => hacer(async () => {
+    setParcela(plot); setEditando(null); setHistoria(null); setAviso(null);
+    setEvaluacion(await api<Evaluacion>(`/api/v1/organizations/${orgId}/legal-assessments/${id}`));
+  });
+
+  // Un valor presente en `cambios` (aunque sea null: quitar la evidencia) manda sobre el actual; ausente, se conserva.
+  const val = <K extends keyof Item>(cambios: Partial<Item>, it: Item, k: K) => ((k in cambios ? cambios[k] : it[k]) ?? undefined);
   const revisar = (it: Item, cambios: Partial<Item> & { change_note: string }) => hacer(async () => {
     await api(`/api/v1/organizations/${orgId}/legal-assessments/${evaluacion!.id}/items/${it.id}`, {
       method: 'PUT',
       body: {
-        applicability: cambios.applicability ?? it.applicability,
-        applicability_reason: cambios.applicability_reason ?? it.applicability_reason ?? undefined,
-        evidence_version_id: cambios.evidence_version_id ?? it.evidence_version_id ?? undefined,
-        evidence_origin: cambios.evidence_origin ?? it.evidence_origin ?? undefined,
-        evidence_justification: cambios.evidence_justification ?? it.evidence_justification ?? undefined,
-        result: cambios.result ?? it.result,
-        reason: cambios.reason ?? it.reason ?? undefined,
-        cartographic_indication: cambios.cartographic_indication ?? it.cartographic_indication,
-        cartographic_source: cambios.cartographic_source ?? it.cartographic_source ?? undefined,
-        cartographic_note: cambios.cartographic_note ?? it.cartographic_note ?? undefined,
+        applicability: val(cambios, it, 'applicability'),
+        applicability_reason: val(cambios, it, 'applicability_reason'),
+        evidence_version_id: val(cambios, it, 'evidence_version_id'),
+        evidence_origin: val(cambios, it, 'evidence_origin'),
+        evidence_justification: val(cambios, it, 'evidence_justification'),
+        result: val(cambios, it, 'result'),
+        reason: val(cambios, it, 'reason'),
+        cartographic_indication: val(cambios, it, 'cartographic_indication'),
+        cartographic_source: val(cambios, it, 'cartographic_source'),
+        cartographic_note: val(cambios, it, 'cartographic_note'),
         change_note: cambios.change_note,
         expected_version: it.row_version,
       },
     });
+    setEditando(null);
     setEvaluacion(await api<Evaluacion>(`/api/v1/organizations/${orgId}/legal-assessments/${evaluacion!.id}`));
   });
 
@@ -132,14 +146,16 @@ export default function PerfilJuridicoPage() {
     <>
       <Breadcrumb items={[{ label: ws.activeOrg.name, href: `/organizaciones/${orgId}` }, { label: 'Perfil jurídico' }]} />
       <PageHeader
-        title="Configuración de requisitos documentales"
-        meta="Aquí se configura qué materias y fuentes orientan los soportes de legalidad de tu organización. El perfil se adopta y se revisa aparte; adoptarlo o revisarlo no certifica los documentos ni acredita legalidad."
+        title="Lista de verificación legal"
+        meta="Tu organización define y publica qué aspectos legales revisa en cada parcela y qué evidencia pide. Es una lista que revisa la propia organización; no hace falta una revisión jurídica externa, y ni la lista ni su revisión acreditan cumplimiento legal."
       />
       <Alert tone="info" title="Para aportar soportes no hace falta adoptar un perfil">
-        <p>Para <strong>aportar y consultar soportes</strong>, ver qué documentar y qué observaciones hay, usa <a href={`/organizaciones/${orgId}/legalidad`}>Legalidad y soportes</a>: no depende de que este perfil esté aprobado.</p>
+        <p>Para <strong>aportar y consultar soportes</strong>, ver qué documentar y qué observaciones hay, usa {ws.can('document:read') ? <a href={`/organizaciones/${orgId}/legalidad`}>Legalidad y soportes</a> : <>«Legalidad y soportes» (requiere permiso para consultar documentos)</>}: no depende de que este perfil esté aprobado.</p>
       </Alert>
       {error && <ErrorPanel error={error} onRetry={cargar} />}
       {!cat && !error && <Loading label="Cargando catálogo…" />}
+      <ListaPropia orgId={orgId} platformVersion={cat?.adopted?.version ?? null} />
+      <h2>Perfil de plataforma</h2>
 
       {v && (
         <>
@@ -232,19 +248,16 @@ export default function PerfilJuridicoPage() {
         </section>
       )}
 
-      {cat?.adopted && ws.can('dd:manage') && (
-        <section>
-          <h2>Preparar la revisión de una parcela</h2>
-          <label htmlFor="parcela">Identificador de la parcela</label>
-          <input id="parcela" value={parcela} onChange={(e) => setParcela(e.target.value)} placeholder="UUID de la parcela" />
-          <button type="button" disabled={ocupado || !parcela} onClick={() => void preparar()}>Preparar</button>
-          <p className="muted">Se crea un requisito por regla candidata, con la aplicabilidad <strong>desconocida</strong>: es el estado honesto de partida.</p>
-        </section>
+      {cat?.adopted && ws.can('dd:read') && (
+        <ElegirParcela orgId={orgId} ocupado={ocupado} puedePreparar={ws.can('dd:manage')}
+          onPreparar={(p) => void preparar(p.id, { id: p.id, producer_id: p.producer_id, plot_code: p.plot_code })}
+          onAbrir={(id, p) => void abrir(id, { id: p.id, producer_id: p.producer_id, plot_code: p.plot_code })} />
       )}
 
       {evaluacion && (
         <section>
-          <h2>Revisión de la parcela</h2>
+          <h2>Revisión de la parcela {parcela?.plot_code}</h2>
+          {aviso && <p className="alert info" role="status">{aviso}</p>}
           <Alert tone="review" title="Esta revisión no acredita el requisito">
             <p>{evaluacion.summary.why}</p>
             <p>
@@ -258,7 +271,7 @@ export default function PerfilJuridicoPage() {
               <th scope="col">Resultado</th><th scope="col">Indicio cartográfico</th><th scope="col">Acciones</th>
             </tr></thead>
             <tbody>{evaluacion.items.map((it) => (
-              <tr key={it.id}>
+              <Fragment key={it.id}><tr>
                 <td>{it.rule_code}<div className="muted">{it.article}</div></td>
                 <td>
                   <StatusBadge tone={it.applicability === 'APPLICABLE' ? 'process' : 'neutral'}>{ETIQUETA[it.applicability]}</StatusBadge>
@@ -277,13 +290,19 @@ export default function PerfilJuridicoPage() {
                 <td>
                   {ws.can('risk:review') && evaluacion.status === 'OPEN' && (
                     <>
-                      <button type="button" disabled={ocupado} onClick={() => void revisar(it, { applicability: 'APPLICABLE', result: 'PENDING', change_note: 'Marcada como aplicable; falta evidencia' })}>Aplicable</button>
-                      <button type="button" disabled={ocupado} onClick={() => void revisar(it, { applicability: 'NOT_APPLICABLE', result: 'NOT_APPLICABLE', applicability_reason: 'El predio no está en el supuesto', change_note: 'No aplica a este predio' })}>No aplica</button>
+                      <button type="button" disabled={ocupado || !parcela} onClick={() => setEditando(editando === it.id ? null : it.id)} aria-expanded={editando === it.id}>Revisar</button>
                     </>
                   )}
                   <button type="button" disabled={ocupado} onClick={() => void verHistoria(it)}>Historial</button>
                 </td>
               </tr>
+              {editando === it.id && parcela && (
+                <tr><td colSpan={6}>
+                  <RegistrarRequisito orgId={orgId} item={it} plotId={parcela.id} producerId={parcela.producer_id} ocupado={ocupado}
+                    onGuardar={(c) => void revisar(it, c)} onCancelar={() => setEditando(null)} />
+                </td></tr>
+              )}
+              </Fragment>
             ))}</tbody>
           </table></div>
           {!ws.can('risk:review') && <p className="muted">Tu rol permite consultar, no registrar el resultado de la revisión.</p>}

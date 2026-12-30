@@ -1,10 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError, api } from '../../../../lib/api';
 import { FieldCapture } from '../../../../lib/field-capture';
 import { FieldEvidence } from '../../../../lib/field-evidence';
+import { OUTBOX_EVENT, enqueue, isOffline, localPlots, serverPlotFor, type LocalPlot } from '../../../../lib/field-outbox';
+import { producerAppEnabled } from '../../../../lib/producer-app';
 import { useI18n } from '../../../../lib/i18n';
 import { accuracyLabel } from '../../../../lib/location-capture';
 import { GEOMETRY_STATUS, METHOD_LABEL, ha, type Plot } from '../../../../lib/plots';
@@ -28,6 +30,8 @@ export default function CapturaPage() {
   const [plots, setPlots] = useState<Plot[] | null>(null);
   const [plotId, setPlotId] = useState('');
   const [plot, setPlot] = useState<Plot | null>(null);
+  // Parcelas registradas sin señal en este teléfono (aplicación del productor), pendientes de enviar.
+  const [pending, setPending] = useState<LocalPlot[]>([]);
   const [error, setError] = useState<ApiError | null>(null);
   const [q, setQ] = useState('');
 
@@ -55,12 +59,45 @@ export default function CapturaPage() {
   }, [orgId, producerId]);
   useEffect(() => { setPlotId(''); setPlot(null); void loadPlots(); }, [loadPlots]);
 
+  const loadPending = useCallback(async () => {
+    if (!orgId || !producerId) { setPending([]); return; }
+    setPending(await localPlots(ws.me.id, orgId, producerId).catch(() => []));
+  }, [orgId, producerId, ws.me.id]);
+  useEffect(() => {
+    void loadPending();
+    const f = () => { void loadPending(); };
+    window.addEventListener(OUTBOX_EVENT, f);
+    return () => window.removeEventListener(OUTBOX_EVENT, f);
+  }, [loadPending]);
+  // La parcela elegida era local y ya se envió: se pasa sola a la del servidor.
+  useEffect(() => {
+    if (!plotId || pending.some((p) => p.id === plotId)) return;
+    const server = serverPlotFor(plotId);
+    if (server && server !== plotId) { void loadPlots(); setPlotId(server); }
+  }, [pending, plotId, loadPlots]);
+
+  // Solo la última carga pinta: una respuesta tardía de la parcela anterior no puede reemplazar a la elegida ahora.
+  const plotLoad = useRef(0);
   const loadPlot = useCallback(async () => {
+    const n = ++plotLoad.current;
+    const fresh = () => n === plotLoad.current;
     if (!orgId || !plotId) { setPlot(null); return; }
-    try { setPlot(await api<Plot>(`/api/v1/organizations/${orgId}/plots/${plotId}`)); setError(null); }
-    catch (err) { setError(err as ApiError); }
-  }, [orgId, plotId]);
-  useEffect(() => { void loadPlot(); }, [loadPlot]);
+    setPlot((prev) => (prev?.id === plotId ? prev : null)); // nunca mostrar la parcela anterior bajo otra selección
+    // Se lee la cola del teléfono (no el estado), para que una parcela recién registrada sin señal se encuentre siempre.
+    const local = (await localPlots(ws.me.id, orgId).catch(() => [] as LocalPlot[])).find((p) => p.id === plotId);
+    if (!fresh()) return;
+    if (local) {
+      setPlot({ id: local.id, plot_code: local.plot_code, name: null, crop: local.crop, variety: null, land_use: null, province: null, canton: null, parish: null, status: 'ACTIVE',
+        producer: { id: local.producer_id, display_name: '' }, row_version: 0, deletion_reason: null, geometry_status: 'NONE', current_version: null,
+        can_update: true, can_capture_location: true, offline_local: true });
+      setError(null);
+      return;
+    }
+    if (serverPlotFor(plotId)) return; // recién enviada: el efecto anterior cambia a su identificador del servidor
+    try { const p = await api<Plot>(`/api/v1/organizations/${orgId}/plots/${plotId}`); if (fresh()) { setPlot(p); setError(null); } }
+    catch (err) { if (fresh()) setError(err as ApiError); }
+  }, [orgId, plotId, ws.me.id]);
+  useEffect(() => { void loadPlot(); }, [loadPlot, pending]);
 
   if (!ws.activeOrg) return null;
   const canCreate = ws.can('plot:create') || ws.can('plot:create_assigned') || ws.can('plot:create_own');
@@ -112,7 +149,7 @@ export default function CapturaPage() {
       {producerId && plots && (
         <section className="card" aria-labelledby="cap-plot">
           <h2 id="cap-plot">2. {t('Parcela')}</h2>
-          {plots.length === 0 ? (
+          {plots.length === 0 && pending.length === 0 ? (
             <EmptyState title={t('Este productor todavía no tiene parcelas.')} />
           ) : (
             <>
@@ -120,10 +157,11 @@ export default function CapturaPage() {
               <select id="cap-plotsel" value={plotId} onChange={(e) => setPlotId(e.target.value)}>
                 <option value="">{t('Elige una parcela…')}</option>
                 {plots.map((p) => <option key={p.id} value={p.id}>{p.plot_code}{p.name ? ` · ${p.name}` : ''} — {t(GEOMETRY_STATUS[p.geometry_status].label)}</option>)}
+                {pending.map((p) => <option key={p.id} value={p.id}>{p.plot_code} — {p.state === 'ATTENTION' ? t('no aceptada por el servidor') : t('registrada sin señal, pendiente de enviar')}</option>)}
               </select>
             </>
           )}
-          {canCreate && <NewPlot orgId={orgId} producerId={producerId} onCreated={async (id) => { await loadPlots(); setPlotId(id); }} />}
+          {canCreate && <NewPlot orgId={orgId} producerId={producerId} userId={ws.me.id} onCreated={async (id) => { await loadPlots(); await loadPending(); setPlotId(id); }} />}
         </section>
       )}
 
@@ -132,10 +170,16 @@ export default function CapturaPage() {
         <>
           <section className="card" aria-labelledby="cap-state">
             <h2 id="cap-state">3. {t('Ubicación y revisión')}: {plot.plot_code}</h2>
-            <p>
-              <StatusBadge tone={GEOMETRY_STATUS[plot.geometry_status].tone}>{t(GEOMETRY_STATUS[plot.geometry_status].label)}</StatusBadge>{' '}
-              <Link href={`/organizaciones/${orgId}/parcelas/${plot.id}`}>{t('Abrir la ficha completa de la parcela')}</Link>
-            </p>
+            {plot.offline_local ? (
+              <Alert tone="info" title={t('Parcela registrada sin señal en este teléfono.')}>
+                <p>{t('Se enviará sola cuando vuelva la conexión; hasta entonces el servidor no la conoce. Ya puedes capturar su ubicación, su polígono y fotos: se envían después del alta.')}</p>
+              </Alert>
+            ) : (
+              <p>
+                <StatusBadge tone={GEOMETRY_STATUS[plot.geometry_status].tone}>{t(GEOMETRY_STATUS[plot.geometry_status].label)}</StatusBadge>{' '}
+                <Link href={`/organizaciones/${orgId}/parcelas/${plot.id}`}>{t('Abrir la ficha completa de la parcela')}</Link>
+              </p>
+            )}
             {current?.geometry_type ? (
               <dl className="props">
                 <dt>{t('Versión vigente')}</dt><dd>v{current.version_number} · {t(METHOD_LABEL[current.survey_method] ?? current.survey_method)} · {dt(current.created_at)}</dd>
@@ -148,7 +192,7 @@ export default function CapturaPage() {
               ? <FieldCapture orgId={orgId} plot={plot} onChanged={loadPlot} />
               : <Alert tone="review" title={t('No puedes registrar ubicaciones en esta parcela.')}><p>{plot.status === 'INACTIVE' ? t('La parcela está dada de baja.') : t('Tu rol o tu alcance no lo permiten.')}</p></Alert>}
           </section>
-          <FieldEvidence orgId={orgId} plotId={plot.id} canUpload={!!plot.can_update && ws.can('document:upload')} />
+          <FieldEvidence orgId={orgId} plotId={plot.id} plotLabel={plot.plot_code} offlineOnly={!!plot.offline_local} canUpload={!!plot.can_update && ws.can('document:upload')} />
         </>
       )}
     </>
@@ -156,7 +200,7 @@ export default function CapturaPage() {
 }
 
 /** Alta mínima de una parcela del productor elegido; los demás datos se completan en su ficha. */
-function NewPlot({ orgId, producerId, onCreated }: { orgId: string; producerId: string; onCreated: (id: string) => Promise<void> }) {
+function NewPlot({ orgId, producerId, userId, onCreated }: { orgId: string; producerId: string; userId: string; onCreated: (id: string) => Promise<void> }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState('');
@@ -170,7 +214,23 @@ function NewPlot({ orgId, producerId, onCreated }: { orgId: string; producerId: 
       const p = await api<{ id: string }>(`/api/v1/organizations/${orgId}/plots`, { method: 'POST', body: { producer_id: producerId, plot_code: code.trim(), crop: crop.trim() } });
       setCode(''); setOpen(false);
       await onCreated(p.id);
-    } catch (err) { setError(err as ApiError); } finally { setBusy(false); }
+    } catch (err) {
+      // Sin señal (aplicación del productor): el alta queda en la cola de sincronización con una referencia local del teléfono.
+      // El servidor la registra al volver la señal y revalida permiso, productor y código (un código repetido vuelve como rechazo).
+      if (isOffline(err) && producerAppEnabled()) {
+        const local = crypto.randomUUID(); const opId = crypto.randomUUID();
+        await enqueue({
+          operation_id: opId, user_id: userId, organization_id: orgId, plot_id: local,
+          label: t('Alta de la parcela {p}', { p: code.trim() }),
+          op: { operation_id: opId, operation_type: 'PLOT_CREATE', entity_id: local, base_version: null, depends_on: [], captured_at: new Date().toISOString(),
+            payload: { producer_id: producerId, plot_code: code.trim(), crop: crop.trim() } },
+        });
+        setCode(''); setOpen(false);
+        await onCreated(local);
+        return;
+      }
+      setError(err as ApiError);
+    } finally { setBusy(false); }
   }
   if (!open) return <p><button type="button" className="secondary" onClick={() => setOpen(true)}>{t('Registrar una parcela nueva')}</button></p>;
   return (

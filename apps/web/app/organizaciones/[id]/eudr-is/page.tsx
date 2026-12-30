@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ApiError, api } from '../../../../lib/api';
 import { useWorkspace } from '../../../../lib/workspace';
 import { Alert, Breadcrumb, ErrorPanel, Loading, PageHeader, StatusBadge } from '../../../../lib/ui';
+import { PasswordInput } from '../../../../lib/password-input';
 
 // P1-007 — Conexión con EUDR-IS (TRACES NT). Esta pantalla registra las credenciales del servicio web por organización Y entorno, y comprueba la conexión (servicio Echo).
 // Lo que no puede dejar de decir: las credenciales se guardan cifradas y NO se vuelven a mostrar; Echo acredita conexión y credenciales, NO el operador representado
@@ -24,7 +25,7 @@ const RESULTADO: Record<string, { label: string; tone: 'valid' | 'review' | 'blo
   UNEXPECTED_RESPONSE: { label: 'Respuesta inesperada', tone: 'review' },
   UNREACHABLE: { label: 'No se pudo conectar', tone: 'review' },
 };
-const fecha = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : '—');
+const fecha = (iso: string | null) => (iso ? new Date(iso).toLocaleString('es-EC') : '—');
 
 export default function EudrIsPage() {
   const ws = useWorkspace();
@@ -114,7 +115,7 @@ function FormularioCredencial({ entorno, disabled, onSubmit }: { entorno: string
         <label htmlFor={`u-${entorno}`}>Usuario de servicios web</label>
         <input id={`u-${entorno}`} value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="off" required minLength={2} />
         <label htmlFor={`k-${entorno}`}>Authentication Key</label>
-        <input id={`k-${entorno}`} type="password" value={clave} onChange={(e) => setClave(e.target.value)} autoComplete="new-password" required minLength={8} />
+        <PasswordInput id={`k-${entorno}`} value={clave} onChange={(e) => setClave(e.target.value)} autoComplete="new-password" required minLength={8} />
         <label htmlFor={`c-${entorno}`}>WebServiceClientId</label>
         <input id={`c-${entorno}`} value={clientId} onChange={(e) => setClientId(e.target.value)} autoComplete="off" required minLength={2} />
         <p className="field-help">Se guardan cifradas y no se vuelven a mostrar. También puedes cargarlas desde tu archivo local con <code>npm run eudr-is:cargar</code> (ver la guía).</p>

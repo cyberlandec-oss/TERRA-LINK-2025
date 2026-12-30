@@ -6,6 +6,7 @@ import { ApiError, api, recoveryHint } from '../../../../lib/api';
 import { useI18n } from '../../../../lib/i18n';
 import { useWorkspace } from '../../../../lib/workspace';
 import { Alert, Breadcrumb, EmptyState, ErrorPanel, Loading, PageHeader, StatusBadge, type Tone } from '../../../../lib/ui';
+import { PasswordInput } from '../../../../lib/password-input';
 
 // D-04 · Acceso de plataforma a una organización (elevación supervisada).
 //
@@ -29,11 +30,11 @@ const ESTADO: Record<string, { tono: Tone; texto: string }> = {
   ENDED: { tono: 'neutral', texto: 'Finalizado' },
 };
 const ACCION: Record<string, string> = { 'members:read': 'Ver los miembros de la organización (solo lectura)' };
-const fecha = (s?: string | null) => (s ? new Date(s).toLocaleString() : '—');
 
 export default function AccesoPlataformaPage() {
   const ws = useWorkspace();
-  const { t } = useI18n();
+  const { t, dt } = useI18n();
+  const fecha = (v?: string | null) => (v ? dt(v) : '—');
   const orgId = ws.activeOrg?.id;
   const base = `/api/v1/organizations/${orgId}/platform-elevations`;
   const puedeDecidir = ws.can('membership:assign');
@@ -212,7 +213,7 @@ function Solicitar({ base, orgId }: { base: string; orgId: string }) {
             {[5, 10, 15].map((m) => <option key={m} value={m}>{m} {t('minutos')}</option>)}
           </select>
           <label htmlFor="ap-pw">{t('Tu contraseña (se comprueba de nuevo)')}</label>
-          <input id="ap-pw" type="password" autoComplete="current-password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
+          <PasswordInput id="ap-pw" autoComplete="current-password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
           {error && <Alert tone="blocked" title={error.message}><p>{recoveryHint(error)}</p></Alert>}
           <div className="row"><button type="submit" disabled={busy || !completo} aria-busy={busy}>{busy ? t('Enviando…') : t('Enviar solicitud')}</button></div>
         </form>

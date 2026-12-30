@@ -6,6 +6,7 @@ import { ApiError, api } from '../../../../lib/api';
 import { useWorkspace } from '../../../../lib/workspace';
 import { Alert, Breadcrumb, EmptyState, ErrorPanel, Loading, PageHeader, StatusBadge } from '../../../../lib/ui';
 import { READINESS_TONE } from '../../../../lib/dd';
+import { ExportChecklist } from '../../../../lib/export-checklist';
 
 interface Row { id: string; case_number: string; lot_id: string; lot_code: string; snapshot_number: number | null; readiness_effective: string | null; readiness_label: string }
 interface List { cases: Row[]; lots_without_case: Array<{ id: string; lot_code: string }>; can_create: boolean }
@@ -37,7 +38,8 @@ export default function DdCasesPage() {
     <>
       <Breadcrumb items={[{ label: ws.activeOrg.name, href: `/organizaciones/${orgId}` }, { label: 'Debida diligencia' }]} />
       <PageHeader title="Debida diligencia" meta="Expediente por lote: requisitos, instantáneas versionadas, revisión y paquete interno." />
-      <Alert tone="info">«Preparado» es una preparación interna y «paquete generado» es una descarga: ninguno es una DDS presentada ni aceptada en TRACES.</Alert>
+      <Alert tone="info">«Preparado» es una preparación interna y «paquete generado» es una descarga para el importador: ninguno es una DDS. La DDS la presenta el operador de la UE (normalmente el importador) en su propio sistema; Terra Link no presenta DDS.</Alert>
+      <ExportChecklist orgId={orgId} />
       {error && <ErrorPanel error={error} onRetry={load} />}
       {!d && !error && <Loading label="Cargando expedientes…" />}
       {d && d.cases.length === 0 && <EmptyState title="Aún no hay expedientes." />}

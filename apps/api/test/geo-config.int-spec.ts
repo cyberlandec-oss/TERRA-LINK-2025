@@ -177,6 +177,17 @@ describeDb('GEOLOCATION_PROFILE: configuración versionada de reglas', () => {
     expect(contenido).toMatchObject({ config_version: '9.0.0', review: { id: rev.body.review.id, decision: 'REVIEWED' }, applicable_to_organization: true });
     expect(contenido.plots).toHaveLength(2);
     expect(contenido.plots.every((p) => p.evaluation_id && p.status === 'MEETS_PROFILE' && p.plot_version_id)).toBe(true);
+
+    // Catálogo de riesgo 1.0.3: la regla GEOLOCATION_PROFILE usa el MISMO criterio. Con la configuración revisada, aplicable y parcelas conformes no es hallazgo (NOT_HIT);
+    // con el catálogo 1.0.1 (dependencia fija D-05.B) sigue NO EVALUABLE. Nunca un hallazgo ni una conclusión regulatoria.
+    const ev = async () => { const e = (await http().post(`${base(orgA)}/risk/lots/${lotA}/evaluations`).set(as(E1)).send({ operation_id: randomUUID() }).expect(201)).body.evaluation; return (await http().get(`${base(orgA)}/risk/evaluations/${e.id}`).set(as(E1)).expect(200)).body; };
+    const regla = (v: { factors: Array<{ code: string }> }) => v.factors.find((x) => x.code === 'GEOLOCATION_PROFILE');
+    await http().post(`${base(orgA)}/risk/rule-sets/adoptions`).set(as(ADMIN)).send({ operation_id: randomUUID(), rule_set_version: '1.0.1', decision: 'ADOPT', reason: 'Adopción de prueba 1.0.1' }).expect(201);
+    expect(regla(await ev())).toMatchObject({ result: 'NOT_EVALUABLE' });
+    await http().post(`${base(orgA)}/risk/rule-sets/adoptions`).set(as(ADMIN)).send({ operation_id: randomUUID(), rule_set_version: '1.0.3', decision: 'ADOPT', reason: 'Adopción de prueba 1.0.3' }).expect(201);
+    const v3 = await ev();
+    expect(regla(v3)).toMatchObject({ result: 'NOT_HIT' });
+    expect(v3.risk_result.conclusion).toBe('UNDETERMINED');
   });
 
   it('DATOS: parcela sin evaluación vigente o con geometría nueva → PENDING; no cumple → INVALID; sin geometría → NOT_EVALUABLE; un cambio posterior vuelve obsoleta la instantánea', async () => {

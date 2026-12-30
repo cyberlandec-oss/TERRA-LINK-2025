@@ -37,6 +37,21 @@ Backups DB, opción de PITR evaluada y object storage versionado. Probar restaur
 - **Tiempo observado**: lo que midió una restauración concreta, con su volumen y su entorno. Describe esa ejecución; no es un objetivo ni se extrapola a otro volumen. Observados hoy: QA-16 (2026-10-15, dump de 538 KB, 2 objetos): volcado 3 s, arranque aislado 6-8 s, `pg_restore` 13-14 s, verificación < 2 min; respaldo `2026-10-20-a01-mapa-fotos-0057` (137 tablas, 1191 objetos): coherencia verificada, **sin tiempos registrados**. El **RPO observado** de un respaldo manual es la antigüedad del respaldo; no hay frecuencia declarada.
 - **Aceptación**: decisión del responsable de que los tiempos observados cumplen el objetivo fijado, con el volumen que declare. Sin objetivo no hay qué aceptar; RNF-06 **no está aceptado**, aunque la restauración coherente de base y objetos sí está evidenciada.
 
+## Objetivos ADOPTADOS (D-62, 2026-12-29)
+- **RNF-05.** Objetivos para el 95 % de las peticiones, con 10 usuarios simultáneos y una tasa de error de 1 % o menos:
+  - listados: 800 ms;
+  - evaluaciones GIS: 1 000 ms;
+  - GeoJSON y expediente DD: 1 500 ms;
+  - documento: 2 000 ms;
+  - descarga de datos al teléfono: 3 000 ms.
+
+  Medido en C3 con el volumen del piloto: p95 máximo de 250 ms. Cumple.
+- **RNF-06.** RPO de 24 h y RTO de 4 h para el piloto. Medido en C4: RTO técnico de 3,3 s, restauración coherente y modelo de RPO comprobado. Cumple.
+- **Aceptación para el piloto en el entorno local medido**, no para producción. Antes de producción:
+  - volver a medir en el alojamiento real;
+  - evaluar un RPO de 1 h con respaldo continuo.
+- Evidencia en `qa/C3_C4_RENDIMIENTO_Y_RECUPERACION_2026-12-29.md`. Lo que sigue en esta sección es el antecedente de la propuesta.
+
 ## TECH-001 y piloto: objetivos que requieren decisión (D-15), propuesta y mediciones (2026-10-30)
 **Nada de esta sección es un objetivo adoptado ni una aceptación.** Ninguna fuente fija p95, SLO, RPO ni RTO: S1 §98 fija la **escala** del piloto (1 asociación, 20–50 productores, 20–100 parcelas, 1 centro de acopio, 1–3 lotes) y S1 §99 su éxito como el recorrido productor → parcela → entrega → lote → riesgo → evidencia → paquete DD **sin intervención de los desarrolladores**; no mencionan latencia ni recuperación. Las filas «propuesta» son el método y la forma de decidir; los números los fija el responsable. Los criterios originales (RNF-05, RNF-06, QA-16) no cambian.
 

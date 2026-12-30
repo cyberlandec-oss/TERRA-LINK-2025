@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 // Tokens de docs/UX_UI.md (mismos valores que apps/web/app/globals.css). Controles ≥ 48 px (campo), texto en español,
@@ -37,6 +37,42 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
     <View style={{ marginBottom: 12 }}>
       <Text style={s.label}>{label}</Text>
       <TextInput accessibilityLabel={label} placeholderTextColor={T.text2} style={[s.input, props.multiline && { minHeight: 96, textAlignVertical: 'top' }]} {...props} />
+    </View>
+  );
+}
+/** Ojito dibujado con vistas (sin librería de íconos): abierto = mostrar; tachado = ocultar. */
+function Eye({ crossed, color }: { crossed: boolean; color: string }) {
+  return (
+    <View style={{ width: 26, height: 26, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 22, height: 14, borderRadius: 11, borderWidth: 2, borderColor: color, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color }} />
+      </View>
+      {crossed && <View style={{ position: 'absolute', width: 26, height: 2, backgroundColor: color, transform: [{ rotate: '-45deg' }] }} />}
+    </View>
+  );
+}
+
+/** Campo de contraseña con botón «ojito» para mostrar u ocultar lo escrito (UX_UI §Acceso). */
+export function PasswordField({ label, ...props }: Omit<TextInputProps, 'secureTextEntry'> & { label: string }) {
+  const [visible, setVisible] = useState(false);
+  const toggle = visible ? 'Ocultar clave' : 'Mostrar clave';
+  return (
+    <View style={{ marginBottom: 12 }}>
+      <Text style={s.label}>{label}</Text>
+      <View style={{ justifyContent: 'center' }}>
+        <TextInput accessibilityLabel={label} placeholderTextColor={T.text2} autoCapitalize="none" autoCorrect={false} style={[s.input, { paddingRight: 56 }]} {...props} secureTextEntry={!visible} />
+        <Pressable
+          onPress={() => setVisible((v) => !v)}
+          accessibilityRole="button"
+          accessibilityLabel={toggle}
+          accessibilityState={{ selected: visible }}
+          hitSlop={8}
+          testID="password-toggle"
+          style={{ position: 'absolute', right: 4, width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Eye crossed={visible} color={T.text2} />
+        </Pressable>
+      </View>
     </View>
   );
 }

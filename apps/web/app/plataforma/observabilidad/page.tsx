@@ -23,7 +23,7 @@ const tonoSalud = (s: string): Tone => (s === 'ok' ? 'valid' : s === 'degraded' 
 
 export default function ObservabilidadPage() {
   const ws = useWorkspace();
-  const { t } = useI18n();
+  const { t, dt } = useI18n();
   const [salud, setSalud] = useState<Salud | null>(null);
   const [build, setBuild] = useState<Build | null>(null);
   const [trazas, setTrazas] = useState<TrazaFila[] | null>(null);
@@ -79,7 +79,7 @@ export default function ObservabilidadPage() {
               <dt>{t('Servicio')}</dt><dd>{build.service} {build.version}</dd>
               <dt>{t('Versión del código (commit)')}</dt><dd>{build.commit ?? t('No inyectado en la construcción')}</dd>
               <dt>{t('Última migración conocida por el código')}</dt><dd>{build.migration_known_by_code}</dd>
-              <dt>{t('Proceso iniciado')}</dt><dd>{new Date(build.started_at).toLocaleString()}</dd>
+              <dt>{t('Proceso iniciado')}</dt><dd>{dt(build.started_at)}</dd>
               <dt>Node</dt><dd>{build.node}</dd>
             </dl>
           </section>
@@ -96,7 +96,7 @@ export default function ObservabilidadPage() {
                     {trazas.map((x) => (
                       <tr key={x.trace_id}>
                         <td>{x.name}<br /><small>{x.trace_id}</small></td>
-                        <td>{new Date(x.started_at).toLocaleString()}</td>
+                        <td>{dt(x.started_at)}</td>
                         <td>{x.duration_ms}</td>
                         <td><StatusBadge tone={x.status === 'OK' ? 'valid' : 'blocked'}>{x.status}</StatusBadge></td>
                         <td>{x.spans}</td>

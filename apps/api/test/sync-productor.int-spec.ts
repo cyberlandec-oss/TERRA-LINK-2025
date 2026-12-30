@@ -29,10 +29,10 @@ describeDb('D sync del Productor vinculado (alcance propio) y vértices de polí
       payload: { plot_id: plotId, latitude: -0.8479, longitude: -80.1601, accuracy_m: 8, acquired_at: '2026-10-27T15:00:00.000Z', source: 'DEVICE_LOCATION_SERVICE', provider_detail: 'expo-location; prueba', mocked: false } as Record<string, unknown> };
     return { operation_id: randomUUID(), ...c, content_hash: operationHash(c) };
   };
-  const vertex = (plotId: string, lat: number, lon: number, deps: string[], o: { capture: string; seq: number; base?: number | null; mocked?: boolean | null; detail?: string }) => {
+  const vertex = (plotId: string, lat: number, lon: number, deps: string[], o: { capture: string; seq: number; base?: number | null; mocked?: boolean | null; detail?: string; draft?: { id: string; row_version: number } }) => {
     const c = { operation_type: 'PLOT_POLYGON_VERTEX_ADD', entity_id: randomUUID(), base_version: o.seq === 1 ? (o.base ?? null) : null, depends_on: deps, captured_at: '2026-10-27T15:00:00.000Z',
       payload: { plot_id: plotId, latitude: lat, longitude: lon, accuracy_m: 6, acquired_at: '2026-10-27T15:00:00.000Z', source: 'DEVICE_LOCATION_SERVICE', provider_detail: o.detail ?? 'expo-location; prueba', mocked: o.mocked === undefined ? false : o.mocked,
-        capture_id: o.capture, vertex_seq: o.seq } as Record<string, unknown> };
+        capture_id: o.capture, vertex_seq: o.seq, ...(o.draft ? { draft_id: o.draft.id, draft_row_version: o.draft.row_version } : {}) } as Record<string, unknown> };
     return { operation_id: randomUUID(), ...c, content_hash: operationHash(c) };
   };
   const rowVersion = async (plotId: string) => Number((await http().get(`${base(org)}/plots/${plotId}`).set(as(ADMIN)).expect(200)).body.row_version);
@@ -143,6 +143,29 @@ describeDb('D sync del Productor vinculado (alcance propio) y vértices de polí
     await http().post(`${base(org)}/polygon-drafts/${dd.id}/cancel`).set(as(ADMIN)).send({ expected_version: dd.row_version }).expect(200);
     const d2 = (await push(dev, [vertex(pD, -0.92, -80.12, [d1.operation_id], { capture: capD, seq: 2 })])).body.results[0];
     expect(d2).toMatchObject({ status: 'CONFLICT', error: { code: 'DRAFT_NOT_OPEN_FOR_CAPTURE' } });
+  });
+
+  it('continuar SIN SEÑAL el borrador abierto con señal (draft_id): se añade en orden si sigue igual; si cambió o ya no está abierto, conflicto visible', async () => {
+    const dev = await device();
+    const plot = await newPlot('DP-1-P20');
+    const opened = (await http().post(`${base(org)}/plots/${plot}/polygon-drafts`).set(as(PROD)).expect(201)).body;
+    const one = (await http().post(`${base(org)}/polygon-drafts/${opened.id}/vertices`).set(as(PROD)).send({ expected_version: opened.row_version, operation_id: randomUUID(), source: 'BROWSER_GEOLOCATION', longitude: -80.2, latitude: -0.95, accuracy_m: 5, captured_at: new Date().toISOString() }).expect(201)).body;
+    const seen = { id: one.draft.id, row_version: one.draft.row_version }; // lo que el teléfono guardó antes de quedarse sin señal
+    const cap = randomUUID();
+    const v1 = vertex(plot, -0.95, -80.19, [], { capture: cap, seq: 1, draft: seen });
+    const v2 = vertex(plot, -0.96, -80.19, [v1.operation_id], { capture: cap, seq: 2, draft: seen });
+    expect((await push(dev, [v1, v2])).body.results.map((x: { status: string }) => x.status)).toEqual(['ACCEPTED', 'ACCEPTED']);
+    expect((await draftOf(plot)).vertices).toHaveLength(3);
+    expect((await push(dev, [v2])).body.results[0].status).toBe('DUPLICATE');
+    // Con señal alguien añadió un vértice: el siguiente del teléfono ya no encaja → conflicto, sin mezclar.
+    const now = await draftOf(plot);
+    await http().post(`${base(org)}/polygon-drafts/${now.id}/vertices`).set(as(PROD)).send({ expected_version: now.row_version, operation_id: randomUUID(), source: 'BROWSER_GEOLOCATION', longitude: -80.21, latitude: -0.97, accuracy_m: 5, captured_at: new Date().toISOString() }).expect(201);
+    const v3 = vertex(plot, -0.97, -80.18, [v2.operation_id], { capture: cap, seq: 3, draft: seen });
+    expect((await push(dev, [v3])).body.results[0]).toMatchObject({ status: 'CONFLICT', error: { code: 'DRAFT_CHANGED_FROM_WEB' } });
+    expect((await draftOf(plot)).vertices).toHaveLength(4);
+    // Un borrador que ya no es el abierto (identificador de otro) → conflicto.
+    const wrong = vertex(plot, -0.98, -80.18, [], { capture: randomUUID(), seq: 1, draft: { id: randomUUID(), row_version: 1 } });
+    expect((await push(dev, [wrong])).body.results[0]).toMatchObject({ status: 'CONFLICT', error: { code: 'DRAFT_NOT_OPEN_FOR_CAPTURE' } });
   });
 
   it('captura con punto de ubicación y vértices: la propia sincronización no genera conflicto contra sí misma', async () => {

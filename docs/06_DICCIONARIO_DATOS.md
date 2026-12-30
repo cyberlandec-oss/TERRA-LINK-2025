@@ -254,3 +254,19 @@ Clasificación de la identidad del productor: documento, teléfono y dirección 
 ## Configuración de reglas de geolocalización (migración 0063; 2026-10-22)
 
 `geo_requirement_configs` (versión, perfil técnico `EUDR_GEO_V1` y su versión, alcance, autor/origen) · `geo_requirement_config_sources` (cita, url https, huella) · `geo_requirement_config_rules` (`kind`: `GEO_TECH_PROFILE`/`PRODUCTION_PERIOD`/`PRODUCTION_COUNTRY`; `status`: `ACTIVE` solo para el primero, `CANDIDATE` con `pending_questions`) · `geo_requirement_config_reviews` (+ `_review_supports`: persona revisora declarada, `recorded_by` = quien registra, `applicable_organizations` = alcance de aplicabilidad declarado, vacío = ninguna) · `geo_requirement_config_adoptions` (por organización). Todo append-only. La revisión es **de esta configuración**, independiente de `legal_profile_reviews`.
+
+## Tokens personales de acceso (migración 0094; A-11 / D-55; 2026-12-19)
+
+`personal_access_tokens`: `user_id` (titular), `name` (1–80), `token_prefix` (visible), `token_hash` (SHA-256 hex del secreto, único; el secreto no se guarda), `scope` (`mcp:read`), `user_token_version` (la `token_version` de la cuenta al crearlo: si cambia, el token deja de valer), `expires_at` (obligatorio, posterior a `created_at`), `last_used_at` (granularidad de 1 min), `revoked_at`/`revoked_by` (ambos o ninguno). Revocar es una marca: no se borran filas.
+
+## Aplicaciones conectadas por OAuth (migración 0095; A-11 fase 2 / D-56; 2026-12-19)
+
+- `oauth_clients`: `client_id` (`tlc_…`, público), `client_name` (declarado por la aplicación, 1–120), `redirect_uris` (1–5, orígenes permitidos). Sin secreto.
+- `oauth_authorization_requests`: solicitud pendiente de consentimiento (`redirect_uri`, `state`, `code_challenge` S256, `scope`, `resource`, `expires_at`), decisión (`decision` `APPROVED|DENIED`, `decided_at`, `decided_by`), código (`code_hash`, `code_expires_at`, `code_used_at`) y `grant_id` emitido.
+- `oauth_grants`: autorización concedida por `user_id` a `client_id` (`scope`, `resource` = audiencia, `user_token_version`, `last_used_at`, `revoked_at`/`revoked_reason` `USER|CLIENT|REUSE_DETECTED`/`revoked_by`).
+- `oauth_grant_credentials`: `kind` `ACCESS|REFRESH`, `secret_hash` (SHA-256, único), `expires_at`, `rotated_at` (renovación usada), `revoked_at`. Ninguna tabla guarda secretos; nada se borra.
+
+## Demo de autoservicio (migración 0096; D-57 / ADR-0010; 2026-12-24)
+- `organizations.is_demo` (boolean, por omisión `false`) y `organizations.demo_expires_at` (timestamptz, nulo). Restricción `organizations_demo_expiry`: solo una organización de demo tiene vencimiento.
+- `demo_trials`: una demo por prospecto. `trial_ref` (referencia del CRM, única, clave de idempotencia), `source` CRM|MANUAL, `profile` EXPORTER|COOP|BUYER, `organization_id` (única), `supplier_organization_id` (solo comprador), contacto (`contact_email` en minúsculas, nombre y apellido; se **borran** al cerrar), `focus_blocks`, `duration_days`, `status` ACTIVE|SUSPENDED|EXPIRED|PURGED, estado de los datos de ejemplo y de la concesión del comprador, `invitation_id`, `prospect_user_id`, `expires_at`, `extensions`, uso agregado (`first_login_at`, `active_days`, `last_active_day`, `milestones`), fechas de vencimiento y cierre, autoría. Un correo solo puede tener una demo ACTIVE o SUSPENDED (índice parcial único).
+- `demo_trial_notifications`: eventos agregados hacia el CRM (TRIAL_GRANTED, TRIAL_STARTED, TRIAL_ACTIVE_DAY, TRIAL_MILESTONE con hito PLOT|DOCUMENT|LOT|DD_CASE|AI_CONNECTED|IMPORT, TRIAL_EXTENDED, TRIAL_SUSPENDED, TRIAL_REACTIVATED, TRIAL_EXPIRED, TRIAL_PURGED). Estado PENDING|SENT|FAILED|SKIPPED, intentos y próximo intento. Sin datos personales ni operativos.

@@ -1,7 +1,7 @@
 # Terra Link — instrucciones del proyecto
 
 ## Proyecto
-Terra Link, iniciativa AG TECH EC, conecta cacao de Ecuador con trazabilidad, evidencia, riesgo y debida diligencia. El producto es B2B/B2B2B, web y móvil offline.
+Terra Link, iniciativa AGRODEVEC, conecta cacao de Ecuador con trazabilidad, evidencia, riesgo y debida diligencia. El producto es B2B/B2B2B, web y móvil offline.
 Este paquete define el producto objetivo; no acredita implementación, conformidad EUDR ni preparación para producción.
 
 ## Continuidad y límites vigentes (2026-10-29)

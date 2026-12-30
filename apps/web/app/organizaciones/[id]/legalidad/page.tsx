@@ -33,6 +33,14 @@ const ASPECTOS_SOPORTE: Aspecto[] = (() => {
 export default function LegalidadPage() {
   const { t, dt } = useI18n();
   const ws = useWorkspace();
+  // El enlace «Ir a …» solo se ofrece si el rol puede abrir ese módulo, con la misma regla que el menú (H-04).
+  const puedeAbrir = (m: 'captura' | 'entregas' | 'lotes' | 'riesgo' | 'mitigaciones') => ({
+    captura: (ws.can('plot:update') || ws.can('plot:update_assigned') || ws.can('plot:update_own')) && ws.can('plot:read_geometry'),
+    entregas: ws.can('delivery:read') || ws.can('delivery:read_assigned'),
+    lotes: ws.can('lot:read'),
+    riesgo: ws.can('risk:read'),
+    mitigaciones: ws.can('mitigation:read'),
+  })[m];
   const orgId = ws.activeOrg?.id ?? '';
   const puede = ws.can('document:read');
   const [docs, setDocs] = useState<Doc[] | null>(null);
@@ -105,7 +113,7 @@ export default function LegalidadPage() {
         <dl className="props">
           <dt>{t('Recomendaciones de las guías')}</dt><dd>{t('Orientan sobre qué aspectos se podrían documentar. No son requisitos adoptados ni una lista obligatoria uniforme.')}</dd>
           <dt>{t('Información declarada')}</dt><dd>{t('Lo que tú aportas: archivos con su versión, titular y estado. Subir un archivo no lo aprueba ni acredita su autenticidad.')}</dd>
-          <dt>{t('Requisitos formalmente adoptados')}</dt><dd>{t('Los fija un perfil jurídico revisado y adoptado. Hoy no hay uno: por eso esta pantalla orienta y registra soportes, pero no declara requisitos cumplidos.')}</dd>
+          <dt>{t('Requisitos formalmente adoptados')}</dt><dd>{t('Los fija la lista de verificación legal que tu organización publica y adopta. Esta pantalla orienta y registra soportes, pero no declara requisitos cumplidos.')}</dd>
         </dl>
         <ul className="plain">{NOTAS_GENERALES.map((n) => <li key={n} className="muted">{t(n)}</li>)}</ul>
       </section>
@@ -118,7 +126,7 @@ export default function LegalidadPage() {
         {GUIA_REGISTROS.map((a) => (
           <div key={a.id}>
             <AspectoCard a={a} tipos={tipos} />
-            {a.donde && <p><Link href={`${base}/${a.donde.modulo === 'captura' ? 'captura' : a.donde.modulo}`}>{t('Ir a')} {t(a.donde.etiqueta)}</Link></p>}
+            {a.donde && puedeAbrir(a.donde.modulo) && <p><Link href={`${base}/${a.donde.modulo}`}>{t('Ir a')} {t(a.donde.etiqueta)}</Link></p>}
           </div>
         ))}
         <p className="muted">{t(FUENTE_GUIA)} {t('Incorporada el {f}.', { f: FECHA_FUENTES })} {t(NOTA_VIGENCIA)}</p>
@@ -205,9 +213,9 @@ export default function LegalidadPage() {
 
       {ws.can('traceability:read_catalog') && (
         <details className="card">
-          <summary>{t('Para quien revisa: perfil jurídico y evaluación de legalidad')}</summary>
+          <summary>{t('Para quien revisa: lista de verificación legal y evaluación de legalidad')}</summary>
           <p>{t('El perfil jurídico técnico y la evaluación de legalidad por parcela son una configuración de revisión. No condicionan que aportes ni consultes soportes aquí.')}</p>
-          <p><Link href={`${base}/perfil-juridico`}>{t('Abrir el perfil jurídico (configuración técnica)')}</Link></p>
+          <p><Link href={`${base}/perfil-juridico`}>{t('Abrir la lista de verificación legal')}</Link></p>
         </details>
       )}
     </>

@@ -2,10 +2,12 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { ApiError, api } from '../../../../../lib/api';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { ApiError, api, apiUpload } from '../../../../../lib/api';
+import { AVAILABILITY, estadoRevision, type Doc, type DocType } from '../../../../../lib/documents';
 import { useWorkspace } from '../../../../../lib/workspace';
 import { Alert, Breadcrumb, ErrorPanel, Loading, PageHeader, StatusBadge } from '../../../../../lib/ui';
+import { ReferenciaDeEntidad } from '../../../../../lib/public-reference';
 import { ErrorDetails } from '../../../../../lib/deliveries';
 import { kg } from '../../../../../lib/lots';
 import { SHIPMENT_STATUS, type Preflight, type Shipment, type ShipmentOptions } from '../../../../../lib/shipments';
@@ -56,14 +58,94 @@ export default function ShipmentDetailPage() {
       <Items s={s} orgId={orgId} base={base} onDone={done} />
       {s.actions.manage && <AddItem s={s} orgId={orgId} base={base} onDone={done} />}
       <section className="card" aria-labelledby="sh-pf">
-        <h2 id="sh-pf">Comprobaciones para despachar</h2>
+        <h2 id="sh-pf">{pf.data?.mode === 'AT_DISPATCH' ? 'Comprobaciones al despachar' : 'Comprobaciones para despachar'}</h2>
         {pf.error && <ErrorPanel error={pf.error} onRetry={loadPreflight} />}
         {!pf.data && !pf.error && <Loading label="Evaluando comprobaciones…" />}
         {pf.data && <PreflightView p={pf.data} />}
         {s.actions.dispatch && pf.data && <Dispatch s={s} base={base} allowed={pf.data.allowed} onDone={done} />}
       </section>
+      <ExportDocuments orgId={orgId} shipmentId={s.id} summary={pf.data?.export_documents ?? null} canUpload={ws.can('shipment:attach_document') || ws.can('document:upload')} canRead={ws.can('document:read')} onChanged={loadPreflight} />
       {s.actions.manage && <Cancel s={s} base={base} onDone={done} />}
+      <ReferenciaDeEntidad orgId={orgId} tipo="SHIPMENT" id={s.id} />
     </>
+  );
+}
+
+// Documentos de exportación del embarque (propuesta 2026-12-10). Tipos ORIENTATIVOS; informativo, no bloquea el despacho.
+// Cada documento se revisa en su ficha (otra persona distinta de quien lo aportó). Un documento aportado no está aprobado ni prueba cumplimiento.
+function ExportDocuments({ orgId, shipmentId, summary, canUpload, canRead, onChanged }: { orgId: string; shipmentId: string; summary: Preflight['export_documents'] | null; canUpload: boolean; canRead: boolean; onChanged: () => void }) {
+  const [docs, setDocs] = useState<Doc[] | null>(null);
+  const [types, setTypes] = useState<DocType[]>([]);
+  const [error, setError] = useState<ApiError | null>(null);
+  const [f, setF] = useState({ document_type: '', title: '' });
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const op = useRef<string | null>(null);
+  const load = useCallback(async () => {
+    if (!canRead) return;
+    try {
+      const [d, t] = await Promise.all([
+        api<Doc[]>(`/api/v1/organizations/${orgId}/documents?owner_type=shipment&owner_id=${shipmentId}`),
+        canUpload ? api<{ types: DocType[] }>(`/api/v1/organizations/${orgId}/document-types`) : Promise.resolve({ types: [] as DocType[] }),
+      ]);
+      setDocs(d); setTypes(t.types.filter((x) => x.allowed_owner_types.includes('shipment'))); setError(null);
+    } catch (e) { setError(e as ApiError); }
+  }, [orgId, shipmentId, canRead, canUpload]);
+  useEffect(() => { void load(); }, [load]);
+  if (!canRead && !canUpload) return null;
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!file) return;
+    op.current ??= crypto.randomUUID();
+    setBusy(true); setError(null);
+    const form = new FormData();
+    form.append('operation_id', op.current); form.append('document_type', f.document_type); form.append('owner_type', 'shipment'); form.append('owner_id', shipmentId);
+    form.append('title', f.title.trim()); form.append('file', file, file.name);
+    try { await apiUpload(`/api/v1/organizations/${orgId}/documents`, form); op.current = null; setFile(null); setF({ document_type: '', title: '' }); await load(); onChanged(); }
+    catch (err) { const ae = err as ApiError; if (!(ae.status === 0 || ae.status >= 500)) op.current = null; setError(ae); }
+    finally { setBusy(false); }
+  }
+  return (
+    <section className="card" aria-labelledby="xd-h">
+      <h2 id="xd-h">Documentos de exportación</h2>
+      <p className="field-help">Informativo: no bloquea el despacho. Los tipos son orientativos, no un conjunto exigible ni completo. Un documento aportado no está aprobado ni prueba cumplimiento; lo revisa otra persona autorizada en su ficha.</p>
+      {summary && <p role="status">{summary.total} documento(s) · {summary.accepted} aceptado(s) · {summary.pending_review} pendiente(s) de revisión · {summary.rejected} con observaciones{summary.expired > 0 ? ` · ${summary.expired} vencido(s)` : ''}{summary.unavailable > 0 ? ` · ${summary.unavailable} no disponible(s)` : ''}</p>}
+      {error && <ErrorPanel error={error} onRetry={load} />}
+      {canRead && !docs && !error && <Loading label="Cargando documentos…" />}
+      {docs && docs.length === 0 && <p className="muted">Aún no hay documentos de exportación en este embarque.</p>}
+      {docs && docs.length > 0 && (
+        <div className="table-wrap"><table aria-label="Documentos de exportación">
+          <thead><tr><th scope="col">Documento</th><th scope="col">Tipo</th><th scope="col">Versión vigente</th><th scope="col">Revisión</th></tr></thead>
+          <tbody>{docs.map((d) => {
+            const v = d.versions.find((x) => x.is_current) ?? d.versions[0];
+            const r = estadoRevision(v);
+            return (
+              <tr key={d.id}>
+                <td><Link href={`/organizaciones/${orgId}/documentos/${d.id}`}>{d.title}</Link></td>
+                <td>{d.type_label}</td>
+                <td>v{v.version_number} · <StatusBadge tone={AVAILABILITY[v.availability].tone}>{AVAILABILITY[v.availability].label}</StatusBadge></td>
+                <td><StatusBadge tone={r.tone}>{r.label}</StatusBadge></td>
+              </tr>
+            );
+          })}</tbody>
+        </table></div>
+      )}
+      {canUpload && (
+        <form onSubmit={submit} aria-label="Aportar documento de exportación">
+          <h3>Aportar documento</h3>
+          <label htmlFor="xd-type">Tipo</label>
+          <select id="xd-type" required value={f.document_type} onChange={(e) => setF({ ...f, document_type: e.target.value })}>
+            <option value="">Selecciona…</option>
+            {types.map((t) => <option key={t.code} value={t.code}>{t.label}</option>)}
+          </select>
+          <label htmlFor="xd-title">Título</label>
+          <input id="xd-title" required minLength={2} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
+          <label htmlFor="xd-file">Archivo</label>
+          <input id="xd-file" type="file" required accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => { setFile(e.target.files?.[0] ?? null); op.current = null; }} />
+          <div className="actions"><button type="submit" disabled={busy || !file || !f.document_type} aria-busy={busy}>{busy ? 'Subiendo y analizando…' : 'Subir documento'}</button></div>
+        </form>
+      )}
+    </section>
   );
 }
 
@@ -148,7 +230,9 @@ function AddItem({ s, orgId, base, onDone }: { s: Shipment; orgId: string; base:
 function PreflightView({ p }: { p: Preflight }) {
   return (
     <>
-      {p.allowed ? <Alert tone="valid">Todas las comprobaciones pasan.</Alert> : <Alert tone="blocked" title="No se puede despachar todavía">Resuelve cada comprobación bloqueada. Ningún bloqueo se omite.</Alert>}
+      {p.mode === 'AT_DISPATCH'
+        ? <Alert tone="valid" title="Despachado con todas las comprobaciones cumplidas">Así se evaluaron en el momento del despacho{p.evaluated_at ? ` (${new Date(p.evaluated_at).toLocaleString('es-EC')})` : ''}. Ya no se re-evalúan: las existencias se consumieron al despachar.</Alert>
+        : p.allowed ? <Alert tone="valid">Todas las comprobaciones pasan.</Alert> : <Alert tone="blocked" title="No se puede despachar todavía">Resuelve cada comprobación bloqueada. Ningún bloqueo se omite.</Alert>}
       <ul className="plain" aria-label="Comprobaciones">
         {p.checks.map((c, k) => (
           <li key={k}><StatusBadge tone={c.status === 'OK' ? 'valid' : 'blocked'}>{c.status === 'OK' ? 'Cumple' : 'Bloquea'}</StatusBadge> {c.label}{c.subject ? ` · ${c.subject}` : ''}: <span className="muted">{c.message}</span></li>

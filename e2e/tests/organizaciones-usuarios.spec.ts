@@ -59,6 +59,20 @@ test('login con credenciales incorrectas muestra error recuperable', async ({ pa
   await expect(page.locator('.error[role="alert"]')).toContainText('Correo o contraseña incorrectos.');
 });
 
+test('el ojito muestra y oculta la contraseña sin enviar el formulario', async ({ page }) => {
+  await page.goto('/');
+  const campo = page.getByLabel('Contraseña');
+  await campo.fill('clave-de-prueba-123');
+  await expect(campo).toHaveAttribute('type', 'password');
+  await page.getByRole('button', { name: 'Mostrar clave' }).click();
+  await expect(campo).toHaveAttribute('type', 'text');
+  await expect(page.getByRole('button', { name: 'Ocultar clave' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(campo).toHaveValue('clave-de-prueba-123');
+  await expect(page.locator('.error[role="alert"]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ocultar clave' }).click();
+  await expect(campo).toHaveAttribute('type', 'password');
+});
+
 test('SUPER_ADMIN crea organizaciones e invita al administrador', async ({ browser }) => {
   superPage = await (await browser.newContext()).newPage();
   await login(superPage, SUPER_EMAIL, process.env.E2E_SUPER_PASSWORD!);
@@ -78,8 +92,10 @@ test('SUPER_ADMIN crea organizaciones e invita al administrador', async ({ brows
   adminLink = await inviteAndGetLink(superPage, ADMIN.email, 'Administrador de organización');
   // Plataforma sin membresía: solo incorporación del ORG_ADMIN, sin lista de miembros (D-04).
   await expect(superPage.getByRole('heading', { name: 'Incorporación del administrador' })).toBeVisible();
-  await expect(superPage.getByText('requiere una elevación auditada')).toBeVisible();
+  await expect(superPage.getByText(/Para ver los\s+miembros necesitas un acceso de plataforma aprobado/)).toBeVisible();
+  await expect(superPage.getByRole('link', { name: 'solicitar acceso de plataforma' })).toBeVisible();
   await expect(superPage.getByRole('list', { name: 'Miembros' })).toHaveCount(0);
+  await expect(superPage.getByRole('list', { name: 'Miembros (sin datos personales)' })).toHaveCount(0);
   await expect(superPage.getByLabel('Rol').locator('option')).toHaveText(['Elige un rol…', 'Administrador de organización']);
   expect(adminLink).toMatch(/\/invitacion#token=[A-Za-z0-9_-]{43}$/);
 });
@@ -165,4 +181,30 @@ test('desactivar a un miembro corta su acceso de inmediato', async () => {
 
   await techPage.goto(orgAUrl);
   await expect(techPage.locator('.error[role="alert"]')).toContainText('no existe o no está disponible');
+});
+
+// Auditoría 2026-12-28 (H-02): una elevación aprobada lleva a algo. La plataforma la solicita en su sesión, la
+// aprueba quien administra la organización y Miembros muestra la forma de la organización sin datos personales.
+test('acceso de plataforma aprobado: Miembros lista membresías sin datos personales', async () => {
+  await superPage.goto(`${orgAUrl}/acceso-plataforma`);
+  const f = superPage.locator('form[aria-label="Solicitar acceso a esta organización"]');
+  await f.getByLabel('Para qué lo necesitas').fill('Soporte E2E');
+  await f.getByLabel('Motivo', { exact: true }).fill('Comprobar el acceso supervisado desde la web');
+  await f.getByLabel('Recursos o ámbito concreto').fill('Miembros de la organización');
+  await f.getByLabel(/Tu contraseña/).fill(process.env.E2E_SUPER_PASSWORD!);
+  await f.getByRole('button', { name: 'Enviar solicitud' }).click();
+  await expect(superPage.getByText('Solicitud enviada: pendiente de aprobación')).toBeVisible();
+
+  await adminPage.goto(`${orgAUrl}/acceso-plataforma`);
+  await adminPage.getByRole('button', { name: 'Aprobar' }).click();
+  await adminPage.getByRole('textbox', { name: 'Motivo de la aprobación' }).fill('Aprobado para la prueba E2E');
+  await adminPage.getByRole('button', { name: 'Confirmar' }).click();
+  await expect(adminPage.getByText('Aprobado y vigente')).toBeVisible();
+
+  await superPage.goto(`${orgAUrl}/miembros`);
+  const lista = superPage.getByRole('list', { name: 'Miembros (sin datos personales)' });
+  await expect(lista).toBeVisible();
+  await expect(lista).toContainText('Administrador de organización');
+  await expect(lista).not.toContainText(ADMIN.email);
+  await expect(superPage.getByText(/Para ver los\s+miembros necesitas/)).toHaveCount(0);
 });

@@ -23,6 +23,8 @@ export interface DdContent {
   plots: Array<{ production_country?: { declaration_number: number; country: string | null; declared_at: string }; plot_id: string; plot_code: string; version_id: string | null; version_number: number | null; geometry_type: string | null; geometry_hash: string | null; validation_status: string | null; gis_status: string | null; geometry: unknown | null }>;
   quality: Array<{ reception_id: string; delivery_code: string; decision: string }>;
   documents: Array<{ document_id: string; version_id: string; title: string; document_type: string; classification: string; version_number: number; sha256: string; file_name: string; expires_at: string | null; expired: boolean; scan: string | null; used_by: string; reference: string }>;
+  /** Documentos de la organización exportadora (RUC, SURO, Agrocalidad, IESS, tributario): versión vigente, con su revisión. INFORMATIVO: no es un requisito ni cuenta para READY. La clave solo existe si la organización tiene alguno (el contenido y su hash de expedientes anteriores quedan como antes). */
+  organization_documents?: Array<{ document_id: string; version_id: string; title: string; document_type: string; version_number: number; sha256: string; file_name: string; expires_at: string | null; expired: boolean; scan: string | null; review: 'ACCEPTED' | 'REJECTED' | 'PENDING_REVIEW' }>;
   evidence: Array<{ id: string; claim_type: string; entity_type: string; entity_id: string; status: string; row_version: string }>;
   risk: null | { evaluation_id: string; evaluation_number: number; snapshot_hash: string; rule_set_version: string; rule_set_approval: string;
     /** D-07.1: ¿esta organización adoptó el catálogo con el que se evaluó? Sin adopción no hay ni severidad. */
@@ -49,7 +51,9 @@ export interface DdContent {
      * insuficiente (parcial o sin revisión jurídica) y hay uno completo y revisado.
      */
     legal_profile: null | {
-      version: string; scope: 'PARTIAL' | 'COMPLETE'; legal_review_status: 'PENDING' | 'REVIEWED'; pending_matters: string[];
+      version: string; scope: 'PARTIAL' | 'COMPLETE'; legal_review_status: 'PENDING' | 'REVIEWED' | 'CLIENT_REVIEWED'; pending_matters: string[];
+      /** D-58 §3: lista de verificación propia de la organización (la clave no existe para el perfil de plataforma). */
+      owner?: 'ORGANIZATION'; title?: string; orientative_template?: boolean;
       /**
        * Cobertura del SUJETO, parcela a parcela. Sin esto el requisito mentiría: un catálogo completo y
        * revisado dice que **existe** una lista de obligaciones, **no** que este lote las tenga resueltas.
@@ -63,6 +67,8 @@ export interface DdContent {
      * su revisión o una evaluación la deja desactualizada sin reescribirla.
      */
     geolocation_profile: null | GeoConfigContent;
+    /** D-58 §3: perfil de PLATAFORMA adoptado, solo cuando la legalidad la rige una lista propia; es la referencia del catálogo de riesgo. */
+    platform_legal_profile?: null | { version: string; scope: 'PARTIAL' | 'COMPLETE'; legal_review_status: 'PENDING' | 'REVIEWED' | 'CLIENT_REVIEWED'; pending_matters: string[] };
     satellite_provider: string | null;
     /**
      * AJ-08: lo RECIBIDO del proveedor por versión de parcela de origen (proveedor, sintético o real, cobertura declarada, fecha, método y huella), aparte de si basta
@@ -70,7 +76,7 @@ export interface DdContent {
      */
     satellite_analysis?: {
       selected_provider: string | null;
-      analyses: Array<{ plot_code: string | null; plot_version_id: string; provider_code: string; is_synthetic: boolean; scope?: 'LOCAL_TRIAL'; operation?: string; coverage_status: 'COVERED' | 'PARTIAL' | 'NOT_COVERED' | 'UNKNOWN'; coverage_note?: string | null; limitations?: string | null; analysis_date: string | null; method: string | null; raw_sha256: string | null; result_id: string }>;
+      analyses: Array<{ plot_code: string | null; plot_version_id: string; provider_code: string; is_synthetic: boolean; scope?: 'LOCAL_TRIAL'; operation?: string; coverage_status: 'COVERED' | 'PARTIAL' | 'NOT_COVERED' | 'UNKNOWN'; coverage_note?: string | null; limitations?: string | null; analysis_date: string | null; method: string | null; raw_sha256: string | null; result_id: string; sufficiency?: { assessment_id: string; sufficiency: 'SUFFICIENT' | 'INSUFFICIENT'; declared_coverage: string; computed_coverage: string; reason: string; assessed_at: string; rules_version: string } }>;
     };
   };
 }
@@ -146,7 +152,7 @@ export function geolocationRequirement(g: DdContent['profiles']['geolocation_pro
  * última decisión de revisión es REVIEWED (OBJECTED/WITHDRAWN la invalidan). No define qué es un perfil «suficiente»:
  * reutiliza el contrato de `LEGAL_PROFILE`. Cualquier otra cosa deja el requisito pendiente y dice qué falta.
  */
-export function catalogUnderProfile(cat: string, ref: string, lp: DdContent['profiles']['legal_profile']): [ReqStatus, string, string] {
+export function catalogUnderProfile(cat: string, ref: string, lp: null | { version: string; scope: string; legal_review_status: string; pending_matters: string[] }): [ReqStatus, string, string] {
   const SRC = 'docs/13 §Registro de regla';
   if (!/^\d+\.\d+\.\d+$/.test(ref)) return ['PENDING', `${cat}: el valor «${ref.slice(0, 40)}» no es una referencia a una versión de perfil jurídico (x.y.z); una etiqueta no equivale a un perfil revisado.`, SRC];
   if (!lp) return ['PENDING', `${cat}: remite al perfil ${ref}, pero la organización no tiene perfil jurídico adoptado (P1-005).`, SRC];
@@ -157,6 +163,12 @@ export function catalogUnderProfile(cat: string, ref: string, lp: DdContent['pro
   ];
   if (falta.length) return ['PENDING', `${cat}: remite al perfil ${ref}, pero ${falta.join(' y ')}.`, SRC];
   return ['MET', `${cat}: adoptadas y aprobadas bajo el perfil ${ref}, completo y con revisión jurídica vigente.`, SRC];
+}
+
+/** Nombre con el que el requisito cita la lista legal: el perfil de plataforma igual que antes; la lista propia, con quién la revisó. */
+function nombreLista(lp: { version: string; owner?: 'ORGANIZATION'; title?: string; orientative_template?: boolean }): string {
+  if (lp.owner !== 'ORGANIZATION') return `Perfil ${lp.version}`;
+  return `Lista de verificación legal «${lp.title ?? lp.version}» (propia, revisada y publicada por la organización${lp.orientative_template ? '; partió de una plantilla orientativa' : ''}; no acredita cumplimiento legal)`;
 }
 
 export function evaluateRequirements(c: DdContent): Requirement[] {
@@ -223,17 +235,17 @@ export function evaluateRequirements(c: DdContent): Requirement[] {
   if (!lp) {
     out.push(r('LEGAL_PROFILE', 'Perfil jurídico aplicable (legalidad y evidencias exigibles)', 'NOT_EVALUABLE',
       `Sin perfil jurídico adoptado (P1-005): no hay lista de requisitos legales ni evidencias exigibles. ${c.evidence.length} evidencia(s) registrada(s) se conservan como referencia; D-37 sigue pendiente.`, 'docs/13 §Legalidad Ecuador'));
-  } else if (lp.scope === 'PARTIAL' || lp.legal_review_status !== 'REVIEWED') {
+  } else if (lp.scope === 'PARTIAL' || (lp.legal_review_status !== 'REVIEWED' && lp.legal_review_status !== 'CLIENT_REVIEWED')) {
     const motivos = [
       ...(lp.scope === 'PARTIAL' ? [`alcance PARCIAL (faltan: ${lp.pending_matters.join(', ') || 'sin declarar'})`] : []),
-      ...(lp.legal_review_status !== 'REVIEWED' ? ['sin revisión jurídica resuelta'] : []),
+      ...(lp.legal_review_status !== 'REVIEWED' && lp.legal_review_status !== 'CLIENT_REVIEWED' ? ['sin revisión jurídica resuelta'] : []),
     ];
     out.push(r('LEGAL_PROFILE', 'Perfil jurídico aplicable (legalidad y evidencias exigibles)', 'PENDING',
-      `Perfil ${lp.version} adoptado, pero no satisface el requisito: ${motivos.join(' y ')}. Una revisión necesaria pendiente sigue impidiendo acreditar READY.`,
+      `${nombreLista(lp)} adoptado, pero no satisface el requisito: ${motivos.join(' y ')}. Una revisión necesaria pendiente sigue impidiendo acreditar READY.`,
       'docs/13 §Legalidad Ecuador'));
   } else if (!lp.subjects.length) {
     out.push(r('LEGAL_PROFILE', 'Perfil jurídico aplicable (legalidad y evidencias exigibles)', 'NOT_EVALUABLE',
-      `Perfil ${lp.version} completo y revisado, pero el lote no tiene parcelas de origen sobre las que evaluar la legalidad.`, 'docs/13 §Legalidad Ecuador'));
+      `${nombreLista(lp)}${lp.owner === 'ORGANIZATION' ? ', con alcance completo,' : ' completo y revisado,'} pero el lote no tiene parcelas de origen sobre las que evaluar la legalidad.`, 'docs/13 §Legalidad Ecuador'));
   } else {
     const sinEvaluar = lp.subjects.filter((s) => s.assessed_version === null).map((s) => s.plot_id);
     const conOtraVersion = lp.subjects.filter((s) => s.assessed_version !== null && s.assessed_version !== lp.version).map((s) => s.plot_id);
@@ -256,10 +268,10 @@ export function evaluateRequirements(c: DdContent): Requirement[] {
       ];
       out.push(motivos.length
         ? r('LEGAL_PROFILE', 'Perfil jurídico aplicable (legalidad y evidencias exigibles)', 'PENDING',
-          `Perfil ${lp.version} completo y revisado, pero el SUJETO no está resuelto: ${motivos.join('; ')}. Un catálogo revisado no acredita por sí solo las obligaciones de este lote.`,
+          `${nombreLista(lp)}${lp.owner === 'ORGANIZATION' ? ', con alcance completo,' : ' completo y revisado,'} pero el SUJETO no está resuelto: ${motivos.join('; ')}. Un catálogo revisado no acredita por sí solo las obligaciones de este lote.`,
           'docs/13 §Legalidad Ecuador', refs)
         : r('LEGAL_PROFILE', 'Perfil jurídico aplicable (legalidad y evidencias exigibles)', 'MET',
-          `Perfil ${lp.version} completo y revisado, y las ${lp.subjects.length} parcela(s) de origen tienen sus obligaciones resueltas con evidencia vigente del propio sujeto.`,
+          `${nombreLista(lp)}${lp.owner === 'ORGANIZATION' ? ', con alcance completo,' : ' completo y revisado,'} y las ${lp.subjects.length} parcela(s) de origen tienen sus obligaciones resueltas con evidencia vigente del propio sujeto.`,
           'docs/13 §Legalidad Ecuador'));
     }
   }
@@ -294,7 +306,7 @@ export function evaluateRequirements(c: DdContent): Requirement[] {
       ? r('RISK_CATALOG_APPROVED', 'Catálogo de reglas de riesgo aprobado bajo perfil jurídico', 'NOT_EVALUABLE', `${cat}: esta organización NO las ha adoptado (D-07.1); publicar no es adoptar.`, 'docs/13 §Registro de regla')
       : !c.risk.rule_set_regulatory_profile
         ? r('RISK_CATALOG_APPROVED', 'Catálogo de reglas de riesgo aprobado bajo perfil jurídico', 'NOT_EVALUABLE', `${cat}: adoptadas por la organización, pero su publicación es una decisión TÉCNICA de producto y no hay perfil jurídico aprobado (D-07.5). No permiten afirmar preparación regulatoria.`, 'docs/13 §Registro de regla')
-        : r('RISK_CATALOG_APPROVED', 'Catálogo de reglas de riesgo aprobado bajo perfil jurídico', ...catalogUnderProfile(cat, c.risk.rule_set_regulatory_profile, c.profiles.legal_profile)));
+        : r('RISK_CATALOG_APPROVED', 'Catálogo de reglas de riesgo aprobado bajo perfil jurídico', ...catalogUnderProfile(cat, c.risk.rule_set_regulatory_profile, 'platform_legal_profile' in c.profiles ? (c.profiles.platform_legal_profile ?? null) : c.profiles.legal_profile)));
     // D-07.6: solo cuenta la conclusión HUMANA registrada por una persona autorizada (EUDR_MANAGER) y VIGENTE. El motor nunca concluye. Esta condición es una más: registrarla no anula
     // ningún otro requisito ni habilita READY por sí sola.
     const rec = c.risk.conclusion_record;
@@ -343,6 +355,7 @@ export function manifestOf(c: DdContent) {
       ...c.deliveries.map((d) => ({ kind: 'delivery', id: d.id, version: d.row_version })),
       ...c.plots.map((p) => ({ kind: 'plot_version', id: p.version_id ?? p.plot_id, version: String(p.version_number ?? 'sin versión'), hash: p.geometry_hash })),
       ...c.documents.map((d) => ({ kind: 'document_version', id: d.version_id, version: String(d.version_number), hash: d.sha256 })),
+      ...(c.organization_documents ?? []).map((d) => ({ kind: 'organization_document_version', id: d.version_id, version: String(d.version_number), hash: d.sha256 })),
       ...c.shipment_links.map((l) => ({ kind: 'shipment_reservation', id: l.reservation_id, version: `${l.shipment_code}:${l.item_id}`, hash: `${l.quantity} ${l.unit}` })),
       ...c.evidence.map((e) => ({ kind: 'evidence', id: e.id, version: e.row_version })),
       ...(c.risk ? [{ kind: 'risk_evaluation', id: c.risk.evaluation_id, version: String(c.risk.evaluation_number), hash: c.risk.snapshot_hash }, { kind: 'risk_rule_set', id: c.risk.rule_set_version, version: c.risk.rule_set_approval }] : []),
@@ -355,7 +368,7 @@ export function manifestOf(c: DdContent) {
 /** Pendientes declarados del paquete: no se presentan como cubiertos. */
 export const PACKAGE_PENDING = [
   { code: 'ATTACHMENT_FILES_NOT_INCLUDED', detail: 'Los archivos no se incluyen: solo se referencian por versión exacta y SHA-256. Referenciar no equivale a incluir.' },
-  { code: 'DESTINATION_PROFILE_FIELDS', detail: 'Los campos y el formato los determina el perfil destino (p. ej. EUDR-IS/TRACES), no definido: el paquete no garantiza esos campos.' },
+  { code: 'DESTINATION_PROFILE_FIELDS', detail: 'El paquete no reproduce el formulario de la DDS: la completa y presenta el importador (operador de la UE). La geolocalización en el formato del sistema de la UE se entrega aparte (GeoJSON para el importador).' },
 ];
 
 export interface RedactionProfile { geometry: boolean; personal_documents: boolean }
@@ -393,10 +406,11 @@ export function buildPackage(p: {
     label: p.kind === 'INTERNAL_REVIEW' ? 'BORRADOR INTERNO PARA REVISIÓN: no preparado; no es una DDS.' : 'Paquete de debida diligencia interno (preparación aprobada internamente); no es una DDS presentada.',
     disclaimer: DISCLAIMER,
     synthetic_fixture: p.content.synthetic_fixture === true ? 'FIXTURE SINTÉTICA DE PRUEBA: no es un expediente real ni aprobado.' : undefined,
-    submission: { status: 'NOT_SUBMITTED', note: 'La presentación oficial es una dimensión independiente (no implementada).' },
+    submission: { status: 'NOT_SUBMITTED', note: 'Terra Link no presenta la DDS: la presenta el operador de la UE (normalmente el importador) con este paquete.' },
     case: p.dd_case, snapshot: p.snapshot, readiness: p.snapshot.readiness, requirements: p.requirements, requirements_summary: summary(p.requirements), manifest: p.manifest,
     content: { ...p.content, plots, documents, producer_identity: 'No incluida: la identidad protegida no se copia al paquete.' },
-    attachments: { included: false, note: 'Los archivos no se incrustan en esta versión: se referencian por versión exacta y SHA-256.', items: documents.map((d) => ({ version_id: d.version_id, sha256: d.sha256, file_name: d.file_name })) },
+    attachments: { included: false, note: 'Los archivos no se incrustan en esta versión: se referencian por versión exacta y SHA-256.', items: [...documents, ...(p.content.organization_documents ?? [])].map((d) => ({ version_id: d.version_id, sha256: d.sha256, file_name: d.file_name })) },
+    organization_documents_note: p.content.organization_documents ? 'Documentos de la organización exportadora: informativos, con su estado de revisión. No son requisitos del expediente, no cuentan para READY y un documento aportado no prueba cumplimiento.' : undefined,
     redaction_profile: profile, redactions,
   };
   const body = JSON.stringify(JSON.parse(canonical(pkg)), null, 2);
@@ -428,8 +442,11 @@ export function deforestationRequirement(c: DdContent): Requirement {
   const ajenos = sa.selected_provider ? reales.filter((a) => a.provider_code !== sa.selected_provider) : reales;
   if (ajenos.length) motivos.push(`${ajenos.length} análisis de otro proveedor (${[...new Set(ajenos.map((a) => a.provider_code))].join(', ')}) no corresponden al proveedor seleccionado`);
   for (const a of delProveedor) {
-    if (a.coverage_status !== 'COVERED') {
-      motivos.push(`análisis recibido de ${a.provider_code} para ${a.plot_code ?? 'una parcela'} con cobertura ${a.coverage_status}: recibirlo no acredita cobertura suficiente (el proveedor no la declara completa)`);
+    if (a.sufficiency?.sufficiency === 'INSUFFICIENT') {
+      motivos.push(`la evidencia de ${a.plot_code ?? 'una parcela'} fue evaluada como INSUFICIENTE (${a.sufficiency.reason}); una evaluación nueva puede corregirla`);
+      if (a.plot_code) pendientes.add(a.plot_code);
+    } else if (!a.sufficiency && a.coverage_status !== 'COVERED') {
+      motivos.push(`análisis recibido de ${a.provider_code} para ${a.plot_code ?? 'una parcela'} con cobertura ${a.coverage_status}: recibirlo no acredita cobertura suficiente; falta que una persona con permiso de evaluación (distinta de quien encargó el análisis) declare la suficiencia de la evidencia (SAT-07)`);
       if (a.plot_code) pendientes.add(a.plot_code);
     }
   }

@@ -332,14 +332,20 @@ export class OnboardingService {
     // ---------------------------------------------------------------- asistente (UX_UI §10.4)
     // Pasos DERIVADOS del dato real. No hay tabla de pasos completados: una marca guardada podría quedar en
     // desacuerdo con la realidad, y la propia fuente pide «mostrar pasos pendientes reales».
+    // `enlace`: permisos (basta uno) que exige la pantalla de destino. Sin ellos no se ofrece un enlace que acabaría
+    // en «no tienes permiso» (auditoría 2026-12-28, H-04); el estado del paso se sigue informando.
     const paso = (code: string, title: string, hecho: boolean, why: string, evidencia: string,
-      permiso: Permission | null, href: string, who: string, opcional = false): Paso => ({
-      code, title,
-      state: permiso && !this.has(ctx, permiso) ? 'RESTRINGIDO' : hecho ? 'HECHO' : opcional ? 'OPCIONAL' : 'PENDIENTE',
-      why, evidence: evidencia,
-      action_href: permiso && !this.has(ctx, permiso) ? null : href,
-      who,
-    });
+      permiso: Permission | null, href: string, who: string, opcional = false, enlace?: Permission[]): Paso => {
+      const restringido = !!permiso && !this.has(ctx, permiso);
+      const puedeAbrir = !restringido && (!enlace || enlace.some((p) => this.has(ctx, p)));
+      return {
+        code, title,
+        state: restringido ? 'RESTRINGIDO' : hecho ? 'HECHO' : opcional ? 'OPCIONAL' : 'PENDIENTE',
+        why, evidence: evidencia,
+        action_href: puedeAbrir ? href : null,
+        who,
+      };
+    };
     const pasos: Paso[] = [
       paso('ORGANIZACION', 'Datos de la organización', true,
         'La organización existe y está activa. Los datos fiscales y de ubicación son opcionales en el contrato y no se exigen aquí.',
@@ -352,13 +358,13 @@ export class OnboardingService {
         `${c.productos} producto(s) activo(s).`, 'product:read', `${base}/productos`, 'Administración de la organización'),
       paso('CENTROS', 'Centros y ubicaciones', c.centros > 0,
         'Sin centro no se puede confirmar una recepción.',
-        `${c.centros} ubicación(es) activa(s).`, 'location:read', `${base}/centros`, 'Administración de la organización'),
+        `${c.centros} ubicación(es) activa(s).`, 'location:read', `${base}/centros`, 'Administración de la organización', false, ['location:manage']),
       paso('PRODUCTORES', 'Productores', c.productores > 0,
         'El origen empieza aquí: sin productores no hay cadena.',
-        `${c.productores} productor(es) activo(s).`, null, `${base}/productores`, 'Técnico de campo o administración'),
+        `${c.productores} productor(es) activo(s).`, null, `${base}/productores`, 'Técnico de campo o administración', false, ['producer:read', 'producer:read_assigned', 'producer:read_own']),
       paso('PARCELAS', 'Parcelas con ubicación', c.parcelas_geo > 0,
         'Sin punto ni polígono no hay evaluación geográfica posible.',
-        `${c.parcelas_geo} parcela(s) con geometría vigente.`, null, `${base}/parcelas`, 'Técnico de campo'),
+        `${c.parcelas_geo} parcela(s) con geometría vigente.`, null, `${base}/parcelas`, 'Técnico de campo', false, ['plot:read', 'plot:read_assigned', 'plot:read_own']),
       paso('IMPORTACION', 'Importación en volumen', c.importaciones > 0,
         'Es un atajo para cargar registros existentes, no una obligación: registrar a mano es igual de válido.',
         `${c.importaciones} importación(es) confirmada(s).`, 'import:manage', `${base}/importaciones`, 'Administración o gerencia', true),

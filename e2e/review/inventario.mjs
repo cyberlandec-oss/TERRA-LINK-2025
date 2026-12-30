@@ -43,7 +43,7 @@ export async function reviewInventory({ browser, BASE, accounts, DEMO_ORGS, orgI
       const { ctx, page } = await loginAs(m, { width: 390, height: 844 });
       await open(page);
       const forms = await page.getByRole('heading', { name: 'Registrar movimiento' }).count();
-      await page.getByLabel('Tipo').focus();
+      await page.getByLabel('Tipo de proceso').focus();
       await page.keyboard.press('Tab');
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
       await page.screenshot({ path: join(shots, 'inventario--gerente-390.png'), fullPage: true });

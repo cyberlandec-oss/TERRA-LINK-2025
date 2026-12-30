@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ApiError, api, session, type Member } from '../../../../../lib/api';
 import { useWorkspace } from '../../../../../lib/workspace';
 import { Alert, Breadcrumb, ErrorPanel, Loading, PageHeader, StatusBadge } from '../../../../../lib/ui';
+import { ReferenciaDeEntidad } from '../../../../../lib/public-reference';
 import { ProducerFields, STATUS_LABEL, toPayload, type Producer } from '../page';
 import { ProducerPlots } from './parcelas-productor';
 import { ProducerSelfLink } from '../../../../../lib/producer-self-link';
@@ -93,7 +94,7 @@ export default function ProducerDetailPage() {
           {p.can_archive && <StatusProducer orgId={orgId} producer={p} onSaved={load} />}
           <ProducerPlots orgId={orgId} producerId={p.id} producerActive={p.status !== 'INACTIVE'} />
           {/* A-05: documentos del productor con su guía orientativa. Subir exige poder actualizar el productor (la API lo comprueba igual). */}
-          <EntityDocuments orgId={orgId} ownerType="producer" ownerId={p.id} ownerLabel={`${p.producer_code}`} canUpload={p.can_update && p.status !== 'INACTIVE' && ws.can('document:upload')} excludeTypes={['FIELD_EVIDENCE', 'FIELD_PHOTO']} />
+          <EntityDocuments orgId={orgId} ownerType="producer" ownerId={p.id} ownerLabel={`${p.producer_code}`} canUpload={p.can_update && p.status !== 'INACTIVE' && ws.can('document:upload')} excludeTypes={['FIELD_PHOTO']} />
           <EventHistory orgId={orgId} kind="producers" id={p.id}
             correction={p.can_update && p.status !== 'INACTIVE' ? { current: p as unknown as Record<string, string | null>, rowVersion: p.row_version, onCorrected: load } : null} />
           <section className="card">
@@ -113,6 +114,7 @@ export default function ProducerDetailPage() {
           </section>
         </>
       )}
+      <ReferenciaDeEntidad orgId={orgId} tipo="PRODUCER" id={pid} />
     </>
   );
 }
@@ -237,7 +239,7 @@ function StatusProducer({ orgId, producer, onSaved }: { orgId: string; producer:
       <p className="muted">{archiving ? 'La baja es lógica: el productor y su historial se conservan.' : 'Vuelve a quedar disponible para operar.'}</p>
       {producer.status === 'DRAFT' && <p className="muted">Este productor es un borrador.</p>}
       <form onSubmit={submit}>
-        <label htmlFor="p-reason">Motivo (queda en el historial)</label>
+        <label htmlFor="p-reason">{archiving ? 'Motivo de la baja (queda en el historial)' : 'Motivo de la reactivación (queda en el historial)'}</label>
         <input id="p-reason" required minLength={3} value={reason} onChange={(e) => setReason(e.target.value)} />
         {error && <ErrorPanel error={error} />}
         <button type="submit" className={archiving ? 'danger' : ''}>{archiving ? 'Dar de baja' : 'Reactivar'}</button>

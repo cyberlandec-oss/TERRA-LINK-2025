@@ -14,6 +14,7 @@ import { CurrentUser, type AuthUser, type AuthedRequest } from '../auth/auth';
 import { AuditService } from '../audit/audit.service';
 import { PII_CIPHER, type PiiCipher } from '../crypto/pii';
 import type { DomainEvent, EventConsumer } from '../events/events';
+import { assertNotDemo } from '../demo/demo-guard';
 
 // P1-008 — Integración ERP/API por webhooks (RF-39).
 //
@@ -201,6 +202,7 @@ export class WebhookService {
 
   async configurar(user: AuthUser, orgId: string, dto: DestinoDto, requestId?: string) {
     await this.authz.require(user, orgId, 'integration:manage', { mutation: true });
+    await assertNotDemo(this.db, orgId, 'integraciones por webhook');
     const previa = await this.db.selectFrom('webhook_destinations').select(['id', 'code'])
       .where('organization_id', '=', orgId).where('operation_id', '=', dto.operation_id).executeTakeFirst();
     if (previa) {

@@ -22,7 +22,7 @@ S1 pide identidad compatible con OIDC/OAuth2. No hay proveedor elegido (Keycloak
 | Asunto | Estado de desarrollo | Qué NO implica | Decisión pendiente |
 | --- | --- | --- | --- |
 | **Autenticación** (cómo se prueba quién inicia sesión) | Contraseña local argon2id + JWT corto + límite de intentos | No es OIDC/SSO | Local frente a proveedor OIDC (P1-015) |
-| **Verificación del correo** (que la persona controla el buzón) | No implementada: `email_verified_at` siempre nulo | Aceptar un enlace o iniciar sesión **no** verifica el correo | Mecanismo (enlace de verificación por correo o claim `email_verified` de un IdP) |
+| **Verificación del correo** (que la persona controla el buzón) | **Implementada en modo local (2026-12-16, migración 0084)**: enlace de un solo uso en «Mi cuenta», hash SHA-256, caducidad `EMAIL_VERIFICATION_TTL_HOURS` (24 h), reenvío mínimo 60 s, auditoría. `MAIL_TRANSPORT=local` muestra el enlace en pantalla y marca `LOCAL_LINK` (**no prueba el buzón**); `disabled` (por defecto en producción) no entrega nada. No bloquea el acceso ni cambia permisos | Aceptar un enlace de invitación o iniciar sesión **no** verifica el correo; el modo local tampoco prueba el control del buzón | Conectar un transporte de correo real (SMTP/API) para que la verificación sea `MAIL_LINK`; claim `email_verified` de un IdP |
 | **Entrega de invitaciones** (cómo llega el enlace al invitado) | Manual: quien invita copia el enlace secreto y lo comparte por un canal privado | Tener el enlace no prueba identidad ni posesión del correo | Correo transaccional (u otro canal), con su proveedor y plantilla |
 
 El correo transaccional resuelve la entrega y puede apoyar la verificación; OIDC resuelve la autenticación. No se sustituyen entre sí.

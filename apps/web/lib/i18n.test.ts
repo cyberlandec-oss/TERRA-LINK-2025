@@ -24,8 +24,8 @@ const PANTALLAS = [
   // A-01: recorrido de captura de campo
   'app/organizaciones/[id]/captura/page.tsx', 'app/organizaciones/[id]/parcelas/page.tsx', 'app/organizaciones/[id]/parcelas/[plotId]/page.tsx',
   'lib/mi-ubicacion-panel.tsx', 'app/organizaciones/[id]/legalidad/page.tsx', 'lib/entity-documents.tsx', 'lib/document-upload.tsx', 'app/organizaciones/[id]/mi-finca/page.tsx', 'lib/field-capture.tsx', 'lib/field-evidence.tsx', 'lib/manual-capture.tsx', 'lib/location-capture.tsx', 'lib/polygon-capture.tsx',
-  'lib/geometry-import.tsx', 'lib/satellite.tsx', 'lib/satellite-autorizacion.tsx', 'lib/pais-produccion.tsx', 'app/organizaciones/[id]/analisis-autorizados/page.tsx', 'lib/producer-self-link.tsx', 'lib/plots.tsx',
-  'lib/gis-evaluation.tsx', 'lib/geo-profile.tsx', 'lib/map-capture.tsx', 'app/organizaciones/[id]/concesiones/page.tsx',
+  'lib/geometry-import.tsx', 'lib/satellite.tsx', 'lib/satellite-lote.tsx', 'lib/satellite-autorizacion.tsx', 'lib/pais-produccion.tsx', 'app/organizaciones/[id]/analisis-autorizados/page.tsx', 'lib/producer-self-link.tsx', 'lib/plots.tsx',
+  'lib/gis-evaluation.tsx', 'lib/geo-profile.tsx', 'lib/map-capture.tsx', 'lib/producer-app.tsx', 'app/organizaciones/[id]/concesiones/page.tsx',
   // A-03: traspaso de custodia entre organizaciones
   'app/organizaciones/[id]/traspasos/page.tsx', 'app/organizaciones/[id]/traspasos/[transferId]/page.tsx',
   // I1–I4: panel de evaluación geográfica técnica actual del expediente
@@ -34,8 +34,16 @@ const PANTALLAS = [
   'app/plataforma/catalogo-riesgo/page.tsx',
   'app/plataforma/perfil-juridico/page.tsx',
   'app/plataforma/geolocalizacion/page.tsx', 'app/organizaciones/[id]/geolocalizacion/page.tsx',
+  // SAT-08 F4: verificación propia sobre ráster abierto
+  'lib/raster-analysis.tsx',
   // D-07.6: conclusión humana
   'app/organizaciones/[id]/riesgo/[lotId]/conclusion/page.tsx',
+  // A-11 / D-55: acceso para asistentes de IA (MCP)
+  'lib/asistente-ia.tsx',
+  // D-57: Plataforma → Demos
+  'app/plataforma/demos/page.tsx',
+  // D-64: pasaportes de origen
+  'app/organizaciones/[id]/pasaportes/page.tsx',
 ];
 
 describe('internacionalización', () => {
@@ -108,5 +116,21 @@ describe('internacionalización', () => {
     }
     expect(translate('en', 'El archivo supera el límite de 65536 bytes.')).toBe('The file exceeds the limit of 65536 bytes.');
     expect(EN_PATTERNS.length).toBeGreaterThan(0);
+  });
+});
+
+describe('D-64 pasaporte de origen (página pública es/en/de)', () => {
+  it('cada texto fijo tiene español, inglés y alemán, y ninguno afirma certificación ni conformidad', async () => {
+    const { TXT } = await import('./pasaporte');
+    for (const [k, v] of Object.entries(TXT)) {
+      for (const l of ['es', 'en', 'de'] as const) expect(v[l], `${k}.${l}`).toBeTruthy();
+      for (const texto of Object.values(v)) {
+        // Solo se permite mencionar la certificación para NEGARLA (el aviso del pie).
+        if (k !== 'aviso') expect(texto).not.toMatch(/certific|zertifi|conform|EUDR-?konform|deforestation-free|libre de deforestación|entwaldungsfrei/i);
+      }
+    }
+    expect(TXT.aviso.es).toMatch(/No es una certificación/);
+    expect(TXT.aviso.en).toMatch(/not a certification/);
+    expect(TXT.aviso.de).toMatch(/weder um eine Zertifizierung/);
   });
 });

@@ -4,12 +4,14 @@ export interface ReaderOptions {
   layer?: string;
   source_crs?: string;
   delimiter?: string;
+  /** Ámbito geográfico fijado por servidor según el país de la organización. */
+  region?: 'EC';
   mode?: 'POINT' | 'GEOMETRY' | 'VERTICES';
   columns?: Partial<Record<'plot_code' | 'producer_code' | 'crop' | 'x' | 'y' | 'geometry' | 'order' | 'part' | 'ring', string>>;
 }
 export interface ReaderResult {
   format: string;
-  layers: Array<{ name: string; crs: string | null; columns: string[]; feature_count: number }>;
+  layers: Array<{ name: string; crs: string | null; columns: string[]; feature_count: number; encoding?: string; delimiter?: string; delimiter_detected?: boolean }>;
   selected_layer: string | null;
   source_crs: string | null;
   features: Array<{ row_numbers: number[]; properties: Record<string, unknown>; geometry: Record<string, unknown> | null; errors: string[]; warnings: string[] }>;

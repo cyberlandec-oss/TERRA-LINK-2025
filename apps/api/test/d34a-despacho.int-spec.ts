@@ -285,6 +285,14 @@ describeDb('D-34.A despacho: acreditación por ítem, vínculo previo y reversi�
     expect([409, 200]).toContain(uno.status);
     expect(await movimientos(sid)).toBe(2);
 
+    // Hallazgo 2026-12-30: un embarque despachado no se re-evalúa en vivo (todo saldría «bloqueado» por las reservas
+    // consumidas); el preflight devuelve la evaluación GUARDADA en la transacción del despacho, con todo cumplido.
+    const pf = (await http().get(`${base(orgA)}/shipments/${sid}/preflight`).set(as(EXP)).expect(200)).body;
+    expect(pf).toMatchObject({ mode: 'AT_DISPATCH', allowed: true });
+    expect(pf.checks.length).toBeGreaterThan(0);
+    expect(pf.checks.every((c: { status: string; label: string }) => c.status === 'OK' && c.label)).toBe(true);
+    await http().get(`${base(orgB)}/shipments/${sid}/preflight`).set(as(ADMIN_B)).expect(404);   // otra organización no ve nada
+
     // La acreditación histórica sobrevive al consumo de las reservas y no se puede reescribir.
     await expect(sql`UPDATE shipment_items SET dd_package_export_id = ${a2.expId} WHERE lot_id = ${l1} AND shipment_id = ${sid}`.execute(h.db)).rejects.toThrow(/no se reemplaza/);
     expect((await itemsDe(sid)).rows.find((i) => i.lot_id === l1)!.dd_package_export_id).toBe(a1.expId);

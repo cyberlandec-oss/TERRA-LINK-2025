@@ -273,6 +273,29 @@ describeDb('P1-005 perfil jurídico revisable', () => {
     expect(ajena.status).toBe(404);
   });
 
+  it('preparar es idempotente por parcela: reutiliza la evaluación ABIERTA y no la vacía (hallazgo 2026-12-30)', async () => {
+    // Se registra un cambio en la evaluación vigente; un segundo «Preparar» NO debe crear otra vacía que la reemplace.
+    const antes = await items(orgA, EUDR, evaluacion);
+    const it = antes.items[0];
+    await revisar(orgA, EUDR, evaluacion, it.id, { applicability: 'APPLICABLE', result: 'PENDING', change_note: 'Aplicable; falta evidencia', expected_version: it.row_version }).expect(200);
+    const otra = await preparar(orgA, EUDR, parcelaA).expect(201);
+    expect(otra.body).toMatchObject({ id: evaluacion, reused: true });
+    expect(otra.body.items.find((x: { id: string }) => x.id === it.id).applicability).toBe('APPLICABLE');
+    // Simultáneos sobre una parcela sin evaluación: una sola nueva, la otra la reutiliza.
+    const { parcela } = await crearParcela(orgA, ADMIN_A, 'SIM');
+    const [x, y] = await Promise.all([preparar(orgA, EUDR, parcela), preparar(orgA, EUDR, parcela)]);
+    expect(x.status).toBe(201); expect(y.status).toBe(201);
+    expect(x.body.id).toBe(y.body.id);
+    expect([x.body.reused, y.body.reused].sort()).toEqual([false, true]);
+    const n = await sql<{ n: number }>`SELECT count(*)::int AS n FROM legal_assessments WHERE subject_id = ${parcela}`.execute(h.db);
+    expect(n.rows[0].n).toBe(1);
+    // Consulta por parcela: la más reciente primero y marcada como la que cuenta; AUDITOR consulta, TEC no.
+    const lista = await http().get(`${base(orgA)}/legal-assessments?plot_id=${parcelaA}`).set(as(AUDITOR)).expect(200);
+    expect(lista.body.items[0]).toMatchObject({ id: evaluacion, current: true, status: 'OPEN' });
+    await http().get(`${base(orgA)}/legal-assessments?plot_id=${parcelaA}`).set(as(TEC)).expect(403);
+    await http().get(`${base(orgB)}/legal-assessments?plot_id=${parcelaA}`).set(as(ADMIN_B)).expect(404);
+  });
+
   // ---------------------------------------------------------------- concurrencia, reversión e historia
 
   it('concurrencia: una revisión con versión obsoleta no pisa la de otra persona', async () => {

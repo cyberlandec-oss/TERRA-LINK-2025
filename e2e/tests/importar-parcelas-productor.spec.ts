@@ -46,7 +46,7 @@ test('PRODUCER: CSV punto → misma parcela → perímetro versionado; códigos 
   await expect(page.getByLabel('Código de productor',{exact:true})).toHaveCount(0);
   await page.getByLabel('CRS de origen (código EPSG)').fill('EPSG:4326');
   await page.getByRole('button',{name:'Convertir y revisar'}).click();
-  await expect(page.getByText('Punto de referencia · Perímetro pendiente',{exact:true})).toBeVisible();
+  await expect(page.getByText('Punto de referencia. Basta como geolocalización si la parcela mide 4 ha o menos; si supera 4 ha se exige el perímetro.',{exact:true})).toBeVisible();
   expect((await api(`${base}/plots`,producer.token)).items).toHaveLength(0);
   await page.getByLabel('Motivo de la importación o corrección').fill('Referencia inicial sintética del productor');
   await page.getByRole('button',{name:'Confirmar importación',exact:true}).click();

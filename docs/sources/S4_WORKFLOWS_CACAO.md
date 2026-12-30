@@ -8,7 +8,7 @@ viernes, 21 de agosto de 2026
 
 
 
-Sí. Y en este punto conviene que dejemos de pensar en “qué pantallas tiene cada módulo” y pasemos a diseñar “qué trabajo intenta realizar cada usuario y cómo lo ayuda AG TECH EC a completarlo”.
+Sí. Y en este punto conviene que dejemos de pensar en “qué pantallas tiene cada módulo” y pasemos a diseñar “qué trabajo intenta realizar cada usuario y cómo lo ayuda AGRODEVEC a completarlo”.
 
 Para el equipo de desarrollo, yo convertiría esto en una matriz maestra de UX por rol × módulo × acción × evidencia × resultado.
 
@@ -16,7 +16,7 @@ La experiencia debe seguir una regla central:
 
 &#x09;Cada usuario debe ver solamente lo que necesita para realizar su trabajo, pero el sistema debe conservar toda la trazabilidad y evidencia necesaria detrás de esa experiencia.
 
-1\. Arquitectura UX general de AG TECH EC
+1\. Arquitectura UX general de AGRODEVEC
 
 No recomiendo que todos los usuarios entren al mismo dashboard.
 
@@ -24,7 +24,7 @@ La navegación debería adaptarse al rol.
 
 Flujo general de la plataforma
 
-&#x20;                        AG TECH EC
+&#x20;                        AGRODEVEC
 
 &#x20;                            │
 
@@ -170,7 +170,7 @@ Este es el administrador de una organización.
 
 Su objetivo:
 
-&#x09;hacer que la organización funcione correctamente dentro de AG TECH EC.
+&#x09;hacer que la organización funcione correctamente dentro de AGRODEVEC.
 
 Dashboard
 
@@ -426,7 +426,7 @@ El productor no debería tener:
 
 Pero sí debería poder ver:
 
-&#x09;qué información tiene registrada AG TECH EC sobre él y su finca.
+&#x09;qué información tiene registrada AGRODEVEC sobre él y su finca.
 
 
 
@@ -764,7 +764,7 @@ Lote L-00124
 
 13\. EVIDENCE CENTER
 
-Este será uno de los diferenciales de AG TECH EC.
+Este será uno de los diferenciales de AGRODEVEC.
 
 No debería confundirse con documentos.
 

@@ -1,0 +1,190 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -80.1621,
+              -0.8512
+            ],
+            [
+              -80.1609,
+              -0.8512
+            ],
+            [
+              -80.1609,
+              -0.85
+            ],
+            [
+              -80.1621,
+              -0.85
+            ],
+            [
+              -80.1621,
+              -0.8512
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "ProductionPlace": "DEMO-PAR-001",
+        "ProducerCountry": "EC"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -80.1588,
+          -0.8475
+        ]
+      },
+      "properties": {
+        "ProductionPlace": "DEMO-PAR-002",
+        "ProducerCountry": "EC",
+        "Area": 1.2
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -80.183196,
+              -0.874896
+            ],
+            [
+              -80.181804,
+              -0.874896
+            ],
+            [
+              -80.181804,
+              -0.873504
+            ],
+            [
+              -80.183126,
+              -0.873504
+            ],
+            [
+              -80.183196,
+              -0.874896
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "ProductionPlace": "DEMO-PAR-003",
+        "ProducerCountry": "EC"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -80.162506,
+              -0.882273
+            ],
+            [
+              -80.159894,
+              -0.882273
+            ],
+            [
+              -80.159894,
+              -0.880727
+            ],
+            [
+              -80.162375,
+              -0.880727
+            ],
+            [
+              -80.162506,
+              -0.882273
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "ProductionPlace": "DEMO-PAR-004",
+        "ProducerCountry": "EC"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -80.1702,
+              -0.8601
+            ],
+            [
+              -80.1694,
+              -0.8601
+            ],
+            [
+              -80.1694,
+              -0.8593
+            ],
+            [
+              -80.1702,
+              -0.8593
+            ],
+            [
+              -80.1702,
+              -0.8601
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "ProductionPlace": "DEMO-PAR-005",
+        "ProducerCountry": "EC"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -80.193887,
+              -0.867108
+            ],
+            [
+              -80.192313,
+              -0.867108
+            ],
+            [
+              -80.192313,
+              -0.866492
+            ],
+            [
+              -80.193809,
+              -0.866492
+            ],
+            [
+              -80.193887,
+              -0.867108
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "ProductionPlace": "DEMO-PAR-006",
+        "ProducerCountry": "EC"
+      }
+    }
+  ]
+}

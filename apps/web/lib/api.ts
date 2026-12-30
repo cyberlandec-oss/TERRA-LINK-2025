@@ -87,10 +87,13 @@ export function tokenFromHash(hash: string): string | null {
   return m ? m[1] : null;
 }
 
+// La sesión vive en sessionStorage (dura lo que la pestaña). Solo la aplicación instalada del PRODUCTOR la recuerda en este
+// equipo (`remember`), para poder reabrirla en la parcela sin señal (D-59 corregida). Cerrar sesión la borra de ambos sitios.
+const PERSIST_KEY = 'tl_token_productor';
 export const session = {
   get(): string | null {
     try {
-      return sessionStorage.getItem(TOKEN_KEY);
+      return sessionStorage.getItem(TOKEN_KEY) ?? localStorage.getItem(PERSIST_KEY);
     } catch {
       return null;
     }
@@ -102,16 +105,45 @@ export const session = {
       /* almacenamiento bloqueado: la sesión dura lo que la pestaña */
     }
   },
+  /** Solo la aplicación del productor: conserva la sesión al cerrar y reabrir la aplicación instalada. */
+  remember() {
+    try {
+      const t = sessionStorage.getItem(TOKEN_KEY);
+      if (t) localStorage.setItem(PERSIST_KEY, t);
+    } catch { /* sin almacenamiento */ }
+  },
+  forget() {
+    try { localStorage.removeItem(PERSIST_KEY); } catch { /* sin almacenamiento */ }
+  },
+  remembered(): boolean {
+    try { return !!localStorage.getItem(PERSIST_KEY); } catch { return false; }
+  },
   clear() {
     try {
       sessionStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(PERSIST_KEY);
     } catch {
       /* sin almacenamiento */
     }
   },
 };
 
+/** Fecha de los datos guardados en el equipo que se están mostrando sin señal (null = datos en vivo). */
+let offlineSince: string | null = null;
+export const OFFLINE_DATA_EVENT = 'tl-datos-guardados';
+export const offlineData = () => offlineSince;
+function markSource(res: Response) {
+  const cached = res.headers.get('x-terra-link-guardado');
+  const next = cached ?? null;
+  if (next !== offlineSince && typeof window !== 'undefined') { offlineSince = next; window.dispatchEvent(new Event(OFFLINE_DATA_EVENT)); }
+}
+
 export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  return (await apiWithSource<T>(path, init)).data;
+}
+
+/** Como `api`, y además dice si la respuesta es la guardada en el equipo (aplicación del productor sin señal) y de cuándo. */
+export async function apiWithSource<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<{ data: T; savedAt: string | null }> {
   const token = session.get();
   let res: Response;
   try {
@@ -126,11 +158,12 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   } catch {
     throw new ApiError(0, { code: 'NETWORK', message: 'No se pudo contactar el servidor. Revisa tu conexión y reintenta.', request_id: null });
   }
+  markSource(res);
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     throw new ApiError(res.status, data?.error ?? { code: `HTTP_${res.status}`, message: 'Error inesperado.', request_id: null });
   }
-  return data as T;
+  return { data: data as T, savedAt: res.headers.get('x-terra-link-guardado') };
 }
 
 /**

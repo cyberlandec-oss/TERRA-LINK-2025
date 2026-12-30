@@ -52,8 +52,9 @@ test('preparación: organización, productor vinculado y parcela; ¿hay cartogra
   const det = await api(`${base}/producers/${p}`, { token: adminTok });
   await api(`${base}/producers/${p}/self-membership`, { method: 'PUT', token: adminTok, body: { expected_version: det.row_version, membership_id: mem, reason: 'Alta del productor en la plataforma' } });
   plotId = (await api(`${base}/plots`, { method: 'POST', token: adminTok, body: { producer_id: p, plot_code: 'MAPA-L', crop: 'Cacao' } })).id;
-  const r = await fetch(`${MAPS}/tiles/ecuador.pmtiles`, { headers: { Range: 'bytes=0-0' } }).catch(() => null);
-  hayMapa = !!r && (r.status === 200 || r.status === 206);
+  // D-60: el mapa base es Sentinel-2 y ya no exige los datos de OpenStreetMap; basta con que el servicio local sirva el estilo.
+  const r = await fetch(`${MAPS}/estilo.json`).catch(() => null);
+  hayMapa = !!r && r.ok;
 });
 
 test('mapa local: sin solicitudes externas; acercar, desplazar, fijar vértices (mira y teclado), revisar sin guardar y confirmar', async ({ browser }) => {
@@ -123,7 +124,8 @@ test('inglés y 390 px: el mapa se maneja con teclado, sin desborde y sin contac
 
 test('sin datos cartográficos: lo dice, no usa un mapa externo y conserva la entrada manual', async ({ browser }) => {
   const { ctx, page, externas } = await abrir(browser);
-  await page.route('**/estilo.json', (r) => r.fulfill({ status: 404, body: 'no preparado' }));
+  // En el contexto (no en la página): el productor tiene la aplicación instalable y su service worker también pide el estilo.
+  await ctx.route('**/estilo.json', (r) => r.fulfill({ status: 404, body: 'no preparado' }));
   await page.getByLabel('Parcela', { exact: true }).selectOption({ index: 1 });
   await page.getByRole('button', { name: 'Escribir o dibujar' }).click();
   await page.getByRole('button', { name: 'Dibujar en el mapa' }).click();

@@ -358,3 +358,60 @@ describe('GEOLOCATION_PROFILE: configuración versionada adoptada, revisada, apl
     });
   });
 });
+
+describe('SAT-07 F2: suficiencia de la evidencia satelital en DEFORESTATION_ANALYSIS', () => {
+  const an = (over: Record<string, unknown>) => ({ plot_code: 'P1', plot_version_id: 'v1', provider_code: 'WHISP', is_synthetic: false, coverage_status: 'UNKNOWN' as const, analysis_date: null, method: null, raw_sha256: null, result_id: 'r1', ...over });
+  const conSat = (analyses: unknown[]) => ({ ...SYNTHETIC, profiles: { ...SYNTHETIC.profiles, satellite_provider: null, satellite_analysis: { selected_provider: 'WHISP', analyses } } }) as unknown as DdContent;
+  const suf = (s: 'SUFFICIENT' | 'INSUFFICIENT') => ({ assessment_id: 'a1', sufficiency: s, declared_coverage: 'UNKNOWN', computed_coverage: 'NOT_COMPUTABLE', reason: 'motivo de prueba', assessed_at: '2026-12-16', rules_version: 'SAT-07-F1/1' });
+
+  it('cobertura UNKNOWN sin evaluación: pendiente y dice que falta la suficiencia evaluada por otra persona', () => {
+    const r = deforestationRequirement(conSat([an({})]));
+    expect(r.status).toBe('PENDING');
+    expect(r.detail).toMatch(/declare la suficiencia/);
+  });
+  it('INSUFFICIENT: pendiente y con el motivo; nunca MET', () => {
+    const r = deforestationRequirement(conSat([an({ sufficiency: suf('INSUFFICIENT') })]));
+    expect(r.status).toBe('PENDING');
+    expect(r.detail).toMatch(/INSUFICIENTE/);
+    expect(r.references).toContain('P1');
+  });
+  it('SUFFICIENT no genera un motivo propio de cobertura (el MET lo da el perfil verificado por el servidor, no este texto)', () => {
+    const r = deforestationRequirement(conSat([an({ sufficiency: suf('SUFFICIENT') })]));
+    expect(r.detail).not.toMatch(/cobertura UNKNOWN/);
+    expect(r.status).toBe('PENDING');   // sin satellite_provider verificado no hay MET: el requisito no se satisface por texto
+  });
+});
+
+describe('D-58 §3: lista de verificación legal propia de la organización', () => {
+  const sujeto = { plot_id: 'p1', assessed_version: 'ORG-x-1', unresolved: [], not_satisfied: [], stale_evidence: [], foreign_evidence: [] };
+  const lista = (over: Record<string, unknown> = {}) => ({ version: 'ORG-x-1', scope: 'COMPLETE', legal_review_status: 'CLIENT_REVIEWED', pending_matters: [], adopted: true,
+    owner: 'ORGANIZATION', title: 'Lista Coop', orientative_template: true, subjects: [sujeto], ...over }) as DdContent['profiles']['legal_profile'];
+  const plataforma = SYNTHETIC.profiles.legal_profile!;
+  const con = (lp: DdContent['profiles']['legal_profile'], extra: Record<string, unknown> = {}) =>
+    ({ ...SYNTHETIC, profiles: { ...SYNTHETIC.profiles, legal_profile: lp, ...extra } }) as DdContent;
+  const req = (c: DdContent, code: string) => evaluateRequirements(c).find((r) => r.code === code)!;
+
+  it('revisada y publicada por la organización, completa y con el sujeto resuelto: MET, diciendo que no acredita cumplimiento', () => {
+    const r = req(con(lista(), { platform_legal_profile: plataforma }), 'LEGAL_PROFILE');
+    expect(r.status).toBe('MET');
+    expect(r.detail).toMatch(/Lista de verificación legal «Lista Coop»/);
+    expect(r.detail).toMatch(/no acredita cumplimiento legal/);
+    expect(r.detail).toMatch(/plantilla orientativa/);
+  });
+
+  it('lista PARCIAL o sujeto sin resolver: no cumple', () => {
+    expect(req(con(lista({ scope: 'PARTIAL', pending_matters: ['TAX'] }), { platform_legal_profile: plataforma }), 'LEGAL_PROFILE').status).toBe('PENDING');
+    expect(req(con(lista({ subjects: [{ ...sujeto, unresolved: ['TENENCIA-USO'] }] }), { platform_legal_profile: plataforma }), 'LEGAL_PROFILE').status).toBe('PENDING');
+    expect(req(con(lista({ subjects: [{ ...sujeto, not_satisfied: ['TRABAJO'] }] }), { platform_legal_profile: plataforma }), 'LEGAL_PROFILE').status).toBe('INVALID');
+  });
+
+  it('el catálogo de riesgo sigue resolviendo contra el perfil de PLATAFORMA, no contra la lista propia', () => {
+    expect(req(con(lista(), { platform_legal_profile: plataforma }), 'RISK_CATALOG_APPROVED').status).toBe('MET');
+    expect(req(con(lista(), { platform_legal_profile: null }), 'RISK_CATALOG_APPROVED').status).toBe('PENDING');
+  });
+
+  it('sin lista propia el contenido no cambia: el perfil de plataforma rige como antes', () => {
+    expect(req(SYNTHETIC, 'LEGAL_PROFILE').detail).toMatch(/^Perfil 9\.9\.9 completo y revisado/);
+    expect('platform_legal_profile' in SYNTHETIC.profiles).toBe(false);
+  });
+});

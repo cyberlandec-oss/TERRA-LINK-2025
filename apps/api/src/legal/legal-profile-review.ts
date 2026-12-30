@@ -62,7 +62,7 @@ export class LegalProfileReviewService {
   /** Todas las versiones con sus fuentes, su revisión vigente, su historial y la consecuencia técnica actual (elegibilidad). */
   async list(user: AuthUser) {
     this.authz.requirePlatform(user, 'legal_profile:record_review');
-    const versions = await this.db.selectFrom('legal_profile_versions').selectAll().orderBy('version', 'desc').execute();
+    const versions = await this.db.selectFrom('legal_profile_versions').selectAll().where('organization_id', 'is', null).orderBy('version', 'desc').execute();
     const sources = await this.db.selectFrom('legal_profile_sources').select(['version', 'code', 'title', 'publication', 'url', 'file_sha256']).execute();
     const reviews = (await sql<ReviewRow>`
       SELECT r.id, r.version, r.decision, r.reviewer_name, r.reviewer_capacity, r.reviewed_on, r.basis, r.decided_at, u.first_name, u.last_name
@@ -95,7 +95,7 @@ export class LegalProfileReviewService {
       if (prior.version !== dto.version || prior.decision !== dto.decision) throw conflict('OPERATION_ID_REUSED', 'Ese identificador de operación ya se usó con otro contenido.');
       return { replayed: true, review: prior };
     }
-    const v = await this.db.selectFrom('legal_profile_versions').select(['version']).where('version', '=', dto.version).executeTakeFirst();
+    const v = await this.db.selectFrom('legal_profile_versions').select(['version']).where('version', '=', dto.version).where('organization_id', 'is', null).executeTakeFirst();
     if (!v) throw new AppError(422, 'LEGAL_PROFILE_UNKNOWN', 'Esa versión de perfil jurídico no existe: una revisión se registra sobre una versión exacta.', [{ field: 'version', reason: 'UNKNOWN' }]);
     const hoy = new Date().toISOString().slice(0, 10);
     const maniana = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);

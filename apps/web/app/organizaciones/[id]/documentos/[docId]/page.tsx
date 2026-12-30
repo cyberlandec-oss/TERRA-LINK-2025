@@ -42,7 +42,7 @@ export default function DocumentDetailPage() {
         <h2 id="versions-h">Versiones</h2>
         <ol className="plain" aria-label="Versiones del documento">
           {d.versions.map((v) => <VersionItem key={v.id} v={v} canReview={ws.can('document:review')} canUpload={ws.can('document:upload')}
-            extractionHref={ws.can('document:read') ? `/organizaciones/${orgId}/documentos/${d.id}/extraccion/${v.id}` : null}
+            extractionHref={ws.can('document:read') && d.content_access !== 'RESTRICTED' ? `/organizaciones/${orgId}/documentos/${d.id}/extraccion/${v.id}` : null}
             onDownload={() => act(() => apiDownload(`${base}/versions/${v.id}/content`, v.file_name ?? 'documento'), `Versión ${v.version_number} descargada.`)}
             onRetry={() => act(() => api(`${base}/versions/${v.id}/scan`, { method: 'POST' }), 'Análisis reintentado.')}
             onReview={(decision, reason) => act(() => api(`${base}/versions/${v.id}/reviews`, { method: 'POST', body: { decision, reason } }), 'Revisión registrada para esta versión.')} />)}

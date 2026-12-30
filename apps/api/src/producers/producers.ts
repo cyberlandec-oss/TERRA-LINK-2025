@@ -17,6 +17,7 @@ import { EVENT_STORE, type EventConsumer, type EventStore } from '../events/even
 import { permissionsForRoles } from '../authz/catalog';
 import { PII_CIPHER, PiiCipher, normalizeDocumentNumber, producerAad, versionAad } from '../crypto/pii';
 import { ProducerMatchingService } from './matching';
+import { TokenScope } from '../auth/pat';
 
 // P0-004 — Productor (RF-04). Alcance:
 // - producer:read ve todos los productores de la organización; producer:read_assigned solo los
@@ -805,6 +806,7 @@ export class ProducersController {
     return this.service.list(user, orgId, q);
   }
 
+  @TokenScope('mcp:read')
   @Get('summary')
   summary(@CurrentUser() user: AuthUser, @Param('orgId', ParseUUIDPipe) orgId: string) {
     return this.service.summary(user, orgId);

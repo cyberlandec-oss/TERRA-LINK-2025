@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ApiError, ROLE_LABELS, api, apiDownload } from '../../../../../lib/api';
 import { useWorkspace } from '../../../../../lib/workspace';
 import { Alert, Breadcrumb, ErrorPanel, Loading, PageHeader, StatusBadge } from '../../../../../lib/ui';
+import { ReferenciaDeEntidad } from '../../../../../lib/public-reference';
 import { ErrorDetails } from '../../../../../lib/deliveries';
 import { DD_PROCESS, READINESS_TONE, REQ_STATUS } from '../../../../../lib/dd';
 import { GeoEvaluationPanel } from '../../../../../lib/geo-eval-panel';
@@ -21,6 +22,7 @@ interface Snapshot {
     plots: Array<{ production_country?: { declaration_number: number; country: string | null; declared_at: string }; plot_id: string; plot_code: string; version_number: number | null; geometry_type: string | null; geometry_hash: string | null; gis_status: string | null; geometry: unknown }>;
     quality: Array<{ reception_id: string; delivery_code: string; decision: string }>;
     documents: Array<{ version_id: string; title: string; version_number: number; sha256: string; used_by: string; reference: string }>;
+    organization_documents?: Array<{ version_id: string; title: string; document_type: string; version_number: number; sha256: string; expired: boolean; review: 'ACCEPTED' | 'REJECTED' | 'PENDING_REVIEW' }>;
     evidence: Array<{ id: string; claim_type: string; status: string }>;
     risk: null | { evaluation_number: number; rule_set_version: string; rule_set_approval: string; technical_result: string; conclusion: string; review_process: string; is_current: boolean };
     mitigations: Array<{ id: string; factor_code: string; status: string }>;
@@ -33,7 +35,8 @@ interface Snapshot {
   submission: { status: string; note: string }; exports: Exp[];
   actions: { start_review: boolean; return: boolean; approve: boolean; approve_blocked_reason: string | null; export_internal: boolean; export_package: boolean; export_package_blocked_reason: string | null };
 }
-interface DdCase { id: string; case_number: string; subject: { code: string; id: string }; scope_note: string; created_by: string; latest: Snapshot | null; history: Array<{ id: string; snapshot_number: number; readiness_label: string; captured_at: string; content_hash: string }>; actions: { snapshot: boolean } }
+interface DdCase { id: string; case_number: string; subject: { code: string; id: string }; scope_note: string; created_by: string; latest: Snapshot | null;
+  dispatches?: Array<{ shipment_id: string; shipment_code: string; dispatch_at: string; snapshot_number: number }>; history: Array<{ id: string; snapshot_number: number; readiness_label: string; captured_at: string; content_hash: string }>; actions: { snapshot: boolean } }
 
 // Declarado / desconocido / sin declarar: tres cosas distintas. La fecha de entrega o de recepción nunca sustituye a la cosecha, ni la organización al país de producción.
 const cosechaDe = (h?: { precision: string; start: string | null; end: string | null; correction_number: number }) => {
@@ -108,7 +111,20 @@ export default function DdCasePage() {
     <>
       <Breadcrumb items={[...crumbs, { label: d.case_number }]} />
       <PageHeader title={`Expediente ${d.case_number}`} meta={<>Lote {d.subject.code} · {s ? <StatusBadge tone={READINESS_TONE[s.readiness.effective]}>{s.readiness.label}</StatusBadge> : 'Sin instantánea'}</>} />
-      <Alert tone="info">Preparación interna, paquete generado y presentación ante un sistema externo son hechos distintos. Presentación oficial: <strong>no presentada</strong> (sin integración).</Alert>
+      <Alert tone="info">Preparación interna y paquete generado no son una DDS. <strong>La DDS la presenta el operador de la UE</strong> (normalmente el importador) en su propio sistema, con el paquete y el GeoJSON que se descargan aquí; Terra Link no presenta DDS.</Alert>
+      {d.dispatches && d.dispatches.length > 0 && (
+        <Alert tone="valid" title="Lote despachado con un expediente aprobado">
+          {d.dispatches.map((x) => (
+            <p key={x.shipment_id}>
+              Despachado en <Link href={`/organizaciones/${orgId}/embarques/${x.shipment_id}`}>{x.shipment_code}</Link> el {new Date(x.dispatch_at).toLocaleString('es-EC')},
+              acreditado con la <strong>instantánea {x.snapshot_number}</strong> (lista y aprobada).
+            </p>
+          ))}
+          {s && d.dispatches.every((x) => x.snapshot_number !== s.snapshot_number) && (
+            <p>La instantánea {s.snapshot_number} se capturó después del despacho y refleja el estado actual del lote (por ejemplo, sin existencias): no cambia lo ya despachado.</p>
+          )}
+        </Alert>
+      )}
       {notice && <Alert tone="valid">{notice}</Alert>}
       {actionError && <><ErrorPanel error={actionError} /><ErrorDetails details={actionError.body.details} /></>}
       <section className="card" aria-labelledby="dd-data">
@@ -157,6 +173,13 @@ export default function DdCasePage() {
           {s.content.documents.length === 0 ? <p className="muted">Sin documentos en el expediente.</p> : (
             <ul className="plain" aria-label="Documentos del expediente">{s.content.documents.map((x) => <li key={`${x.used_by}${x.version_id}${x.reference}`}>{x.title} · versión {x.version_number} · {x.used_by === 'DELIVERY_SUPPORT' ? `soporte de ${x.reference}` : `soporte de mitigación ${x.reference}`} · <code className="hash">{x.sha256.slice(0, 16)}</code></li>)}</ul>
           )}
+          {s.content.organization_documents && (
+            <>
+              <h3>Documentos de la organización (informativos)</h3>
+              <ul className="plain" aria-label="Documentos de la organización en el expediente">{s.content.organization_documents.map((x) => <li key={x.version_id}>{x.title} · versión {x.version_number} · {x.review === 'ACCEPTED' ? 'aceptado por una persona' : x.review === 'REJECTED' ? 'rechazado' : 'pendiente de revisión'}{x.expired ? ' · vencido' : ''} · <code className="hash">{x.sha256.slice(0, 16)}</code></li>)}</ul>
+              <p className="field-help">No son requisitos del expediente ni cuentan para «preparado»: se referencian por versión exacta. Un documento aportado no prueba cumplimiento.</p>
+            </>
+          )}
           <p className="field-help">{s.content.evidence.length} evidencia(s) registrada(s) en el grafo; sin perfil jurídico no hay lista de evidencias exigibles.</p>
         </section>
         <section className="card" aria-labelledby="dd-rev">
@@ -182,9 +205,9 @@ export default function DdCasePage() {
             <li><strong>Instantánea</strong>: fuente inmutable con manifiesto de versiones y hashes.</li>
             <li><strong>Borrador interno</strong>: para revisión; puede omitir contenido por alcance de quien exporta (lo declara).</li>
             <li><strong>Paquete final</strong>: exige preparación aprobada y alcance completo; nunca se exporta incompleto.</li>
-            <li><strong>Presentación oficial</strong>: no implementada.</li>
+            <li><strong>DDS</strong>: la presenta el importador (operador de la UE) en su sistema; Terra Link no la presenta.</li>
           </ul>
-          <p className="field-help">Pendiente en todo paquete: los archivos no se incluyen (solo versión y SHA-256) y los campos del perfil destino no están definidos.</p>
+          <p className="field-help">Pendiente en todo paquete: los archivos no se incluyen (solo versión y SHA-256) y el paquete no reproduce el formulario de la DDS, que completa el importador. La geolocalización en el formato del sistema de la UE se descarga aparte («GeoJSON para el importador»).</p>
           <p className="field-help">El paquete se genera desde la instantánea {s.snapshot_number} (<code className="hash">{s.content_hash.slice(0, 16)}</code>), no desde datos en curso. {s.submission.note}</p>
           {s.actions.export_internal && (
             <div className="actions">
@@ -196,8 +219,12 @@ export default function DdCasePage() {
           {s.exports.length === 0 ? <p className="muted">Sin paquetes generados.</p> : (
             <ul className="plain" aria-label="Paquetes generados">{s.exports.map((x) => (
               <li key={x.id}>{x.label} · {x.exported_by} · {new Date(x.exported_at).toLocaleString('es-EC')} · <code className="hash">{x.package_hash.slice(0, 16)}</code> · no presentado
-                {s.actions.export_internal && <> <button type="button" className="secondary inline" onClick={() => void run(() => apiDownload(`${base}/dd-exports/${x.id}/download`, `${d.case_number}.json`), 'Paquete descargado. Descargar no es presentar una DDS.')}>Descargar</button></>}</li>
+                {s.actions.export_internal && <> <button type="button" className="secondary inline" onClick={() => void run(() => apiDownload(`${base}/dd-exports/${x.id}/download`, `${d.case_number}.json`), 'Paquete descargado. Descargar no es presentar una DDS.')}>Descargar</button>
+                  {x.kind === 'DD_PACKAGE' && <> <button type="button" className="secondary inline" aria-describedby="dd-geojson-help" onClick={() => void run(() => apiDownload(`${base}/dd-exports/${x.id}/geojson`, `${d.case_number}-geolocalizacion.geojson`), 'GeoJSON descargado. Cargarlo en la DDS lo hace el operador de la UE; descargarlo no es presentar nada.')}>Descargar GeoJSON para el importador</button></>}</>}</li>
             ))}</ul>
+          )}
+          {s.exports.some((x) => x.kind === 'DD_PACKAGE') && (
+            <p id="dd-geojson-help" className="field-help">El GeoJSON reúne la geolocalización de las parcelas de origen del lote, tomada de la misma instantánea del paquete: una parcela por elemento, coordenadas [longitud, latitud] con 6 decimales, código de parcela como lugar de producción, país solo si está declarado y superficie solo en los puntos. No incluye nombres de productores. Está preparado para que el importador lo cargue en su DDS; Terra Link no lo ha probado contra el sistema de la UE.</p>
           )}
         </section>
       </>}
@@ -207,6 +234,7 @@ export default function DdCasePage() {
           <ol className="plain" aria-label="Instantáneas del expediente">{d.history.map((h) => <li key={h.id}>Instantánea {h.snapshot_number}: {h.readiness_label} al capturar · {new Date(h.captured_at).toLocaleString('es-EC')} · <code className="hash">{h.content_hash.slice(0, 16)}</code></li>)}</ol>
         </section>
       )}
+      {d.latest && <ReferenciaDeEntidad orgId={orgId} tipo="DD_SNAPSHOT" id={d.latest.id} titulo={`Referencia pública y QR de la instantánea ${d.latest.snapshot_number}`} />}
     </>
   );
 }

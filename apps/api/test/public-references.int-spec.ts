@@ -242,6 +242,24 @@ describeDb('RF-47 referencia pública: emisión, unicidad entre tipos, estabilid
     await resolve(refSnap, TEC).expect(404); // pero dd:read sigue sin tenerlo
   });
 
+  it('Q4 la pantalla obtiene la referencia de SU entidad con la misma autorización; lo ajeno o fuera de alcance, opaco', async () => {
+    const de = (o: string, tipo: string, id: string, actor: string) => http().get(`${base(o)}/public-references/${tipo}/${id}`).set(as(actor));
+    // Control autorizado: entrega, parcela e instantánea devuelven exactamente la referencia registrada.
+    for (const [tipo, id] of [['DELIVERY', delivery], ['PLOT', plot], ['DD_SNAPSHOT', snap1], ['LOT', lot]] as const) {
+      const r = (await de(orgA, tipo, id, ADMIN).expect(200)).body;
+      expect(r).toEqual({ reference: await refOf(tipo, id), entity_type: tipo });
+    }
+    // Otra organización (por su propia URL o por la ajena), tipo desconocido, id inválido y sin permiso: misma respuesta opaca.
+    const opaca = (await de(orgA, 'LOT', lot, ADMIN_B).expect(404)).body.error.code;
+    expect((await de(orgB, 'LOT', lot, ADMIN_B).expect(404)).body.error.code).toBe(opaca);
+    expect((await de(orgA, 'USER', lot, ADMIN).expect(404)).body.error.code).toBe(opaca);
+    expect((await de(orgA, 'LOT', 'no-es-uuid', ADMIN).expect(404)).body.error.code).toBe(opaca);
+    expect((await de('no-es-uuid', 'LOT', lot, ADMIN).expect(404)).body.error.code).toBe(opaca);
+    expect((await de(orgA, 'DD_SNAPSHOT', snap1, EXPORT).expect(404)).body.error.code).toBe(opaca); // sin dd:read
+    await de(orgA, 'LOT', lot, EXPORT).expect(200);                                                   // con lot:read sí
+    await http().get(`${base(orgA)}/public-references/LOT/${lot}`).expect(401);
+  });
+
   it('un rol retirado deja de resolver', async () => {
     const refLot = (await refOf('LOT', lot))!;
     await resolve(refLot, AUD).expect(200);

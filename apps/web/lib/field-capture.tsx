@@ -26,6 +26,7 @@ export function FieldCapture({ orgId, plot, onChanged }: { orgId: string; plot: 
   // retoma ese método al recargar (el servidor guarda ese trabajo; elegir el método de nuevo no debe ser un obstáculo).
   useEffect(() => {
     let vivo = true;
+    if (plot.offline_local) return; // registrada sin señal: el servidor todavía no la conoce
     const base = `/api/v1/organizations/${orgId}/plots/${plot.id}`;
     (async () => {
       try {
@@ -38,7 +39,7 @@ export function FieldCapture({ orgId, plot, onChanged }: { orgId: string; plot: 
       } catch { /* idem */ }
     })();
     return () => { vivo = false; };
-  }, [orgId, plot.id]);
+  }, [orgId, plot.id, plot.offline_local]);
 
   // Centro del croquis: la geometría vigente si la hay (para corregirla), si no el croquis arranca en Ecuador.
   const center = useMemo(() => {
@@ -47,12 +48,13 @@ export function FieldCapture({ orgId, plot, onChanged }: { orgId: string; plot: 
     return { lon: pts.reduce((a, p) => a + p.lon, 0) / pts.length, lat: pts.reduce((a, p) => a + p.lat, 0) / pts.length };
   }, [plot.current_version]);
 
-  const options: Array<{ id: Method; label: string; help: string }> = [
+  const allOptions: Array<{ id: Method; label: string; help: string }> = [
     { id: 'BROWSER', label: t('Ubicación del navegador'), help: t('Un punto con la ubicación que informa este navegador') },
     { id: 'MANUAL', label: t('Escribir o dibujar'), help: t('Coordenadas escritas o un croquis, para un punto o un polígono') },
     { id: 'POLYGON', label: t('Polígono por vértices'), help: t('Recorrer el borde y guardar cada esquina') },
     { id: 'FILE', label: t('Importar GeoJSON'), help: t('Un archivo con el polígono de la parcela') },
   ];
+  const options = allOptions.filter((o) => !plot.offline_local || o.id === 'BROWSER' || o.id === 'POLYGON'); // sin servidor: los métodos que se guardan en el teléfono
 
   return (
     <div className="field-capture">
@@ -66,9 +68,9 @@ export function FieldCapture({ orgId, plot, onChanged }: { orgId: string; plot: 
         ))}
       </div>
       <p className="muted">{options.find((o) => o.id === method)!.help}.</p>
-      {method === 'BROWSER' && <LocationCapture orgId={orgId} plotId={plot.id} rowVersion={plot.row_version} onSaved={onChanged} existing={positions(plot.current_version?.geometry ?? null)} />}
+      {method === 'BROWSER' && <LocationCapture orgId={orgId} plotId={plot.id} plotLabel={plot.plot_code} offlineOnly={!!plot.offline_local} rowVersion={plot.row_version} onSaved={onChanged} existing={positions(plot.current_version?.geometry ?? null)} />}
       {method === 'MANUAL' && <ManualCapture orgId={orgId} plotId={plot.id} rowVersion={plot.row_version} hasGeometry={hasGeometry} initialCenter={center} onSaved={onChanged} />}
-      {method === 'POLYGON' && <PolygonCapture orgId={orgId} plotId={plot.id} plotVersion={plot.row_version} onConfirmed={onChanged} />}
+      {method === 'POLYGON' && <PolygonCapture orgId={orgId} plotId={plot.id} plotLabel={plot.plot_code} offlineOnly={!!plot.offline_local} plotVersion={plot.row_version} onConfirmed={onChanged} />}
       {method === 'FILE' && <GeometryImport orgId={orgId} plotId={plot.id} plotVersion={plot.row_version} onConfirmed={onChanged} />}
     </div>
   );

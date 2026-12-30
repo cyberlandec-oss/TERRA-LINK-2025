@@ -25,7 +25,8 @@ export async function reviewDeliveries({ browser, BASE, accounts, DEMO_ORGS, org
   {
     const { ctx, page } = await loginAs(acc('admin.cooperativa'));
     await list(page);
-    await page.getByRole('row', { name: /DEMO-RV-001/ }).getByRole('link').first().click();
+    // La entrega de la semilla, no «la primera de DEMO-RV-001»: las pruebas posteriores añadieron entregas del mismo productor.
+    await page.getByRole('row', { name: /ENT-2026-00001/ }).getByRole('link').first().click();
     await page.getByRole('heading', { name: /Entrega ENT-/ }).waitFor({ timeout: 15000 });
     const text = await page.locator('main').innerText();
     await page.screenshot({ path: join(shots, 'entregas--admin-detalle.png'), fullPage: true });
@@ -93,7 +94,7 @@ export async function reviewDeliveries({ browser, BASE, accounts, DEMO_ORGS, org
       await page.getByText('Aún no hay entregas a tu alcance.').or(page.getByRole('table', { name: 'Entregas' })).first().waitFor({ timeout: 15000 });
       const acopioEmpty = await page.getByText('Aún no hay entregas a tu alcance.').count();
       await list(page);
-      await page.getByRole('row', { name: /DEMO-RV-001/ }).getByRole('link').first().click();
+      await page.getByRole('row', { name: /ENT-2026-00001/ }).getByRole('link').first().click();
       await page.getByRole('heading', { name: /Entrega ENT-/ }).waitFor({ timeout: 15000 });
       const rec = page.getByRole('article', { name: 'Recepción 1' });
       const receive = await page.getByRole('button', { name: 'Revisar recepción' }).count();

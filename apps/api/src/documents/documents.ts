@@ -29,7 +29,9 @@ import { hasImageMetadata } from '../sync/image-metadata';
 // Pendiente, fallido o infectado nunca es disponible; una versión nueva no hereda revisiones.
 
 type Db = Kysely<Database> | Transaction<Database>;
-type OwnerType = 'producer' | 'plot' | 'delivery';
+type OwnerType = 'producer' | 'plot' | 'delivery' | 'shipment' | 'organization';
+/** Tipos que quien tiene solo `document:upload_delivery_support` puede aportar (soportes de entrega). */
+const DELIVERY_SUPPORT_TYPES = ['DELIVERY_SUPPORT'];
 interface UploadedFileLike { buffer: Buffer; originalname?: string; mimetype?: string; size: number }
 const docKey = (orgId: string, versionId: string) => `organizations/${orgId}/documents/${versionId}.bin`;
 
@@ -62,11 +64,11 @@ class ReviewDto {
   @ApiProperty() @IsString() @Length(3, 500) reason!: string;
 }
 class LinkDto {
-  @ApiProperty({ enum: ['producer', 'plot', 'delivery'] }) @IsIn(['producer', 'plot', 'delivery']) entity_type!: OwnerType;
+  @ApiProperty({ enum: ['producer', 'plot', 'delivery', 'shipment', 'organization'] }) @IsIn(['producer', 'plot', 'delivery', 'shipment', 'organization']) entity_type!: OwnerType;
   @ApiProperty() @IsUUID() entity_id!: string;
 }
 class ListQuery {
-  @IsOptional() @IsIn(['producer', 'plot']) owner_type?: 'producer' | 'plot';
+  @IsOptional() @IsIn(['producer', 'plot', 'shipment', 'organization']) owner_type?: 'producer' | 'plot' | 'shipment' | 'organization';
   @IsOptional() @IsUUID() owner_id?: string;
   @IsOptional() @IsString() @Length(1, 40) document_type?: string;
 }
@@ -89,18 +91,46 @@ export class DocumentsService {
 
   private has(ctx: TenantContext, p: string) { return (ctx.permissions as string[]).includes(p); }
 
-  private async ctx(user: AuthUser, orgId: string, perm: 'document:read' | 'document:upload' | 'document:review', mutation: boolean) {
+  /**
+   * `shipmentAlt`: para APORTAR, quien tiene el permiso acotado `shipment:attach_document` (exportador) puede entrar, pero solo sirve sobre un embarque:
+   * `uploadOwnerGuard` rechaza cualquier otro titular si no tiene `document:upload`.
+   */
+  private async ctx(user: AuthUser, orgId: string, perm: 'document:read' | 'document:upload' | 'document:review', mutation: boolean, uploadAlt = false) {
     const ctx = await this.authz.tenantContext(user, orgId);
     if (!ctx) throw notFound();
-    if (!this.has(ctx, perm)) throw forbidden();
+    if (!this.has(ctx, perm) && !(uploadAlt && (this.has(ctx, 'shipment:attach_document') || this.has(ctx, 'document:upload_delivery_support')))) throw forbidden();
     if (mutation && ctx.organizationStatus !== 'ACTIVE') throw forbidden('ORGANIZATION_SUSPENDED', 'La organización está suspendida; no admite nuevas operaciones.');
     return ctx;
   }
 
   /** Alcance sobre la entidad titular o vinculada (404 si está fuera de alcance o es ajena). */
-  private async entityScope(db: Db, ctx: TenantContext, type: OwnerType, id: string, kind: 'read' | 'update') {
+  private async entityScope(db: Db, ctx: TenantContext, type: OwnerType, id: string, kind: 'read' | 'update' | 'support') {
     // Un documento NO es titularidad de una entrega: se aporta al productor (o a la parcela de origen) y la entrega lo VINCULA como soporte (`POST /deliveries/:id/supports`).
     if (type === 'delivery') throw new AppError(422, 'ENTITY_TYPE_NOT_AVAILABLE', 'Los soportes de una entrega se aportan al productor o a su parcela de origen (tipo «Soporte de entrega») y se vinculan desde la entrega; una entrega no es titular de documentos.', [{ field: 'entity_type', reason: 'NOT_AVAILABLE' }]);
+    // Documentos de exportación: titular = embarque PROPIO de la organización. Leer exige `shipment:read`; aportar, gestionar el embarque o el permiso acotado de exportación.
+    if (type === 'shipment') {
+      const permitido = kind === 'read' ? this.has(ctx, 'shipment:read') : (this.has(ctx, 'shipment:manage') || this.has(ctx, 'shipment:attach_document'));
+      if (!permitido) throw forbidden();
+      const s = await db.selectFrom('shipments').select('id').where('organization_id', '=', ctx.organizationId).where('id', '=', id).executeTakeFirst();
+      if (!s) throw notFound();
+      return;
+    }
+    // Documentos de la organización exportadora (RUC, SURO, Agrocalidad, IESS, impuestos): el titular es la propia organización. Verlos exige
+    // lectura de debida diligencia o de embarques (EUDR, auditor, exportación, administración); aportarlos, administrar la organización.
+    if (type === 'organization') {
+      if (id !== ctx.organizationId) throw notFound();
+      const permitido = kind === 'read' ? (this.has(ctx, 'dd:read') || this.has(ctx, 'shipment:manage')) : kind === 'update' && this.has(ctx, 'organization:update');
+      if (!permitido) throw forbidden();
+      return;
+    }
+    // Soporte de entrega aportado por quien solo tiene `document:upload_delivery_support` (operador de recepción): no lee ni modifica al productor ni a la parcela;
+    // basta que el titular exista en SU organización. Solo se llega aquí con ese permiso y para tipos de soporte de entrega (`uploadOwnerGuard`).
+    if (kind === 'support') {
+      const tabla = type === 'producer' ? 'producers' : 'plots';
+      const fila = await db.selectFrom(tabla).select('id').where('organization_id', '=', ctx.organizationId).where('id', '=', id).executeTakeFirst();
+      if (!fila) throw notFound();
+      return;
+    }
     if (type === 'producer') {
       try { await this.producers.load(db, ctx, id, kind); } catch (e) {
         // Aportar un documento a SU PROPIO productor no modifica el registro del productor: el productor vinculado (producer:read_own) no tiene producer:update_own, pero sí document:upload (docs/07: documentos propios). Solo con el vínculo propio y nunca por un permiso amplio.
@@ -111,7 +141,21 @@ export class DocumentsService {
     else await this.plots.load(db, ctx, id, kind);
   }
 
-  private async loadDoc(db: Db, ctx: TenantContext, id: string, kind: 'read' | 'update', lock = false) {
+  /** Sin `document:upload` solo se aporta a un embarque (permiso acotado de exportación); nunca a un productor ni a una parcela. */
+  private uploadOwnerGuard(ctx: TenantContext, ownerType: OwnerType, documentType?: string) {
+    if (ownerType === 'shipment') return;
+    if (this.has(ctx, 'document:upload')) return;
+    // Operador de recepción: solo soportes de entrega, sobre el productor o la parcela de origen (nunca la organización).
+    if (this.has(ctx, 'document:upload_delivery_support') && (ownerType === 'producer' || ownerType === 'plot') && documentType && DELIVERY_SUPPORT_TYPES.includes(documentType)) return;
+    throw forbidden();
+  }
+
+  /** Quien solo puede aportar soportes de entrega no modifica al productor ni a la parcela: basta su alcance de lectura. */
+  private uploadScopeKind(ctx: TenantContext, ownerType: OwnerType): 'support' | 'update' {
+    return (ownerType === 'producer' || ownerType === 'plot') && !this.has(ctx, 'document:upload') ? 'support' : 'update';
+  }
+
+  private async loadDoc(db: Db, ctx: TenantContext, id: string, kind: 'read' | 'update' | 'support', lock = false) {
     let q = db.selectFrom('documents').selectAll().where('organization_id', '=', ctx.organizationId).where('id', '=', id);
     if (lock) q = q.forUpdate();
     const d = await q.executeTakeFirst();
@@ -203,8 +247,12 @@ export class DocumentsService {
   }
 
   async types(user: AuthUser, orgId: string) {
-    await this.ctx(user, orgId, 'document:read', false);
-    return { types: await this.db.selectFrom('document_types').selectAll().orderBy('code').execute(), limits: { max_bytes: this.config.documents.maxBytes, formats: ALLOWED_MIME } };
+    const ctx = await this.ctx(user, orgId, 'document:read', false, true);
+    // Quien solo aporta soportes de entrega (sin lectura de documentos) recibe únicamente ese tipo y los límites de carga.
+    const soloSoporte = !this.has(ctx, 'document:read');
+    let q = this.db.selectFrom('document_types').selectAll().orderBy('code');
+    if (soloSoporte) q = q.where('code', 'in', DELIVERY_SUPPORT_TYPES);
+    return { types: await q.execute(), limits: { max_bytes: this.config.documents.maxBytes, formats: ALLOWED_MIME } };
   }
 
   async list(user: AuthUser, orgId: string, q: ListQuery) {
@@ -230,24 +278,26 @@ export class DocumentsService {
 
   /** Alta de documento (versión 1) o de una versión nueva. Staging del objeto + compensación. */
   async upload(user: AuthUser, orgId: string, body: Record<string, string>, file: UploadedFileLike | undefined, documentId: string | null, requestId?: string) {
-    const ctx = await this.ctx(user, orgId, 'document:upload', true);
+    const ctx = await this.ctx(user, orgId, 'document:upload', true, true);
     const operationId = body.operation_id;
     if (!operationId || !/^[0-9a-f-]{36}$/i.test(operationId)) throw new AppError(400, 'VALIDATION_FAILED', 'operation_id es obligatorio (UUID).', [{ field: 'operation_id', reason: 'REQUIRED_UUID' }]);
     const meta = this.parseMeta(body);
     let type: { code: string; allowed_owner_types: string[] } | undefined;
     let ownerType: OwnerType; let ownerId: string; let title = '';
     if (documentId) {
-      const d = await this.loadDoc(this.db, ctx, documentId, 'update');
+      const d = await this.loadDoc(this.db, ctx, documentId, this.has(ctx, 'document:upload') || this.has(ctx, 'shipment:attach_document') ? 'update' : 'support');
       ownerType = d.owner_type as OwnerType; ownerId = d.owner_id;
+      this.uploadOwnerGuard(ctx, ownerType, d.document_type);
     } else {
       type = await this.db.selectFrom('document_types').select(['code', 'allowed_owner_types']).where('code', '=', body.document_type ?? '').executeTakeFirst();
       if (!type) throw new AppError(422, 'DOCUMENT_TYPE_UNKNOWN', 'Tipo de documento no admitido.', [{ field: 'document_type', reason: 'UNKNOWN' }]);
       ownerType = body.owner_type as OwnerType; ownerId = body.owner_id;
-      if (!['producer', 'plot', 'delivery'].includes(ownerType) || !/^[0-9a-f-]{36}$/i.test(ownerId ?? '')) throw new AppError(400, 'VALIDATION_FAILED', 'Indica el titular del documento.', [{ field: 'owner_id', reason: 'REQUIRED' }]);
+      if (!['producer', 'plot', 'delivery', 'shipment', 'organization'].includes(ownerType) || !/^[0-9a-f-]{36}$/i.test(ownerId ?? '')) throw new AppError(400, 'VALIDATION_FAILED', 'Indica el titular del documento.', [{ field: 'owner_id', reason: 'REQUIRED' }]);
+      this.uploadOwnerGuard(ctx, ownerType, type.code);
       if (!type.allowed_owner_types.includes(ownerType)) throw new AppError(422, 'OWNER_TYPE_NOT_ALLOWED', 'Este tipo de documento no admite ese titular.', [{ field: 'owner_type', reason: 'NOT_ALLOWED' }]);
       title = (body.title ?? '').trim();
       if (title.length < 1 || title.length > 160) throw new AppError(400, 'VALIDATION_FAILED', 'Indica un título (1–160).', [{ field: 'title', reason: 'REQUIRED' }]);
-      await this.entityScope(this.db, ctx, ownerType, ownerId, 'update');
+      await this.entityScope(this.db, ctx, ownerType, ownerId, this.uploadScopeKind(ctx, ownerType));
     }
     if (!file || !file.buffer?.length) throw new AppError(400, 'VALIDATION_FAILED', 'Adjunta un archivo.', [{ field: 'file', reason: 'REQUIRED' }]);
     if (file.buffer.length > this.config.documents.maxBytes) throw new AppError(422, 'FILE_TOO_LARGE', `El archivo supera el límite de ${this.config.documents.maxBytes} bytes.`, [{ field: 'file', reason: 'TOO_LARGE' }]);
@@ -294,9 +344,10 @@ export class DocumentsService {
       docId = await this.db.transaction().execute(async (trx) => {
         // Revalidación dentro de la transacción: membresía, organización y alcance pueden haber cambiado.
         const fresh = await this.authz.tenantContext(user, orgId);
-        if (!fresh || !this.has(fresh, 'document:upload')) throw forbidden();
+        if (!fresh || !(this.has(fresh, 'document:upload') || this.has(fresh, 'shipment:attach_document') || this.has(fresh, 'document:upload_delivery_support'))) throw forbidden();
+        this.uploadOwnerGuard(fresh, ownerType, typeCode);
         if (fresh.organizationStatus !== 'ACTIVE') throw forbidden('ORGANIZATION_SUSPENDED', 'La organización está suspendida; no admite nuevas operaciones.');
-        await this.entityScope(trx, fresh, ownerType, ownerId, 'update');
+        await this.entityScope(trx, fresh, ownerType, ownerId, this.uploadScopeKind(fresh, ownerType));
         // Cuota por organización, serializada por organización.
         await sql`SELECT id FROM organizations WHERE id = ${orgId} FOR UPDATE`.execute(trx);
         const used = await sql<{ n: string }>`SELECT coalesce(sum(size_bytes), 0)::text AS n FROM document_versions WHERE organization_id = ${orgId}`.execute(trx);
@@ -307,7 +358,7 @@ export class DocumentsService {
         let versionNumber = 1;
         let previous: string | null = null;
         if (documentId) {
-          doc = await this.loadDoc(trx, fresh, documentId, 'update', true);
+          doc = await this.loadDoc(trx, fresh, documentId, this.has(fresh, 'document:upload') || this.has(fresh, 'shipment:attach_document') ? 'update' : 'support', true);
           if (body.expected_version && Number(body.expected_version) !== Number(doc.row_version)) throw conflict('VERSION_CONFLICT', 'Otra persona subió una versión de este documento. Recarga.');
           const last = await trx.selectFrom('document_versions').select(sql<number>`coalesce(max(version_number), 0)::int`.as('n')).where('document_id', '=', documentId).executeTakeFirstOrThrow();
           versionNumber = last.n + 1;
@@ -381,8 +432,9 @@ export class DocumentsService {
   }
 
   async retryScan(user: AuthUser, orgId: string, documentId: string, versionId: string, requestId?: string) {
-    const ctx = await this.ctx(user, orgId, 'document:upload', true);
-    await this.loadDoc(this.db, ctx, documentId, 'update');
+    const ctx = await this.ctx(user, orgId, 'document:upload', true, true);
+    const doc = await this.loadDoc(this.db, ctx, documentId, 'update');
+    this.uploadOwnerGuard(ctx, doc.owner_type as OwnerType, doc.document_type);
     const v = await this.db.selectFrom('document_versions').select(['object_key', 'sha256']).where('organization_id', '=', orgId).where('document_id', '=', documentId).where('id', '=', versionId).executeTakeFirst();
     if (!v) throw notFound();
     const last = await this.db.selectFrom('document_version_scans').select('result').where('version_id', '=', versionId).orderBy('id', 'desc').limit(1).executeTakeFirst();
@@ -399,8 +451,10 @@ export class DocumentsService {
     const ctx = await this.ctx(user, orgId, 'document:review', true);
     await this.loadDoc(this.db, ctx, documentId, 'read');
     return this.db.transaction().execute(async (trx) => {
-      const v = await trx.selectFrom('document_versions').select('id').where('organization_id', '=', orgId).where('document_id', '=', documentId).where('id', '=', versionId).forUpdate().executeTakeFirst();
+      const v = await trx.selectFrom('document_versions').select(['id', 'uploaded_by']).where('organization_id', '=', orgId).where('document_id', '=', documentId).where('id', '=', versionId).forUpdate().executeTakeFirst();
       if (!v) throw notFound();
+      // Separación de funciones (decisión 2026-12-14, todos los titulares): quien aportó la versión no la acepta ni la rechaza; la revisa otra persona autorizada.
+      if (v.uploaded_by === user.id) throw forbidden('SELF_REVIEW_NOT_ALLOWED', 'Quien aportó esta versión no puede revisarla: la revisa otra persona autorizada.');
       const last = await trx.selectFrom('document_version_scans').select('result').where('version_id', '=', versionId).orderBy('id', 'desc').limit(1).executeTakeFirst();
       if (last?.result !== 'CLEAN') throw conflict('VERSION_NOT_AVAILABLE', 'Solo se revisa una versión disponible (análisis antimalware limpio).');
       await trx.insertInto('document_version_reviews').values({ organization_id: orgId, version_id: versionId, decision: dto.decision, reason: dto.reason.trim(), reviewer_id: user.id } as never).execute();
@@ -427,6 +481,79 @@ export class DocumentsService {
    */
   private personalContentAllowed(ctx: TenantContext, documentType: string): boolean {
     return this.has(ctx, 'producer:read_identity') || (documentType === 'FIELD_PHOTO' && this.has(ctx, 'document:read_field_photo_own'));
+  }
+
+  /**
+   * Lista de verificación «documentos para exportar» (decisión 2026-12-14). INFORMATIVA: orienta qué aportar y quién lo hace; no bloquea el
+   * despacho ni acredita cumplimiento. Los tipos son orientativos y la fuente del análisis es secundaria. Estado por documento a partir de la
+   * versión vigente: aceptada y vigente → ACCEPTED; vencida → EXPIRED; rechazada → REJECTED; el resto (sin revisar, análisis pendiente) → PENDING_REVIEW.
+   */
+  async exportChecklist(user: AuthUser, orgId: string) {
+    const ctx = await this.ctx(user, orgId, 'document:read', false);
+    if (!this.has(ctx, 'dd:read') && !this.has(ctx, 'shipment:manage')) throw forbidden();
+    type St = 'ACCEPTED' | 'PENDING_REVIEW' | 'REJECTED' | 'EXPIRED' | 'MISSING';
+    const rank: Record<St, number> = { ACCEPTED: 4, PENDING_REVIEW: 3, REJECTED: 2, EXPIRED: 1, MISSING: 0 };
+    const rows = (await sql<{ document_type: string; owner_type: string; owner_id: string; accepted: boolean; rejected: boolean; expired: boolean; days_left: number | null }>`
+      SELECT d.document_type, d.owner_type, d.owner_id,
+             (r.decision = 'ACCEPTED' AND s.result = 'CLEAN') AS accepted, (r.decision = 'REJECTED') AS rejected,
+             (v.expires_at IS NOT NULL AND v.expires_at < current_date) AS expired,
+             CASE WHEN v.expires_at IS NULL THEN NULL ELSE (v.expires_at - current_date)::int END AS days_left
+      FROM documents d JOIN document_versions v ON v.id = d.current_version_id
+      LEFT JOIN LATERAL (SELECT result FROM document_version_scans x WHERE x.version_id = v.id ORDER BY x.id DESC LIMIT 1) s ON TRUE
+      LEFT JOIN LATERAL (SELECT decision FROM document_version_reviews y WHERE y.version_id = v.id ORDER BY y.id DESC LIMIT 1) r ON TRUE
+      WHERE d.organization_id = ${orgId}`.execute(this.db)).rows;
+    const estado = (r: (typeof rows)[number]): St => r.expired ? 'EXPIRED' : r.accepted ? 'ACCEPTED' : r.rejected ? 'REJECTED' : 'PENDING_REVIEW';
+    const best = (list: typeof rows) => list.reduce<{ status: St; days_left: number | null }>((a, r) => { const st = estado(r); return rank[st] > rank[a.status] ? { status: st, days_left: r.days_left } : a; }, { status: 'MISSING', days_left: null });
+
+    const ORG: Array<{ code: string; label: string }> = [
+      { code: 'ORG_RUC', label: 'RUC de la organización' }, { code: 'ORG_SURO_REGISTRY', label: 'Registro SURO (MAG)' },
+      { code: 'ORG_AGROCALIDAD_REGISTRY', label: 'Registro de operador en Agrocalidad' }, { code: 'ORG_IESS_COMPLIANCE', label: 'Cumplimiento de obligaciones patronales (IESS)' },
+      { code: 'ORG_TAX_COMPLIANCE', label: 'Cumplimiento tributario' },
+    ];
+    const orgItems = ORG.map((t) => {
+      const b = best(rows.filter((r) => r.document_type === t.code && r.owner_type === 'organization'));
+      return { key: t.code, group: 'ORGANIZATION', label: t.label, kind: 'DOCUMENT' as const, status: b.status, detail: { expires_in_days: b.days_left },
+        responsible: { uploads: 'Administrador de organización', reviews: 'Responsable EUDR (otra persona)', views: 'Responsable de exportación, Auditor, Responsable EUDR' } };
+    });
+
+    const cov = (await sql<{ plots: number; covered: number; deliveries: number; with_support: number; guides: number; settlements: number; shipments: number; shipments_docs: number }>`
+      SELECT
+        (SELECT count(*)::int FROM plots p WHERE p.organization_id = ${orgId} AND p.status = 'ACTIVE') AS plots,
+        (SELECT count(*)::int FROM plots p WHERE p.organization_id = ${orgId} AND p.status = 'ACTIVE' AND EXISTS (
+          SELECT 1 FROM documents d JOIN document_versions v ON v.id = d.current_version_id
+          WHERE d.organization_id = p.organization_id AND d.document_type = 'LAND_TENURE' AND (d.owner_id = p.id OR d.owner_id = p.producer_id)
+            AND (v.expires_at IS NULL OR v.expires_at >= current_date)
+            AND EXISTS (SELECT 1 FROM document_version_reviews y WHERE y.version_id = v.id AND y.decision = 'ACCEPTED'
+                        AND y.id = (SELECT max(id) FROM document_version_reviews z WHERE z.version_id = v.id))
+            AND (SELECT result FROM document_version_scans x WHERE x.version_id = v.id ORDER BY x.id DESC LIMIT 1) = 'CLEAN')) AS covered,
+        (SELECT count(*)::int FROM deliveries e WHERE e.organization_id = ${orgId} AND e.status <> 'DRAFT') AS deliveries,
+        (SELECT count(DISTINCT s.delivery_id)::int FROM delivery_supports s LEFT JOIN delivery_support_withdrawals w ON w.support_id = s.id WHERE s.organization_id = ${orgId} AND w.support_id IS NULL) AS with_support,
+        (SELECT count(*)::int FROM delivery_supports s LEFT JOIN delivery_support_withdrawals w ON w.support_id = s.id WHERE s.organization_id = ${orgId} AND w.support_id IS NULL AND s.support_kind = 'REMISSION_GUIDE') AS guides,
+        (SELECT count(*)::int FROM delivery_supports s LEFT JOIN delivery_support_withdrawals w ON w.support_id = s.id WHERE s.organization_id = ${orgId} AND w.support_id IS NULL AND s.support_kind = 'PURCHASE_SETTLEMENT') AS settlements,
+        (SELECT count(*)::int FROM shipments h WHERE h.organization_id = ${orgId} AND h.status <> 'CANCELLED') AS shipments,
+        (SELECT count(DISTINCT d.owner_id)::int FROM documents d JOIN document_versions v ON v.id = d.current_version_id
+          WHERE d.organization_id = ${orgId} AND d.owner_type = 'shipment' AND EXISTS (SELECT 1 FROM document_version_reviews y WHERE y.version_id = v.id AND y.decision = 'ACCEPTED'
+                AND y.id = (SELECT max(id) FROM document_version_reviews z WHERE z.version_id = v.id))) AS shipments_docs`.execute(this.db)).rows[0];
+
+    const originDocs = (code: string) => rows.filter((r) => r.document_type === code && (r.owner_type === 'producer' || r.owner_type === 'plot'));
+    const cobertura = (total: number, ok: number): St => total === 0 ? 'MISSING' : ok >= total ? 'ACCEPTED' : ok > 0 ? 'PENDING_REVIEW' : 'MISSING';
+    const items = [
+      ...orgItems,
+      { key: 'LAND_TENURE', group: 'ORIGIN', label: 'Tenencia de la tierra de las parcelas activas', kind: 'COVERAGE' as const, status: cobertura(cov.plots, cov.covered), detail: { covered: cov.covered, total: cov.plots },
+        responsible: { uploads: 'Productor, Supervisor, Responsable EUDR o Administrador', reviews: 'Responsable EUDR o Administrador (otra persona)', views: 'Responsable de trazabilidad, Auditor' } },
+      { key: 'DELIVERY_SUPPORTS', group: 'DELIVERY', label: 'Soportes de las entregas registradas (guía de remisión, liquidación de compra, nota)', kind: 'COVERAGE' as const, status: cobertura(cov.deliveries, cov.with_support), detail: { covered: cov.with_support, total: cov.deliveries, remission_guides: cov.guides, purchase_settlements: cov.settlements },
+        responsible: { uploads: 'Operador de recepción (soportes de entrega) o Supervisor', reviews: 'Responsable EUDR o Administrador (otra persona)', views: 'Responsable EUDR, Responsable de exportación, Auditor' } },
+      { key: 'SHIPMENT_DOCUMENTS', group: 'SHIPMENT', label: 'Embarques con algún documento de exportación aceptado', kind: 'COVERAGE' as const, status: cobertura(cov.shipments, cov.shipments_docs), detail: { covered: cov.shipments_docs, total: cov.shipments },
+        responsible: { uploads: 'Responsable de exportación o Administrador', reviews: 'Responsable EUDR o Administrador (otra persona)', views: 'Comprador con concesión, Auditor' } },
+      { key: 'GOOD_PRACTICES_CERT', group: 'ORIGIN', label: 'Certificados BPA u orgánico (voluntarios)', kind: 'OPTIONAL' as const, status: best(originDocs('GOOD_PRACTICES_CERT')).status, detail: { count: originDocs('GOOD_PRACTICES_CERT').length },
+        responsible: { uploads: 'Productor, Supervisor, Responsable EUDR o Administrador', reviews: 'Responsable EUDR o Administrador (otra persona)', views: 'Responsable de trazabilidad, Auditor' } },
+      { key: 'ENVIRONMENTAL_PERMIT', group: 'ORIGIN', label: 'Permisos o registros ambientales (MAATE)', kind: 'OPTIONAL' as const, status: best(originDocs('ENVIRONMENTAL_PERMIT')).status, detail: { count: originDocs('ENVIRONMENTAL_PERMIT').length },
+        responsible: { uploads: 'Productor, Supervisor, Responsable EUDR o Administrador', reviews: 'Responsable EUDR o Administrador (otra persona)', views: 'Responsable de trazabilidad, Auditor' } },
+    ];
+    return {
+      items,
+      note: 'Lista orientativa para preparar el paquete que recibe el comprador. No bloquea despachos ni acredita cumplimiento legal; qué documentos exige cada operación lo define la regla aplicable y el comprador. La fuente del análisis es secundaria: confirma los registros con la autoridad.',
+    };
   }
 
   /** Descarga: permiso y alcance revalidados, versión disponible, clasificación respetada, hash verificado. */
@@ -459,12 +586,15 @@ export class DocumentsController {
   @Get('document-types')
   types(@CurrentUser() user: AuthUser, @Param('orgId', ParseUUIDPipe) orgId: string) { return this.service.types(user, orgId); }
 
+  @Get('export-documents-checklist')
+  exportChecklist(@CurrentUser() user: AuthUser, @Param('orgId', ParseUUIDPipe) orgId: string) { return this.service.exportChecklist(user, orgId); }
+
   @Get('documents')
   list(@CurrentUser() user: AuthUser, @Param('orgId', ParseUUIDPipe) orgId: string, @Query() q: ListQuery) { return this.service.list(user, orgId, q); }
 
   @Post('documents')
   @ApiConsumes('multipart/form-data')
-  @multipartBody({ document_type: { type: 'string' }, owner_type: { type: 'string', enum: ['producer', 'plot'] }, owner_id: { type: 'string', format: 'uuid' }, title: { type: 'string' } })
+  @multipartBody({ document_type: { type: 'string' }, owner_type: { type: 'string', enum: ['producer', 'plot', 'shipment', 'organization'] }, owner_id: { type: 'string', format: 'uuid' }, title: { type: 'string' } })
   @upload()
   async create(@CurrentUser() user: AuthUser, @Param('orgId', ParseUUIDPipe) orgId: string, @UploadedFile() file: UploadedFileLike | undefined, @Body() body: Record<string, string>, @Req() req: AuthedRequest, @Res({ passthrough: true }) res: Response) {
     const r = await this.service.upload(user, orgId, body ?? {}, file, null, req.requestId);

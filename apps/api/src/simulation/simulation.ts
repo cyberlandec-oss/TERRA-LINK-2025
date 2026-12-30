@@ -9,6 +9,7 @@ import { CurrentUser, type AuthUser } from '../auth/auth';
 import { DdService } from '../dd/dd';
 import { LotsService } from '../lots/lots';
 import { evaluateRequirements, readinessOf, summary, type DdContent, type ReqStatus, type Requirement } from '../dd/requirements';
+import { TokenScope } from '../auth/pat';
 
 // P1-009 — Simulador de preparación de lote (RF-40; S3 §37).
 //
@@ -238,6 +239,7 @@ function causasAunBloqueantes(causas: string[]): string[] {
 export class SimulationController {
   constructor(private readonly service: SimulationService) {}
 
+  @TokenScope('mcp:read')
   @Get('lots/:lotId')
   @ApiOperation({ summary: 'Simular la preparación de un lote: estado real, escenario hipotético y lo que seguiría bloqueado (solo lectura)' })
   @ApiQuery({ name: 'assume', required: false, description: 'Códigos de requisito que se suponen resueltos, separados por coma' })

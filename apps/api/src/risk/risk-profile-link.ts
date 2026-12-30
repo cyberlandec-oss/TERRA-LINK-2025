@@ -43,7 +43,7 @@ export interface PerfilElegible {
 
 /** Elegibilidad = el contrato que ya usa `LEGAL_PROFILE`: publicado, completo y con la última revisión en REVIEWED. */
 export async function perfilesElegibles(db: Db): Promise<PerfilElegible[]> {
-  const versions = await db.selectFrom('legal_profile_versions').selectAll().orderBy('version', 'desc').execute();
+  const versions = await db.selectFrom('legal_profile_versions').selectAll().where('organization_id', 'is', null).orderBy('version', 'desc').execute();
   const reviews = await sql<{ id: string; version: string; decision: string; decided_at: Date; reviewer_capacity: string }>`
     SELECT id, version, decision, decided_at, reviewer_capacity FROM legal_profile_reviews ORDER BY decided_at DESC, id DESC`.execute(db);
   return versions.map((v) => {

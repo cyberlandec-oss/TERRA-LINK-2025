@@ -32,8 +32,10 @@ import { hashPassword } from '../auth/passwords';
 // desarrollo sin servicio de correo (ADR-0005). El token solo se devuelve una vez a quien invita;
 // se guarda únicamente su SHA-256 y nunca se registra en logs ni auditoría.
 
-const hashToken = (token: string) => createHash('sha256').update(token, 'utf8').digest('hex');
-const newToken = () => randomBytes(32).toString('base64url');
+export const hashInvitationToken = (token: string) => createHash('sha256').update(token, 'utf8').digest('hex');
+const hashToken = hashInvitationToken;
+export const newInvitationToken = () => randomBytes(32).toString('base64url');
+const newToken = newInvitationToken;
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
 class CreateInvitationDto {
@@ -106,11 +108,16 @@ export class MembersService {
     throw notFound();
   }
 
-  /** Acceso a miembros y datos personales de una org ajena: bloqueado hasta definir D-04. */
-  private elevationRequired(): never {
+  /**
+   * Acceso de plataforma a miembros de una org ajena (D-04). La lectura exige una elevación aprobada y vigente en
+   * la misma sesión; modificar membresías no está en el catálogo cerrado de acciones elevables.
+   */
+  private elevationRequired(escritura = false): never {
     throw forbidden(
       'ELEVATION_REQUIRED',
-      'El acceso de plataforma a miembros de una organización requiere una elevación auditada que aún no está definida (D-04).',
+      escritura
+        ? 'La administración de plataforma no modifica membresías de una organización: la elevación solo permite ver los miembros, sin datos personales (D-04).'
+        : 'El acceso de plataforma a los miembros de una organización requiere una elevación vigente: solicítala en «Acceso de plataforma» y espera a que la apruebe quien administra la organización (D-04). Solo vale en la sesión que la solicitó.',
     );
   }
 
@@ -373,7 +380,7 @@ export class MembersService {
 
   async changeMembership(user: AuthUser, orgId: string, membershipId: string, target: 'ACTIVE' | 'INACTIVE', reason: string, requestId?: string) {
     const a = await this.actor(user, orgId, 'membership:assign', true);
-    if (a.onboarding) this.elevationRequired();
+    if (a.onboarding) this.elevationRequired(true);
     const perms = a.perms;
     return this.db.transaction().execute(async (trx) => {
       const m = await trx
@@ -413,7 +420,7 @@ export class MembersService {
    */
   async changeRoles(user: AuthUser, orgId: string, membershipId: string, roles: string[], reason: string, requestId?: string) {
     const a = await this.actor(user, orgId, 'membership:assign', true);
-    if (a.onboarding) this.elevationRequired();
+    if (a.onboarding) this.elevationRequired(true);
     const target = [...new Set(roles)].sort();
     return this.db.transaction().execute(async (trx) => {
       const m = await trx

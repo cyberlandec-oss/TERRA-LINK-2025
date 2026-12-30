@@ -11,6 +11,7 @@ import { ErrorDetails } from '../../../../../lib/deliveries';
 import { EFFECT, RUN_TYPE, kg, type Lot } from '../../../../../lib/lots';
 import { SHIPMENT_EFFECT } from '../../../../../lib/shipments';
 import { EvidenceSection, RiskDdSection } from '../../../../../lib/lot-hub';
+import { SatelliteLot } from '../../../../../lib/satellite-lote';
 
 // Lot Hub (UX_UI §15.1; P0-027): resumen, operación, origen y trazabilidad, evidencias, riesgo y debida diligencia e historia.
 // Solo nodos legibles; sin conteos ocultos. Cada sección se autoriza y carga por separado (lib/lot-hub.tsx).
@@ -96,6 +97,7 @@ export default function LotDetailPage() {
         plots={[...new Map(l.upstream.receptions.flatMap((r) => r.plot_links ?? []).map((p) => [p.id, p])).values()]}
         producers={[...new Map(l.upstream.receptions.filter((r) => r.producer_id).map((r) => [r.producer_id!, { id: r.producer_id!, code: r.producer_code }])).values()]} />
       <RiskDdSection orgId={orgId} lotId={l.id} can={ws.can} />
+      {ws.can('satellite:read') && <SatelliteLot orgId={orgId} lotId={l.id} />}
       <Alert tone="info">Existencia, calidad y origen son dimensiones separadas: tener existencia no significa calidad liberada ni origen completo. Movimientos en <Link href={`/organizaciones/${orgId}/inventario`}>Inventario</Link>.</Alert>
       <section className="card">
         <ReferenciaPublica reference={l.public_reference ?? null} />

@@ -1,11 +1,11 @@
 {
-  "fecha": "2026-10-12T16:33:35.895Z",
+  "fecha": "2026-12-28T04:07:54.506Z",
   "base": "http://localhost:3000",
   "resultados": [
     {
       "tipo": "teclado-login",
       "foco": {
-        "id": "password",
+        "id": "email",
         "outline": "solid 2px"
       },
       "ok": true
@@ -43,7 +43,15 @@
       "navegacion": [
         "Resumen de la organización",
         "Incorporar administrador",
-        "Organizaciones (plataforma)"
+        "Acceso de plataforma",
+        "Organizaciones (plataforma)",
+        "Reglas de geolocalización",
+        "Revisión de perfiles jurídicos",
+        "Catálogo de riesgo y perfil jurídico",
+        "Demos de autoservicio",
+        "Usuarios de la plataforma",
+        "Observabilidad",
+        "Mi cuenta"
       ],
       "titulo": "DEMO · Cooperativa Río Verde",
       "denegacion": {
@@ -51,11 +59,11 @@
         "resultado": "Denegado (sin elevación, D-04)",
         "ok": true
       },
-      "org_url": "http://localhost:3000/organizaciones/d575976c-d0dc-4efa-a652-0ca0c273eee0",
+      "org_url": "http://localhost:3000/organizaciones/ac16fc5c-6d8f-4278-8b15-e8bbc6f3874a",
       "datos_ajenos": "n/a (plataforma ve metadatos de organizaciones por diseño)",
       "tarea": {
         "tarea": "Listar organizaciones de la plataforma",
-        "resultado": "6 organizaciones visibles",
+        "resultado": "28 organizaciones visibles",
         "ok": true
       }
     },
@@ -91,26 +99,48 @@
       "organizacion_activa": "DEMO · Cooperativa Río Verde",
       "navegacion": [
         "Resumen de la organización",
+        "Puesta en marcha",
         "Productores",
         "Parcelas",
+        "Importar parcelas",
+        "Captura de campo",
         "Posibles duplicados",
         "Entregas",
         "Lotes",
         "Inventario",
+        "Embarques",
+        "Traspasos",
         "Procesos",
         "Productos",
         "Hitos (CTE)",
+        "Legalidad y soportes",
         "Documentos",
         "Evidencias",
         "Riesgo",
         "Mitigaciones",
         "Debida diligencia",
+        "Simulación",
+        "Geolocalización: reglas",
+        "Intercambio",
+        "Presupuesto",
+        "Histórico",
+        "Indicadores",
+        "Reportes",
+        "Límites y consumo",
+        "Coste de la plataforma",
         "Miembros e invitaciones",
+        "Acceso de plataforma",
+        "Perfil jurídico (configuración técnica)",
         "Importar datos (Excel)",
         "Centros de acopio",
+        "Concesiones",
         "Auditoría",
         "Entregas de eventos",
-        "Mis organizaciones"
+        "Integración (webhooks)",
+        "Conexión EUDR-IS",
+        "Mis organizaciones",
+        "Compartido conmigo",
+        "Mi cuenta"
       ],
       "titulo": "DEMO · Cooperativa Río Verde",
       "denegacion": {
@@ -118,7 +148,7 @@
         "resultado": "Recurso no disponible; sin datos de la otra organización",
         "ok": true
       },
-      "org_url": "http://localhost:3000/organizaciones/d575976c-d0dc-4efa-a652-0ca0c273eee0",
+      "org_url": "http://localhost:3000/organizaciones/ac16fc5c-6d8f-4278-8b15-e8bbc6f3874a",
       "datos_ajenos": "ninguno",
       "tarea": {
         "tarea": "Consultar miembros y formulario de invitación",
@@ -152,28 +182,43 @@
           "estado": "ERROR: No tienes permiso para realizar esta acción."
         }
       ],
-      "incidencias": [
-        "Tarea: 10 productores visibles (esperado 8); 1 caso(s) de posible duplicado pendientes"
-      ],
+      "incidencias": [],
       "login": "OK",
       "contexto": "supervisor.cooperativa@demo.terralink.local · Supervisor",
       "organizacion_activa": "DEMO · Cooperativa Río Verde",
       "navegacion": [
         "Resumen de la organización",
+        "Puesta en marcha",
         "Productores",
         "Parcelas",
+        "Importar parcelas",
+        "Captura de campo",
         "Posibles duplicados",
         "Entregas",
         "Lotes",
         "Inventario",
+        "Traspasos",
         "Procesos",
         "Productos",
         "Hitos (CTE)",
+        "Legalidad y soportes",
         "Documentos",
         "Evidencias",
+        "Geolocalización: reglas",
+        "Intercambio",
+        "Presupuesto",
+        "Histórico",
+        "Indicadores",
+        "Reportes",
+        "Límites y consumo",
         "Miembros e invitaciones",
+        "Perfil jurídico (configuración técnica)",
         "Importar datos (Excel)",
-        "Mis organizaciones"
+        "Integración (webhooks)",
+        "Conexión EUDR-IS",
+        "Mis organizaciones",
+        "Compartido conmigo",
+        "Mi cuenta"
       ],
       "titulo": "DEMO · Cooperativa Río Verde",
       "denegacion": {
@@ -181,12 +226,12 @@
         "resultado": "Recurso no disponible; sin datos de la otra organización",
         "ok": true
       },
-      "org_url": "http://localhost:3000/organizaciones/d575976c-d0dc-4efa-a652-0ca0c273eee0",
+      "org_url": "http://localhost:3000/organizaciones/ac16fc5c-6d8f-4278-8b15-e8bbc6f3874a",
       "datos_ajenos": "ninguno",
       "tarea": {
         "tarea": "Listar productores (alcance por rol)",
-        "resultado": "10 productores visibles (esperado 8); 1 caso(s) de posible duplicado pendientes",
-        "ok": false
+        "resultado": "8 productores visibles (esperado al menos 8); 1 caso(s) de posible duplicado pendientes",
+        "ok": true
       }
     },
     {
@@ -221,14 +266,24 @@
       "organizacion_activa": "DEMO · Cooperativa Río Verde",
       "navegacion": [
         "Resumen de la organización",
+        "Puesta en marcha",
         "Productores",
         "Parcelas",
+        "Importar parcelas",
+        "Captura de campo",
         "Entregas",
         "Productos",
         "Hitos (CTE)",
+        "Legalidad y soportes",
         "Documentos",
         "Evidencias",
-        "Mis organizaciones"
+        "Geolocalización: reglas",
+        "Histórico",
+        "Límites y consumo",
+        "Perfil jurídico (configuración técnica)",
+        "Mis organizaciones",
+        "Compartido conmigo",
+        "Mi cuenta"
       ],
       "titulo": "DEMO · Cooperativa Río Verde",
       "denegacion": {
@@ -236,11 +291,11 @@
         "resultado": "Recurso no disponible; sin datos de la otra organización",
         "ok": true
       },
-      "org_url": "http://localhost:3000/organizaciones/d575976c-d0dc-4efa-a652-0ca0c273eee0",
+      "org_url": "http://localhost:3000/organizaciones/ac16fc5c-6d8f-4278-8b15-e8bbc6f3874a",
       "datos_ajenos": "ninguno",
       "tarea": {
         "tarea": "Listar productores (alcance por rol)",
-        "resultado": "5 productores visibles (esperado 5)",
+        "resultado": "5 productores visibles (esperado al menos 5)",
         "ok": true
       }
     },
@@ -276,14 +331,24 @@
       "organizacion_activa": "DEMO · Cooperativa Río Verde",
       "navegacion": [
         "Resumen de la organización",
+        "Puesta en marcha",
         "Productores",
         "Parcelas",
+        "Importar parcelas",
+        "Captura de campo",
         "Entregas",
         "Productos",
         "Hitos (CTE)",
+        "Legalidad y soportes",
         "Documentos",
         "Evidencias",
-        "Mis organizaciones"
+        "Geolocalización: reglas",
+        "Histórico",
+        "Límites y consumo",
+        "Perfil jurídico (configuración técnica)",
+        "Mis organizaciones",
+        "Compartido conmigo",
+        "Mi cuenta"
       ],
       "titulo": "DEMO · Cooperativa Río Verde",
       "denegacion": {
@@ -291,7 +356,7 @@
         "resultado": "Recurso no disponible; sin datos de la otra organización",
         "ok": true
       },
-      "org_url": "http://localhost:3000/organizaciones/d575976c-d0dc-4efa-a652-0ca0c273eee0",
+      "org_url": "http://localhost:3000/organizaciones/ac16fc5c-6d8f-4278-8b15-e8bbc6f3874a",
       "datos_ajenos": "ninguno",
       "tarea": {
         "tarea": "Listar productores (alcance por rol)",
@@ -310,7 +375,7 @@
         },
         {
           "ruta": "/productores",
-          "estado": "ERROR: No tienes permiso para realizar esta acción."
+          "estado": "OK: Productores"
         },
         {
           "ruta": "/productores/coincidencias",
@@ -331,7 +396,16 @@
       "organizacion_activa": "DEMO · Cooperativa Río Verde",
       "navegacion": [
         "Mi espacio",
-        "Mis organizaciones"
+        "Mi finca",
+        "Productores",
+        "Parcelas",
+        "Importar parcelas",
+        "Captura de campo",
+        "Legalidad y soportes",
+        "Documentos",
+        "Mis organizaciones",
+        "Compartido conmigo",
+        "Mi cuenta"
       ],
       "titulo": "Mi espacio",
       "denegacion": {
@@ -339,13 +413,12 @@
         "resultado": "Recurso no disponible; sin datos de la otra organización",
         "ok": true
       },
-      "org_url": "http://localhost:3000/organizaciones/d575976c-d0dc-4efa-a652-0ca0c273eee0",
+      "org_url": "http://localhost:3000/organizaciones/ac16fc5c-6d8f-4278-8b15-e8bbc6f3874a",
       "datos_ajenos": "ninguno",
       "tarea": {
-        "tarea": "Ver su espacio y capacidades pendientes rotuladas",
-        "resultado": "1 capacidad(es) pendientes rotuladas; aviso de rol sin pantallas",
-        "ok": true,
-        "pendiente": true
+        "tarea": "Ver su espacio (módulos disponibles o aviso explicado)",
+        "resultado": "11 entradas de menú; 0 capacidad(es) pendientes rotuladas",
+        "ok": true
       }
     },
     {
@@ -380,21 +453,35 @@
       "organizacion_activa": "DEMO · Cooperativa Río Verde",
       "navegacion": [
         "Resumen de la organización",
+        "Puesta en marcha",
         "Productores",
         "Parcelas",
         "Entregas",
         "Lotes",
         "Inventario",
+        "Embarques",
+        "Traspasos",
+        "Análisis autorizados",
         "Procesos",
         "Productos",
         "Hitos (CTE)",
+        "Legalidad y soportes",
         "Documentos",
         "Evidencias",
         "Riesgo",
         "Mitigaciones",
         "Debida diligencia",
+        "Simulación",
+        "Geolocalización: reglas",
+        "Histórico",
+        "Indicadores",
+        "Reportes",
+        "Límites y consumo",
+        "Perfil jurídico (configuración técnica)",
         "Auditoría",
-        "Mis organizaciones"
+        "Mis organizaciones",
+        "Compartido conmigo",
+        "Mi cuenta"
       ],
       "titulo": "DEMO · Cooperativa Río Verde",
       "denegacion": {
@@ -402,7 +489,7 @@
         "resultado": "Recurso no disponible; sin datos de la otra organización",
         "ok": true
       },
-      "org_url": "http://localhost:3000/organizaciones/d575976c-d0dc-4efa-a652-0ca0c273eee0",
+      "org_url": "http://localhost:3000/organizaciones/ac16fc5c-6d8f-4278-8b15-e8bbc6f3874a",
       "datos_ajenos": "ninguno",
       "tarea": {
         "tarea": "Consultar la auditoría de su organización",
@@ -442,20 +529,33 @@
       "organizacion_activa": "DEMO · Cooperativa Río Verde",
       "navegacion": [
         "Resumen de la organización",
+        "Puesta en marcha",
         "Productores",
         "Parcelas",
         "Entregas",
         "Lotes",
         "Inventario",
+        "Embarques",
+        "Análisis autorizados",
         "Procesos",
         "Productos",
         "Hitos (CTE)",
+        "Legalidad y soportes",
         "Documentos",
         "Evidencias",
         "Riesgo",
         "Mitigaciones",
         "Debida diligencia",
-        "Mis organizaciones"
+        "Simulación",
+        "Geolocalización: reglas",
+        "Presupuesto",
+        "Histórico",
+        "Reportes",
+        "Límites y consumo",
+        "Perfil jurídico (configuración técnica)",
+        "Mis organizaciones",
+        "Compartido conmigo",
+        "Mi cuenta"
       ],
       "titulo": "DEMO · Cooperativa Río Verde",
       "denegacion": {
@@ -463,7 +563,7 @@
         "resultado": "Recurso no disponible; sin datos de la otra organización",
         "ok": true
       },
-      "org_url": "http://localhost:3000/organizaciones/d575976c-d0dc-4efa-a652-0ca0c273eee0",
+      "org_url": "http://localhost:3000/organizaciones/ac16fc5c-6d8f-4278-8b15-e8bbc6f3874a",
       "datos_ajenos": "ninguno",
       "tarea": {
         "tarea": "Consultar productores de su organización (solo lectura)",
@@ -503,26 +603,48 @@
       "organizacion_activa": "DEMO · Acopio San Isidro",
       "navegacion": [
         "Resumen de la organización",
+        "Puesta en marcha",
         "Productores",
         "Parcelas",
+        "Importar parcelas",
+        "Captura de campo",
         "Posibles duplicados",
         "Entregas",
         "Lotes",
         "Inventario",
+        "Embarques",
+        "Traspasos",
         "Procesos",
         "Productos",
         "Hitos (CTE)",
+        "Legalidad y soportes",
         "Documentos",
         "Evidencias",
         "Riesgo",
         "Mitigaciones",
         "Debida diligencia",
+        "Simulación",
+        "Geolocalización: reglas",
+        "Intercambio",
+        "Presupuesto",
+        "Histórico",
+        "Indicadores",
+        "Reportes",
+        "Límites y consumo",
+        "Coste de la plataforma",
         "Miembros e invitaciones",
+        "Acceso de plataforma",
+        "Perfil jurídico (configuración técnica)",
         "Importar datos (Excel)",
         "Centros de acopio",
+        "Concesiones",
         "Auditoría",
         "Entregas de eventos",
-        "Mis organizaciones"
+        "Integración (webhooks)",
+        "Conexión EUDR-IS",
+        "Mis organizaciones",
+        "Compartido conmigo",
+        "Mi cuenta"
       ],
       "titulo": "DEMO · Acopio San Isidro",
       "denegacion": {
@@ -530,7 +652,7 @@
         "resultado": "Recurso no disponible; sin datos de la otra organización",
         "ok": true
       },
-      "org_url": "http://localhost:3000/organizaciones/d2c660a9-d6b6-4a69-a33c-449c654093a1",
+      "org_url": "http://localhost:3000/organizaciones/9fdb2949-31a7-4975-9b76-9f00e49612bf",
       "datos_ajenos": "ninguno",
       "tarea": {
         "tarea": "Consultar miembros y formulario de invitación",
@@ -564,21 +686,26 @@
           "estado": "ERROR: No tienes permiso para realizar esta acción."
         }
       ],
-      "incidencias": [
-        "Tarea: 0 capacidad(es) pendientes rotuladas"
-      ],
+      "incidencias": [],
       "login": "OK",
       "contexto": "recepcion.acopio@demo.terralink.local · Operador de recepción",
       "organizacion_activa": "DEMO · Acopio San Isidro",
       "navegacion": [
         "Resumen de la organización",
+        "Puesta en marcha",
         "Entregas",
         "Lotes",
         "Inventario",
+        "Traspasos",
         "Procesos",
         "Productos",
         "Hitos (CTE)",
-        "Mis organizaciones"
+        "Geolocalización: reglas",
+        "Límites y consumo",
+        "Perfil jurídico (configuración técnica)",
+        "Mis organizaciones",
+        "Compartido conmigo",
+        "Mi cuenta"
       ],
       "titulo": "DEMO · Acopio San Isidro",
       "denegacion": {
@@ -586,13 +713,12 @@
         "resultado": "Recurso no disponible; sin datos de la otra organización",
         "ok": true
       },
-      "org_url": "http://localhost:3000/organizaciones/d2c660a9-d6b6-4a69-a33c-449c654093a1",
+      "org_url": "http://localhost:3000/organizaciones/9fdb2949-31a7-4975-9b76-9f00e49612bf",
       "datos_ajenos": "ninguno",
       "tarea": {
-        "tarea": "Ver su espacio y capacidades pendientes rotuladas",
-        "resultado": "0 capacidad(es) pendientes rotuladas",
-        "ok": false,
-        "pendiente": true
+        "tarea": "Ver su espacio (módulos disponibles o aviso explicado)",
+        "resultado": "15 entradas de menú; 0 capacidad(es) pendientes rotuladas",
+        "ok": true
       }
     },
     {
@@ -621,21 +747,26 @@
           "estado": "ERROR: No tienes permiso para realizar esta acción."
         }
       ],
-      "incidencias": [
-        "Tarea: 0 capacidad(es) pendientes rotuladas"
-      ],
+      "incidencias": [],
       "login": "OK",
       "contexto": "recepcion.acopio@demo.terralink.local · Operador de recepción",
       "organizacion_activa": "DEMO · Cooperativa Río Verde",
       "navegacion": [
         "Resumen de la organización",
+        "Puesta en marcha",
         "Entregas",
         "Lotes",
         "Inventario",
+        "Traspasos",
         "Procesos",
         "Productos",
         "Hitos (CTE)",
-        "Mis organizaciones"
+        "Geolocalización: reglas",
+        "Límites y consumo",
+        "Perfil jurídico (configuración técnica)",
+        "Mis organizaciones",
+        "Compartido conmigo",
+        "Mi cuenta"
       ],
       "titulo": "DEMO · Cooperativa Río Verde",
       "denegacion": {
@@ -643,13 +774,12 @@
         "resultado": "Recurso no disponible; sin datos de la otra organización",
         "ok": true
       },
-      "org_url": "http://localhost:3000/organizaciones/d575976c-d0dc-4efa-a652-0ca0c273eee0",
+      "org_url": "http://localhost:3000/organizaciones/ac16fc5c-6d8f-4278-8b15-e8bbc6f3874a",
       "datos_ajenos": "ninguno",
       "tarea": {
-        "tarea": "Ver su espacio y capacidades pendientes rotuladas",
-        "resultado": "0 capacidad(es) pendientes rotuladas",
-        "ok": false,
-        "pendiente": true
+        "tarea": "Ver su espacio (módulos disponibles o aviso explicado)",
+        "resultado": "15 entradas de menú; 0 capacidad(es) pendientes rotuladas",
+        "ok": true
       }
     },
     {
@@ -678,21 +808,25 @@
           "estado": "ERROR: No tienes permiso para realizar esta acción."
         }
       ],
-      "incidencias": [
-        "Tarea: 0 capacidad(es) pendientes rotuladas"
-      ],
+      "incidencias": [],
       "login": "OK",
       "contexto": "calidad.acopio@demo.terralink.local · Operador de calidad",
       "organizacion_activa": "DEMO · Acopio San Isidro",
       "navegacion": [
         "Resumen de la organización",
+        "Puesta en marcha",
         "Entregas",
         "Lotes",
         "Inventario",
         "Procesos",
         "Productos",
         "Hitos (CTE)",
-        "Mis organizaciones"
+        "Geolocalización: reglas",
+        "Límites y consumo",
+        "Perfil jurídico (configuración técnica)",
+        "Mis organizaciones",
+        "Compartido conmigo",
+        "Mi cuenta"
       ],
       "titulo": "DEMO · Acopio San Isidro",
       "denegacion": {
@@ -700,13 +834,12 @@
         "resultado": "Recurso no disponible; sin datos de la otra organización",
         "ok": true
       },
-      "org_url": "http://localhost:3000/organizaciones/d2c660a9-d6b6-4a69-a33c-449c654093a1",
+      "org_url": "http://localhost:3000/organizaciones/9fdb2949-31a7-4975-9b76-9f00e49612bf",
       "datos_ajenos": "ninguno",
       "tarea": {
-        "tarea": "Ver su espacio y capacidades pendientes rotuladas",
-        "resultado": "0 capacidad(es) pendientes rotuladas",
-        "ok": false,
-        "pendiente": true
+        "tarea": "Ver su espacio (módulos disponibles o aviso explicado)",
+        "resultado": "14 entradas de menú; 0 capacidad(es) pendientes rotuladas",
+        "ok": true
       }
     },
     {
@@ -735,21 +868,25 @@
           "estado": "ERROR: No tienes permiso para realizar esta acción."
         }
       ],
-      "incidencias": [
-        "Tarea: 0 capacidad(es) pendientes rotuladas"
-      ],
+      "incidencias": [],
       "login": "OK",
       "contexto": "calidad.acopio@demo.terralink.local · Operador de calidad",
       "organizacion_activa": "DEMO · Cooperativa Río Verde",
       "navegacion": [
         "Resumen de la organización",
+        "Puesta en marcha",
         "Entregas",
         "Lotes",
         "Inventario",
         "Procesos",
         "Productos",
         "Hitos (CTE)",
-        "Mis organizaciones"
+        "Geolocalización: reglas",
+        "Límites y consumo",
+        "Perfil jurídico (configuración técnica)",
+        "Mis organizaciones",
+        "Compartido conmigo",
+        "Mi cuenta"
       ],
       "titulo": "DEMO · Cooperativa Río Verde",
       "denegacion": {
@@ -757,13 +894,12 @@
         "resultado": "Recurso no disponible; sin datos de la otra organización",
         "ok": true
       },
-      "org_url": "http://localhost:3000/organizaciones/d575976c-d0dc-4efa-a652-0ca0c273eee0",
+      "org_url": "http://localhost:3000/organizaciones/ac16fc5c-6d8f-4278-8b15-e8bbc6f3874a",
       "datos_ajenos": "ninguno",
       "tarea": {
-        "tarea": "Ver su espacio y capacidades pendientes rotuladas",
-        "resultado": "0 capacidad(es) pendientes rotuladas",
-        "ok": false,
-        "pendiente": true
+        "tarea": "Ver su espacio (módulos disponibles o aviso explicado)",
+        "resultado": "14 entradas de menú; 0 capacidad(es) pendientes rotuladas",
+        "ok": true
       }
     },
     {
@@ -798,26 +934,48 @@
       "organizacion_activa": "DEMO · Exportadora Pacífico",
       "navegacion": [
         "Resumen de la organización",
+        "Puesta en marcha",
         "Productores",
         "Parcelas",
+        "Importar parcelas",
+        "Captura de campo",
         "Posibles duplicados",
         "Entregas",
         "Lotes",
         "Inventario",
+        "Embarques",
+        "Traspasos",
         "Procesos",
         "Productos",
         "Hitos (CTE)",
+        "Legalidad y soportes",
         "Documentos",
         "Evidencias",
         "Riesgo",
         "Mitigaciones",
         "Debida diligencia",
+        "Simulación",
+        "Geolocalización: reglas",
+        "Intercambio",
+        "Presupuesto",
+        "Histórico",
+        "Indicadores",
+        "Reportes",
+        "Límites y consumo",
+        "Coste de la plataforma",
         "Miembros e invitaciones",
+        "Acceso de plataforma",
+        "Perfil jurídico (configuración técnica)",
         "Importar datos (Excel)",
         "Centros de acopio",
+        "Concesiones",
         "Auditoría",
         "Entregas de eventos",
-        "Mis organizaciones"
+        "Integración (webhooks)",
+        "Conexión EUDR-IS",
+        "Mis organizaciones",
+        "Compartido conmigo",
+        "Mi cuenta"
       ],
       "titulo": "DEMO · Exportadora Pacífico",
       "denegacion": {
@@ -825,7 +983,7 @@
         "resultado": "Recurso no disponible; sin datos de la otra organización",
         "ok": true
       },
-      "org_url": "http://localhost:3000/organizaciones/b04ad21f-2715-47cb-a983-653ff114fd70",
+      "org_url": "http://localhost:3000/organizaciones/d188e93d-14e1-471d-bca7-f366f8740e06",
       "datos_ajenos": "ninguno",
       "tarea": {
         "tarea": "Consultar miembros y formulario de invitación",
@@ -865,19 +1023,31 @@
       "organizacion_activa": "DEMO · Exportadora Pacífico",
       "navegacion": [
         "Resumen de la organización",
+        "Puesta en marcha",
         "Productores",
         "Parcelas",
         "Entregas",
         "Lotes",
         "Inventario",
+        "Embarques",
+        "Traspasos",
+        "Análisis autorizados",
         "Procesos",
         "Productos",
         "Hitos (CTE)",
+        "Legalidad y soportes",
         "Documentos",
         "Evidencias",
         "Riesgo",
         "Mitigaciones",
-        "Mis organizaciones"
+        "Geolocalización: reglas",
+        "Histórico",
+        "Reportes",
+        "Límites y consumo",
+        "Perfil jurídico (configuración técnica)",
+        "Mis organizaciones",
+        "Compartido conmigo",
+        "Mi cuenta"
       ],
       "titulo": "DEMO · Exportadora Pacífico",
       "denegacion": {
@@ -885,7 +1055,7 @@
         "resultado": "Recurso no disponible; sin datos de la otra organización",
         "ok": true
       },
-      "org_url": "http://localhost:3000/organizaciones/b04ad21f-2715-47cb-a983-653ff114fd70",
+      "org_url": "http://localhost:3000/organizaciones/d188e93d-14e1-471d-bca7-f366f8740e06",
       "datos_ajenos": "ninguno",
       "tarea": {
         "tarea": "Consultar productores de su organización (solo lectura)",
@@ -925,20 +1095,33 @@
       "organizacion_activa": "DEMO · Exportadora Pacífico",
       "navegacion": [
         "Resumen de la organización",
+        "Puesta en marcha",
         "Productores",
         "Parcelas",
         "Entregas",
         "Lotes",
         "Inventario",
+        "Embarques",
+        "Análisis autorizados",
         "Procesos",
         "Productos",
         "Hitos (CTE)",
+        "Legalidad y soportes",
         "Documentos",
         "Evidencias",
         "Riesgo",
         "Mitigaciones",
         "Debida diligencia",
-        "Mis organizaciones"
+        "Simulación",
+        "Geolocalización: reglas",
+        "Presupuesto",
+        "Histórico",
+        "Reportes",
+        "Límites y consumo",
+        "Perfil jurídico (configuración técnica)",
+        "Mis organizaciones",
+        "Compartido conmigo",
+        "Mi cuenta"
       ],
       "titulo": "DEMO · Exportadora Pacífico",
       "denegacion": {
@@ -946,7 +1129,7 @@
         "resultado": "Recurso no disponible; sin datos de la otra organización",
         "ok": true
       },
-      "org_url": "http://localhost:3000/organizaciones/b04ad21f-2715-47cb-a983-653ff114fd70",
+      "org_url": "http://localhost:3000/organizaciones/d188e93d-14e1-471d-bca7-f366f8740e06",
       "datos_ajenos": "ninguno",
       "tarea": {
         "tarea": "Consultar productores de su organización (solo lectura)",
@@ -986,12 +1169,24 @@
       "organizacion_activa": "DEMO · Exportadora Pacífico",
       "navegacion": [
         "Resumen de la organización",
+        "Puesta en marcha",
         "Lotes",
         "Inventario",
+        "Embarques",
+        "Traspasos",
+        "Análisis autorizados",
         "Procesos",
         "Productos",
         "Hitos (CTE)",
-        "Mis organizaciones"
+        "Legalidad y soportes",
+        "Documentos",
+        "Geolocalización: reglas",
+        "Reportes",
+        "Límites y consumo",
+        "Perfil jurídico (configuración técnica)",
+        "Mis organizaciones",
+        "Compartido conmigo",
+        "Mi cuenta"
       ],
       "titulo": "DEMO · Exportadora Pacífico",
       "denegacion": {
@@ -999,13 +1194,12 @@
         "resultado": "Recurso no disponible; sin datos de la otra organización",
         "ok": true
       },
-      "org_url": "http://localhost:3000/organizaciones/b04ad21f-2715-47cb-a983-653ff114fd70",
+      "org_url": "http://localhost:3000/organizaciones/d188e93d-14e1-471d-bca7-f366f8740e06",
       "datos_ajenos": "ninguno",
       "tarea": {
-        "tarea": "Ver su espacio y capacidades pendientes rotuladas",
-        "resultado": "1 capacidad(es) pendientes rotuladas",
-        "ok": true,
-        "pendiente": true
+        "tarea": "Ver su espacio (módulos disponibles o aviso explicado)",
+        "resultado": "19 entradas de menú; 0 capacidad(es) pendientes rotuladas",
+        "ok": true
       }
     },
     {
@@ -1040,21 +1234,35 @@
       "organizacion_activa": "DEMO · Exportadora Pacífico",
       "navegacion": [
         "Resumen de la organización",
+        "Puesta en marcha",
         "Productores",
         "Parcelas",
         "Entregas",
         "Lotes",
         "Inventario",
+        "Embarques",
+        "Traspasos",
+        "Análisis autorizados",
         "Procesos",
         "Productos",
         "Hitos (CTE)",
+        "Legalidad y soportes",
         "Documentos",
         "Evidencias",
         "Riesgo",
         "Mitigaciones",
         "Debida diligencia",
+        "Simulación",
+        "Geolocalización: reglas",
+        "Histórico",
+        "Indicadores",
+        "Reportes",
+        "Límites y consumo",
+        "Perfil jurídico (configuración técnica)",
         "Auditoría",
-        "Mis organizaciones"
+        "Mis organizaciones",
+        "Compartido conmigo",
+        "Mi cuenta"
       ],
       "titulo": "DEMO · Exportadora Pacífico",
       "denegacion": {
@@ -1062,7 +1270,7 @@
         "resultado": "Recurso no disponible; sin datos de la otra organización",
         "ok": true
       },
-      "org_url": "http://localhost:3000/organizaciones/b04ad21f-2715-47cb-a983-653ff114fd70",
+      "org_url": "http://localhost:3000/organizaciones/d188e93d-14e1-471d-bca7-f366f8740e06",
       "datos_ajenos": "ninguno",
       "tarea": {
         "tarea": "Consultar la auditoría de su organización",
@@ -1102,26 +1310,48 @@
       "organizacion_activa": "DEMO · Chocolates Europa (importador UE)",
       "navegacion": [
         "Resumen de la organización",
+        "Puesta en marcha",
         "Productores",
         "Parcelas",
+        "Importar parcelas",
+        "Captura de campo",
         "Posibles duplicados",
         "Entregas",
         "Lotes",
         "Inventario",
+        "Embarques",
+        "Traspasos",
         "Procesos",
         "Productos",
         "Hitos (CTE)",
+        "Legalidad y soportes",
         "Documentos",
         "Evidencias",
         "Riesgo",
         "Mitigaciones",
         "Debida diligencia",
+        "Simulación",
+        "Geolocalización: reglas",
+        "Intercambio",
+        "Presupuesto",
+        "Histórico",
+        "Indicadores",
+        "Reportes",
+        "Límites y consumo",
+        "Coste de la plataforma",
         "Miembros e invitaciones",
+        "Acceso de plataforma",
+        "Perfil jurídico (configuración técnica)",
         "Importar datos (Excel)",
         "Centros de acopio",
+        "Concesiones",
         "Auditoría",
         "Entregas de eventos",
-        "Mis organizaciones"
+        "Integración (webhooks)",
+        "Conexión EUDR-IS",
+        "Mis organizaciones",
+        "Compartido conmigo",
+        "Mi cuenta"
       ],
       "titulo": "DEMO · Chocolates Europa (importador UE)",
       "denegacion": {
@@ -1129,7 +1359,7 @@
         "resultado": "Recurso no disponible; sin datos de la otra organización",
         "ok": true
       },
-      "org_url": "http://localhost:3000/organizaciones/00f56b13-32ac-461b-9e68-072b9b0bebb2",
+      "org_url": "http://localhost:3000/organizaciones/333ae0ea-e7af-43b2-9e11-03ab243eafbb",
       "datos_ajenos": "ninguno",
       "tarea": {
         "tarea": "Consultar miembros y formulario de invitación",
@@ -1169,7 +1399,9 @@
       "organizacion_activa": "DEMO · Chocolates Europa (importador UE)",
       "navegacion": [
         "Mi espacio",
-        "Mis organizaciones"
+        "Mis organizaciones",
+        "Compartido conmigo",
+        "Mi cuenta"
       ],
       "titulo": "Mi espacio",
       "denegacion": {
@@ -1177,13 +1409,12 @@
         "resultado": "Recurso no disponible; sin datos de la otra organización",
         "ok": true
       },
-      "org_url": "http://localhost:3000/organizaciones/00f56b13-32ac-461b-9e68-072b9b0bebb2",
+      "org_url": "http://localhost:3000/organizaciones/333ae0ea-e7af-43b2-9e11-03ab243eafbb",
       "datos_ajenos": "ninguno",
       "tarea": {
-        "tarea": "Ver su espacio y capacidades pendientes rotuladas",
-        "resultado": "1 capacidad(es) pendientes rotuladas; aviso de rol sin pantallas",
-        "ok": true,
-        "pendiente": true
+        "tarea": "Ver su espacio (módulos disponibles o aviso explicado)",
+        "resultado": "4 entradas de menú; 0 capacidad(es) pendientes rotuladas",
+        "ok": true
       }
     },
     {
@@ -1212,28 +1443,43 @@
           "estado": "ERROR: No tienes permiso para realizar esta acción."
         }
       ],
-      "incidencias": [
-        "Tarea: 10 productores visibles (esperado 8); 1 caso(s) de posible duplicado pendientes"
-      ],
+      "incidencias": [],
       "login": "OK",
       "contexto": "coordinador.multi@demo.terralink.local · Supervisor",
       "organizacion_activa": "DEMO · Cooperativa Río Verde",
       "navegacion": [
         "Resumen de la organización",
+        "Puesta en marcha",
         "Productores",
         "Parcelas",
+        "Importar parcelas",
+        "Captura de campo",
         "Posibles duplicados",
         "Entregas",
         "Lotes",
         "Inventario",
+        "Traspasos",
         "Procesos",
         "Productos",
         "Hitos (CTE)",
+        "Legalidad y soportes",
         "Documentos",
         "Evidencias",
+        "Geolocalización: reglas",
+        "Intercambio",
+        "Presupuesto",
+        "Histórico",
+        "Indicadores",
+        "Reportes",
+        "Límites y consumo",
         "Miembros e invitaciones",
+        "Perfil jurídico (configuración técnica)",
         "Importar datos (Excel)",
-        "Mis organizaciones"
+        "Integración (webhooks)",
+        "Conexión EUDR-IS",
+        "Mis organizaciones",
+        "Compartido conmigo",
+        "Mi cuenta"
       ],
       "titulo": "DEMO · Cooperativa Río Verde",
       "denegacion": {
@@ -1241,12 +1487,12 @@
         "resultado": "Recurso no disponible; sin datos de la otra organización",
         "ok": true
       },
-      "org_url": "http://localhost:3000/organizaciones/d575976c-d0dc-4efa-a652-0ca0c273eee0",
+      "org_url": "http://localhost:3000/organizaciones/ac16fc5c-6d8f-4278-8b15-e8bbc6f3874a",
       "datos_ajenos": "ninguno",
       "tarea": {
         "tarea": "Listar productores (alcance por rol)",
-        "resultado": "10 productores visibles (esperado 8); 1 caso(s) de posible duplicado pendientes",
-        "ok": false
+        "resultado": "8 productores visibles (esperado al menos 8); 1 caso(s) de posible duplicado pendientes",
+        "ok": true
       }
     },
     {
@@ -1281,19 +1527,31 @@
       "organizacion_activa": "DEMO · Exportadora Pacífico",
       "navegacion": [
         "Resumen de la organización",
+        "Puesta en marcha",
         "Productores",
         "Parcelas",
         "Entregas",
         "Lotes",
         "Inventario",
+        "Embarques",
+        "Traspasos",
+        "Análisis autorizados",
         "Procesos",
         "Productos",
         "Hitos (CTE)",
+        "Legalidad y soportes",
         "Documentos",
         "Evidencias",
         "Riesgo",
         "Mitigaciones",
-        "Mis organizaciones"
+        "Geolocalización: reglas",
+        "Histórico",
+        "Reportes",
+        "Límites y consumo",
+        "Perfil jurídico (configuración técnica)",
+        "Mis organizaciones",
+        "Compartido conmigo",
+        "Mi cuenta"
       ],
       "titulo": "DEMO · Exportadora Pacífico",
       "denegacion": {
@@ -1301,7 +1559,7 @@
         "resultado": "Recurso no disponible; sin datos de la otra organización",
         "ok": true
       },
-      "org_url": "http://localhost:3000/organizaciones/b04ad21f-2715-47cb-a983-653ff114fd70",
+      "org_url": "http://localhost:3000/organizaciones/d188e93d-14e1-471d-bca7-f366f8740e06",
       "datos_ajenos": "ninguno",
       "tarea": {
         "tarea": "Consultar productores de su organización (solo lectura)",
@@ -1314,7 +1572,7 @@
       "casos": [
         {
           "cuenta": "admin.cooperativa",
-          "resultado": "8 parcelas; ficha: esquema=1, 1 coordenadas, 11 versiones, botones de funciones no implementadas (GPS nativo, satélite, riesgo)=0, «Capturar ubicación»=1 (foco solid); foco campo=solid; productor→parcelas=2",
+          "resultado": "6 parcelas; ficha: esquema=1, 5 coordenadas, 2 versiones, botones de funciones no implementadas (GPS nativo, satélite, riesgo)=0, «Capturar ubicación»=1 (foco solid); foco campo=solid; productor→parcelas=2",
           "ok": true
         },
         {
@@ -1329,7 +1587,7 @@
         },
         {
           "cuenta": "auditor.cooperativa (sin geometría exacta)",
-          "resultado": "8 parcelas; coordenadas en pantalla=false; aviso=1; «Capturar ubicación»=0; respuesta API con coordenadas=false",
+          "resultado": "6 parcelas; coordenadas en pantalla=false; aviso=1; «Capturar ubicación»=0; respuesta API con coordenadas=false",
           "ok": true
         },
         {
@@ -1344,7 +1602,7 @@
         },
         {
           "cuenta": "coordinador.multi",
-          "resultado": "cooperativa (Supervisor): 8 parcelas; exportadora (Trazabilidad): 0 filas, vacío autorizado=1",
+          "resultado": "cooperativa (Supervisor): 6 parcelas; exportadora (Trazabilidad): 0 filas, vacío autorizado=1",
           "ok": true
         },
         {
@@ -1402,7 +1660,7 @@
       "casos": [
         {
           "cuenta": "admin.cooperativa (390 px, teclado)",
-          "resultado": "6 productos; unidades explícitas=true; formulario de alta=1; estados desde la API=4; confirmación explica efectos=1; desborde=false",
+          "resultado": "4 productos; unidades explícitas=true; formulario de alta=1; estados desde la API=4; confirmación explica efectos=1; desborde=false",
           "ok": true
         },
         {
@@ -1428,7 +1686,7 @@
         },
         {
           "cuenta": "admin.cooperativa (390 px, teclado)",
-          "resultado": "11 hitos; pendientes=5; integradas=6; botones operativos=0; desborde=false",
+          "resultado": "11 hitos; pendientes=3; integradas=8; botones operativos=0; desborde=false",
           "ok": true
         },
         {
@@ -1480,12 +1738,12 @@
       "casos": [
         {
           "cuenta": "admin.cooperativa",
-          "resultado": "16 documento(s); disponible=true; formulario de carga=1; descarga guia-demo.pdf; puede revisar=1",
+          "resultado": "3 documento(s); disponible=true; formulario de carga=1; descarga guia-demo.pdf; puede revisar=1",
           "ok": true
         },
         {
           "cuenta": "tecnico1.cooperativa (capturador asignado, 390 px, teclado)",
-          "resultado": "16 documento(s) de sus productores; foco tras Tab en «up-title»; botón de revisión=0; desborde=false",
+          "resultado": "3 documento(s) de sus productores; foco tras Tab en «_r_0_-title»; botón de revisión=0; desborde=false",
           "ok": true
         },
         {
@@ -1494,8 +1752,8 @@
           "ok": true
         },
         {
-          "cuenta": "productor.cooperativa (sin permiso)",
-          "resultado": "enlace=0; acceso denegado=1",
+          "cuenta": "productor.cooperativa (con permiso sobre lo propio)",
+          "resultado": "enlace=1; acceso denegado=0",
           "ok": true
         }
       ],
@@ -1527,7 +1785,7 @@
       "casos": [
         {
           "cuenta": "admin.cooperativa",
-          "resultado": "Mostrando 25 de 823 registros a tu alcance.; exportación con metadatos=true; hash visible=true; sin secretos=true",
+          "resultado": "Mostrando 25 de 98 registros a tu alcance.; exportación con metadatos=true; hash visible=true; sin secretos=true",
           "ok": true
         },
         {
@@ -1599,7 +1857,7 @@
         },
         {
           "cuenta": "calidad.acopio (operador de calidad)",
-          "resultado": "secado en curso con cierre bloqueado explicado=true; puede cerrar=0",
+          "resultado": "secado en curso visible=true; sin acción de cierre (rol sin process:close)=true; puede cerrar=0",
           "ok": true
         },
         {
@@ -1662,18 +1920,18 @@
       "casos": [
         {
           "cuenta": "admin.cooperativa (ejecutor/responsable)",
-          "resultado": "sin nueva entrega (no se inventan datos de origen)",
+          "resultado": "soporte aportado (sigue abierta tras adjuntar=true) y entregada",
           "ok": true
         },
         {
           "cuenta": "eudr.cooperativa (segunda persona)",
-          "resultado": "sin cambios (ya revisada); soporte aceptado / criterio no cumplido / causa persiste=true; decisión original conservada=true",
-          "ok": true
+          "resultado": "rechazada con motivo: criterio no cumplido; soporte aceptado / criterio no cumplido / causa persiste=false; decisión original conservada=true",
+          "ok": false
         },
         {
           "cuenta": "eudr.cooperativa (riesgo tras reevaluar)",
-          "resultado": "evaluación vigente 3; desencadenada por la segunda persona, ejecutada por el worker, sin revisión humana=true; DATA_MISSING_ORIGIN y MITIGATION_UNVERIFIED visibles; conclusión Indeterminada",
-          "ok": true
+          "resultado": "evaluación vigente 1; desencadenada por la segunda persona, ejecutada por el worker, sin revisión humana=false; DATA_MISSING_ORIGIN y MITIGATION_UNVERIFIED visibles=false; conclusión Indeterminada=true",
+          "ok": false
         },
         {
           "cuenta": "auditor.cooperativa (390 px, teclado)",
@@ -1686,7 +1944,7 @@
           "ok": true
         }
       ],
-      "ok": true
+      "ok": false
     },
     {
       "tipo": "diligencia",
@@ -1709,6 +1967,32 @@
         {
           "cuenta": "tecnico1.cooperativa",
           "resultado": "acceso denegado=true; sin enlace=true",
+          "ok": true
+        }
+      ],
+      "ok": true
+    },
+    {
+      "tipo": "satelite",
+      "casos": [
+        {
+          "cuenta": "admin.cooperativa (ORG_ADMIN)",
+          "resultado": "tarjeta=1; botones de solicitud=0; estado=NO EVALUADO; razón=«»",
+          "ok": true
+        },
+        {
+          "cuenta": "auditor.cooperativa (AUDITOR)",
+          "resultado": "tarjeta=1; botones=0; razón=«Tu rol no encarga análisis satelitales.»; coordenadas en la tarjeta=false",
+          "ok": true
+        },
+        {
+          "cuenta": "tecnico1.cooperativa (FIELD_TECHNICIAN, 390 px)",
+          "resultado": "tarjeta=0 y encabezado=0 (esperado 0 y 0); estado satelital filtrado=true; «sin datos»=false; desborde=false; resto de la ficha visible=true",
+          "ok": true
+        },
+        {
+          "cuenta": "admin.cooperativa (error 503, teclado, 390 px)",
+          "resultado": "panel de error=true; foco en «Reintentar» con contorno solid/2px; tras Enter muestra el estado real=true; desborde=false",
           "ok": true
         }
       ],

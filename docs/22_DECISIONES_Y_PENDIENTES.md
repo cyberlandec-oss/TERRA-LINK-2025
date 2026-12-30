@@ -199,6 +199,151 @@ cobertura y limitaciones a la vista). **No es validación jurídica ni adopción
 cambia ninguna conclusión: `UNDETERMINED`, `RISK_CATALOG_APPROVED` (sigue `NOT_EVALUABLE`), `READY` y el despacho no
 cambian. Sigue pendiente D-07.5/D-07.6 y la revisión regulatoria. Contenido y opciones: `docs/decisiones/D-07-MATRIZ-CATALOGO.md` §5.
 
+### D-64 — Pasaporte de origen para el consumidor (QR en el empaque) — **ADOPTADA por el propietario (2026-12-30)**
+- Instrucción del propietario: el QR es una propuesta fuerte de Terra Link para los fabricantes de chocolate, manteca de cacao y otros elaborados. El consumidor europeo lo escanea en la percha y ve el origen del cacao. Solo se muestra lo que autoricen el comprador europeo y la exportadora. Fuente: S3 §38 («Digital Product Passport para cacao… no como sustituto del DDS»).
+- **Doble autorización.** La exportadora propone y elige los bloques; el comprador aprueba desde su concesión y añade marca y producto. Cualquiera de los dos puede retirarlo.
+- **Base.** Solo un expediente READY y APROBADO. El contenido queda congelado, con huella, y es público sin cuenta en `/p/<token>`, en español, inglés y alemán.
+- **Nunca se muestran** nombres de productores, coordenadas, documentos, precios, cantidades ni identificadores internos. No se dice «certificado», «libre de deforestación certificado» ni «conforme a la EUDR».
+- Detalle, bloques y lo que queda fuera: `docs/decisiones/D-64-PASAPORTE-ORIGEN-CONSUMIDOR.md`.
+
+### D-63 — Las llamadas reales a Whisp van SIEMPRE encendidas — **ADOPTADA por el propietario (2026-12-29)**
+- Instrucción del propietario: «Las llamadas a Whisp nunca deben estar apagadas. Eso es algo que nunca debe suceder. La plataforma se trata de esto, de análisis satelital».
+- **Adopta D-09 parte B:** uso real del proveedor seleccionado (Whisp) para las parcelas de las organizaciones.
+- `SATELLITE_LIVE_CALLS=enabled` queda fijo en `.env` y en `.env.example`. El valor por defecto de `docker-compose.yml` también pasa a `enabled` en la API y el worker. El encendido o apagado ya no depende de cada sesión.
+- Qué se envía: solo la geometría de la parcela. `properties` va vacío; no se mandan nombres, códigos ni identificadores.
+- La clave es la de la plataforma (`WHISP_API_KEY`) o la que registre cada organización.
+- Lo que no cambia:
+  - el resultado sigue siendo un dato del proveedor, no una conclusión;
+  - la cobertura y la confianza no declaradas siguen como desconocidas;
+  - las pruebas automáticas (`npm run validate`) siguen sin llamar a Whisp.
+- Pendiente para la etapa externa: informar a las organizaciones y productores, en el acuerdo de uso, que la geometría de sus parcelas se analiza con Whisp (tercero).
+
+### D-62 — Cifrado de la cola del productor, objetivos de rendimiento y de recuperación — **ADOPTADA por el propietario (2026-12-29)**
+- El propietario confirmó las tres decisiones pendientes del cierre C1–C6.
+- **1. Cola de la PWA cifrada sin PIN** (resuelve H-C2-1 y sustituye, para la PWA del productor, el PIN de ADR-0011).
+  - AES-GCM 256 con una clave **no exportable** generada en el navegador, una por usuario y organización.
+  - El cifrado se ata a la operación, el usuario y la organización.
+  - En claro solo quedan el dueño, el estado y la fecha.
+  - Las capturas guardadas antes del cambio se cifran al abrir la aplicación.
+  - Protege contra la lectura de los archivos del navegador y de los respaldos. **No** protege contra quien tenga el teléfono desbloqueado con la sesión abierta.
+  - Motivo: con PIN, un olvido en el campo hace perder capturas no enviadas.
+- **2. Objetivos de RNF-05**, para el 95 % de las peticiones con 10 usuarios simultáneos y una tasa de error de 1 % o menos:
+  - listados: 800 ms;
+  - GeoJSON y expediente DD: 1 500 ms;
+  - evaluaciones GIS: 1 000 ms;
+  - documento: 2 000 ms;
+  - descarga de datos al teléfono: 3 000 ms.
+- **3. Objetivos de RNF-06**, para el piloto:
+  - **RPO de 24 h** (respaldo diario; lo capturado en el campo sigue en el teléfono hasta enviarse);
+  - **RTO de 4 h**.
+- **Recomendación registrada:** antes de producción, bajar el RPO a 1 h con respaldo continuo de la base, y volver a medir p95 y RTO en el alojamiento real.
+- **Aceptación:** con los tiempos medidos en C3 y C4 (p95 máximo de 250 ms; RTO técnico de 3,3 s), RNF-05 y RNF-06 quedan **aceptados para el piloto en el entorno local medido**. No es aceptación de producción.
+
+### D-61 — Alcance de esta etapa: desarrollo y validación local; las pruebas externas van después — **ADOPTADA por el propietario (2026-12-29)**
+- Instrucción del propietario: esta etapa comprende **el desarrollo y la validación de las funcionalidades**, con todos los flujos comprobados y funcionando según la documentación raíz y sus actualizaciones (D-58, D-59, D-60 y ampliaciones A-xx).
+- **Fuera del alcance de esta etapa** (se harán después de terminar y validar todo el sistema):
+  - la prueba en un teléfono físico (P8);
+  - la cooperativa piloto (P6; RF-31);
+  - la validación del paquete y del GeoJSON por un importador europeo.
+- Se aplica el mismo criterio a los canales oficiales de terceros: GUIA/Agrocalidad (RF-37, P4) y EUDR-IS (RF-38, ya retirado por D-58). Su vía local, por archivo y desactivada, se conserva.
+- Consecuencia para RF-07, RF-23, RF-24, RNF-04 y RNF-09: se demuestran en el navegador con la PWA (D-59), con ubicación y red emuladas. El dispositivo real queda como gate posterior.
+- Cálculo de avance de esta etapa: el conteo de requisitos usa **57 requisitos**. Son los 60 menos RF-31, RF-37 y RF-38. El conteo histórico de 42/60 se conserva como referencia. Plan en `sesiones/PLAN_CIERRE_DESARROLLO_2026-12-29.md`.
+
+### D-60 — Mapa base satelital Sentinel-2 en toda la plataforma — **ADOPTADA por el propietario (2026-12-28)**
+- Pedido: usar Copernicus Sentinel-2 para todos los mapas, porque muestra la vegetación. Se deja el mapa de calles a color de OpenStreetMap.
+- Implementación:
+  - el estilo común (`infra/maps/estilo.json`) usa la capa satelital desde zoom 10;
+  - el servicio `field-imagery` genera las teselas (compuesto sin nubes, zooms 10–14, solo Ecuador) y `maps` las guarda y sirve;
+  - el mapa funciona aunque no estén preparados los datos de OpenStreetMap.
+  
+  Detalle en `infra/maps/README.md`.
+- No cambia roles, permisos, pantallas ni menús. Es una referencia visual: no prueba límites ni ausencia de deforestación.
+- La corrección de D-59 (2026-12-29) retiró lo agregado fuera del alcance de la PWA del productor.
+
+### D-59 — Campo sin conexión solo por web (PWA); app nativa `apps/mobile` en SUSPENSO — **ADOPTADA por el propietario (2026-12-28)**
+
+> **Corrección del propietario (2026-12-29).** La PWA es la **misma plataforma instalable solo para el productor**: sin pantalla aparte y sin funciones ni pestañas para otros roles.
+> - **Retirados:** la ruta `/campo-offline`, su sincronización propia, las entregas sin conexión del técnico (§4) y las zonas preparadas por la administración (§5, permiso `field_imagery:manage`).
+> - **Se mantiene:** la corrección de `delivery_code` en la sincronización P0-024.
+> - **Detalle:** ADR-0011, «Corrección 2026-12-29».
+> - **Trabajo sin señal del productor (2026-12-29):** dentro de sus pantallas de siempre, sobre P0-024: sesión recordada, datos y mapa satelital guardados al abrirlos con señal, y ubicación, vértices de polígono y fotos encolados que se envían solos al volver la señal. Límites trabajados el mismo día: parcela nueva sin señal, ubicación + polígono de la misma parcela sin conflicto y continuación sin señal del borrador abierto con señal; icono «Instalar» comprobado en Chromium con ventana; falta el teléfono físico. Detalle: ADR-0011.
+
+Motivo del propietario: terminar lo antes posible y **solo en web**. El productor captura en terrenos sin señal y una PWA instalable lo resuelve sin la validación larga de una app nativa en teléfono real.
+1. **App nativa `apps/mobile` (Expo): SUSPENDIDA, no eliminada.**
+   - Estaba avanzada: P0-023/024 con 11/14 criterios, 64 pruebas del núcleo, recorrido contra la API real y APK generado. Le faltaba sobre todo la prueba en teléfono físico (P8).
+   - Se conserva intacta en el repositorio. Está fuera de los paquetes de la raíz y no forma parte de `npm run validate`.
+   - No se desarrolla ni se valida mientras dure la suspensión. Su gate P8 deja de ser un pendiente activo.
+2. **PWA `/campo-offline`: canal de campo oficial.**
+   - Se reintegra el trabajo de la rama `feat/campo-offline-jornada` (ADR-0011, antes 0010), con la migración renumerada a `0098_campo_offline_pwa`.
+   - Cubre al productor: parcela (punto y perímetro), evidencias, fondo satelital descargado, almacén cifrado con PIN, permiso de jornada de 24 h y sincronización idempotente con conflictos visibles.
+3. **Pendientes de la PWA:**
+   - comprobarla instalada en el navegador de un teléfono, sin APK ni tienda;
+   - ~~decidir si las **entregas** también se capturan sin conexión~~ → **resuelto (2026-12-28):** las declara el **técnico de campo**, no el productor (decisión del propietario, ver abajo);
+   - evaluar si unificarla con la sincronización P0-024 que usaba la app nativa, para no mantener dos mecanismos. *Avance:* las entregas de la PWA ya usan P0-024; las parcelas del productor siguen con `field-offline/sync`.
+4. **Entregas sin conexión en la PWA (2026-12-28, elegido por el propietario entre tres opciones).**
+   - Las registra el **FIELD_TECHNICIAN** para sus productores asignados. Usa su permiso vigente `delivery:create_assigned`, así que **no cambia el catálogo de roles**.
+   - El productor sigue solo **viendo** sus entregas (`delivery:read_own`, AJ-02).
+   - Modo `/campo-offline?modo=entregas`: mismo shell instalable, almacén propio cifrado con PIN y envío por `sync/push` (`DELIVERY_CREATE`), que es idempotente.
+   - El servidor vuelve a autorizar cada entrega con la asignación de ese momento.
+   - La entrega queda **declarada (DRAFT)**: no es recepción, pesaje ni inventario. El centro de acopio la confirma.
+   - Descartadas: el aviso de entrega del productor (exigía un permiso nuevo) y las dos opciones juntas.
+5. **Zonas de imagen satelital preparadas desde la web (2026-12-28, pedido del propietario).**
+   - Pantalla «Zonas satelitales de campo» (`/organizaciones/:id/zonas-campo`). La administración elige parcelas con geometría, y la zona las cubre con unos 500 m de margen y un mínimo de ~1 km por lado; o escribe el rectángulo a mano. Máximo 0,1° por lado.
+   - Nuevo permiso `field_imagery:manage`, **solo ORG_ADMIN**: es un acto de configuración que envía un rectángulo WGS84, sin identidades, al catálogo público Sentinel-2.
+   - El worker prepara la zona fuera de la petición HTTP, con arrendamiento y hasta 3 intentos si el fallo es transitorio. Llama al servicio interno `field-imagery` (antes, el comando `preparar-imagen-campo.py`), que publica `/offline/<id>.png` en el servicio de mapas.
+   - La PWA lista las zonas **listas de su organización** por la API autenticada (con `sync:use`). El manifiesto público queda solo para paquetes publicados a mano. Retirar una zona deja de ofrecerla, pero no la borra de los teléfonos que ya la descargaron.
+
+### D-58 — Alcance sin presentación en TRACES y legalidad como lista configurable — **ADOPTADA por el propietario (2026-12-28)**
+
+Fuente: `docs/contexto/ANALISIS_COMPETIDORES_EUDR_2026-12-28.md` (Koltiva, Satelligence, Sylva/ITC). El propietario aceptó registrar el análisis y su recomendación.
+1. **Sin «DDS aprobada» ni presentación en TRACES en la hoja de ruta actual.**
+   - En el sistema de la UE la DDS se presenta y recibe un número de referencia; nadie la aprueba. La presenta el operador de la UE (normalmente el importador), no la cooperativa ni la exportadora de Ecuador.
+   - El conector EUDR-IS ya construido (P1-007) se **conserva desactivado** para un cliente importador futuro. No se ejecuta ni se amplía ahora.
+2. **Entregable principal:** el paquete DD descargable (`DD_PACKAGE`) para que el importador presente su DDS. Siguen vigentes READY/EXPORTED ≠ DDS y la advertencia del paquete.
+3. **Legalidad:** el perfil legal pasa a ser una **lista de verificación configurable que revisa el propio cliente**. La revisión legal externa (P3) deja de bloquear la operación. Se mantiene «no acredita cumplimiento».
+   - **Implementado (A2, 2026-12-29, DONE_LOCAL: validación APROBADA sobre `faba293`, desplegado y demostrado; ver `qa/CIERRE_A2_A4_2026-12-29.md`):** en «Perfil jurídico» la administración crea una lista desde una plantilla **orientativa** para Ecuador (`EC-CACAO-PARCELA`, `EC-MINIMA`), desde una versión suya o vacía, la edita y la publica. Publicar escribe una versión inmutable `ORG-…` con estado `CLIENT_REVIEWED` y puede adoptarla en la misma operación. La lista adoptada rige las evaluaciones legales por parcela y el requisito `LEGAL_PROFILE`, cuyo texto dice que la revisó la propia organización y que no acredita cumplimiento. El perfil de **plataforma** sigue siendo la referencia del catálogo de riesgo (`platform_legal_profile` en el contenido del expediente, solo cuando hay lista propia). Sin lista propia, el contenido del expediente no cambia. Migración `0100`. Detalle en `qa/LISTA_LEGAL_PROPIA_2026-12-29.md`.
+4. **Siguiente paso técnico:** exportar la geolocalización del lote como GeoJSON en el formato que pide el sistema de la UE, junto al paquete.
+   - **Hecho (2026-12-29, `f678cbe`, validación APROBADA):** «Descargar GeoJSON para el importador» en cada paquete final. Se genera de la misma instantánea y no se probó contra el sistema de la UE. Detalle en `qa/GEOJSON_IMPORTADOR_2026-12-29.md`.
+
+- **Textos (A3, 2026-12-29):** la plataforma, el sitio comercial y el CRM ya no prometen el envío a TRACES y dicen que la DDS la presenta el importador. «Conexión EUDR-IS» sale del menú, aunque la pantalla se conserva. «Perfil jurídico» pasa a «Lista de verificación legal». Detalle en `qa/TEXTOS_D58_2026-12-29.md`.
+
+No cambia: autorización por rol, versionado, bloqueo de lo no evaluado, análisis satelital real (Whisp) y la distinción entre DONE_LOCAL, producción y conformidad.
+
+### D-57 — Demo de autoservicio de 3 a 5 días provisionada desde el CRM — **ACEPTADA (2026-12-24); E1 implementada en local**
+
+**Adopción (2026-12-24):** el propietario respondió «Puedes empezar». Se adoptan la opción 2 del análisis del súper administrador (cuenta de servicio + apartado «Demos» en `/plataforma`) y las recomendaciones de las 8 decisiones: entorno de demos en servidor, diagnóstico obligatorio, umbrales de MKT-16 §4, acceso por enlace para definir contraseña, productor → demo guiada, retención de 30 días, excepción a «sin cuentas DEMO» **solo** en el entorno de demos, y condiciones de demo con revisión legal. Diferencias de la implementación (cierre en lugar de eliminación física; vencimiento = solo lectura): ADR-0010, «Implementación E1». **Pendiente:** eliminación física (decisión aparte), servidor del entorno de demos (E4), revisión legal de las condiciones.
+
+Pedido del propietario: quien solicita una demo en el sitio completa el diagnóstico; el CRM lo puntúa y, según la
+regla de otorgamiento, Terra Link crea una organización de demo con el rol de su tipo de empresa
+(exportador/procesador, acopiador/cooperativa o comprador), por 3 o 5 días, con vencimiento y suspensión automáticos.
+Decisión técnica: `docs/adr/0010-demo-autoservicio.md`. Proceso comercial: `docs/marketing/MKT-16-DEMO-AUTOSERVICIO.md`
+del repositorio del sitio y CRM. **Análisis del súper administrador (2026-12-24, ADR-0010):** no existe aún un apartado de demos; se propone una cuenta de servicio `DEMO_PROVISIONER` (subconjunto del SUPER_ADMIN limitado a organizaciones de demo) y un apartado «Demos» en `/plataforma`; el prospecto recibe `ORG_ADMIN` y el enlace de invitación lo envía el CRM. **Decisiones pendientes, presentadas juntas** (MKT-16 §11): (1) servidor del entorno
+de demo —bloquea solo la entrega E4—; (2) diagnóstico obligatorio; (3) umbrales y duración; (4) acceso por enlace
+para crear contraseña; (5) productor individual; (6) retención de 30 días; (7) **excepción a «sin nuevas cuentas
+DEMO/ENSAYO» solo para el entorno de demo**; (8) condiciones de la demo con revisión legal. Sin la decisión 7 no se
+crea ninguna demo; la instalación local conserva la regla vigente.
+
+### D-56 — Conector MCP remoto con OAuth 2.1 (A-11 fase 2) — **IMPLEMENTADA con valores PROPUESTOS, desactivada por defecto (2026-12-19)**
+
+A pedido del propietario («Continúa con la fase 2»). La API actúa como servidor de autorización OAuth 2.1 (metadatos
+RFC 8414, registro dinámico RFC 7591 solo de clientes públicos y con destinos de retorno de orígenes permitidos —por
+omisión claude.ai, claude.com, chatgpt.com—, PKCE S256 obligatorio, audiencia RFC 8707 fija = `MCP_RESOURCE_URL`, `iss`
+RFC 9207, revocación RFC 7009). La persona autoriza en `/autorizar` con su sesión y revoca en «Aplicaciones conectadas».
+Credenciales opacas con huella: acceso `tlo_` 1 h, renovación rotatoria con detección de reutilización. **Mismo alcance
+cerrado de solo lectura que el token personal.** `apps/mcp` añade un modo HTTP sin estado (RFC 9728). Con
+`OAUTH_ENABLED=false` (por omisión) nada de esto está activo. **Pendiente del propietario**: publicar API, web y conector
+por HTTPS (sin eso Claude.ai/ChatGPT no pueden conectarse), confirmar los orígenes de retorno y si se añade SSO en
+`/autorizar`. Detalle, alternativas y opciones: `docs/decisiones/A-11-MCP-ASISTENTES-IA.md` § Fase 2.
+
+### D-55 — Conector MCP para asistentes de IA (A-11) — **ADOPTADA por el propietario (2026-12-19), fase 1**
+
+Cinco decisiones presentadas juntas y adoptadas con la recomendación: (1) primera entrega **local** (Claude Desktop /
+Claude Code por `stdio`); Claude.ai y ChatGPT, que exigen servidor remoto HTTPS, en la fase 2; (2) credencial **token
+personal** con alcance, vencimiento y revocación (OAuth en la fase 2); (3) **solo lectura**; (4) datos personales
+**minimizados por defecto** hacia el proveedor de IA (códigos en lugar de nombres; sin documentos, contactos ni
+geometrías exactas); (5) rama base `feat/archivos-prueba-parcelas`. La IA apoya el análisis: no aprueba, no concluye
+riesgo, no adopta perfiles, no marca `READY` ni despacha. Detalle: `docs/decisiones/A-11-MCP-ASISTENTES-IA.md`.
+
 ### D-54 — Multilenguaje, acceso federado y unidad de coste (P1-015) — **ADOPTADA para desarrollo y demostración local (2026-10-20)**
 
 > **Adoptado el 2026-10-20 por el propietario del producto, para desarrollo y demostración local** (no validado con un
@@ -445,6 +590,8 @@ Ambas se registran como ampliaciones separadas de los criterios originales y de 
 Adoptadas: **D1 (b)** custodia física; **D3 (b)** proyección técnica autorizada (sin acceso general al origen; ni consentimiento ni instantánea prueban origen completo); **D5 (a)** con precisiones (toda diferencia exige motivo; diferencia ≠ pérdida; recepción parcial, faltante, sobrante, rechazo y pérdida declarada son cosas distintas; una discrepancia pendiente conserva estado y cantidad; sin existencias adicionales ni pérdidas por resta automática; devolución = otro traspaso vinculado; el rechazo en tránsito conserva la procedencia); **D6 (a)**, **D7 (a)**, **D8 (a)**, **D9 (b)**.
 **No resueltas**: **D2** queda pendiente de revisión competente (solo existe la salvaguarda técnica de no herencia automática, que no es una determinación jurídica); **D4 (a) NO queda adoptada** — se contrasta con D-34 y las compuertas vigentes y, mientras no se resuelva, la salida real permanece bloqueada, sin bypass en la API operativa y sin equiparar traspaso con exportación.
 Consecuencia técnica registrada: `TRANSFER_DISPATCH_GATE` bloquea por defecto. **Reabrir D4** exige: (1) la condición de D-34 (`dd_package_id` y `dispatch_at`) escrita, (2) la conclusión competente sobre si el traspaso es «puesta en el mercado», (3) una decisión del propietario que sustituya el proveedor de la compuerta, con su propia prueba. Detalle: `docs/decisiones/A03-TRASPASO-ENTRE-ORGANIZACIONES.md` §0 y §13.
+
+> **Actualización 2026-12-18:** el propietario adoptó **D4 (a)** (salida con calidad liberada por decisión humana; `custody/transfer-gate.ts`, sin bypass ni herencia de D-34) y **D3 (c)** (consentimiento de la emisora + reconocimiento de la receptora por huella; migración 0090). La salida real ya NO está bloqueada de forma incondicional: solo bloquea si el lote no es de la emisora, la cantidad no es positiva o la calidad no está liberada. D2 sigue pendiente de revisión competente. Detalle y validación (`a460ffb`, `33d058a`): `docs/23_ESTADO_DESARROLLO.md`. El texto de abajo conserva el estado histórico.
 
 ### Paquetes de revisión de los bloqueos regulatorios y de proveedor (2026-10-21)
 

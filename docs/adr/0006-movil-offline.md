@@ -1,6 +1,6 @@
 # ADR-0006 — Móvil de campo y captura offline (P0-023)
 
-Estado: **PROPUESTO** · 2026-10-10. No aceptado: falta el ensayo en Android real y la aprobación de la política de sesión (D-40: **decidida 2026-10-30, opción A**, la captura nueva dura lo que la sesión del servidor, 1 h; falta el ensayo Android real). Duración objetivo de RNF-04: **1 h de captura nueva**; conservar lo capturado y sincronizar al reconectar no dependen de ella.
+Estado: **SUSPENDIDO por decisión del propietario (D-59, 2026-12-28)**: el campo sin conexión se resuelve con la PWA web (ADR-0011); `apps/mobile` se conserva sin desarrollo ni validación. Antes: **PROPUESTO** · 2026-10-10. No aceptado: falta el ensayo en Android real y la aprobación de la política de sesión (D-40: **decidida 2026-10-30, opción A**, la captura nueva dura lo que la sesión del servidor, 1 h; falta el ensayo Android real). Duración objetivo de RNF-04: **1 h de captura nueva**; conservar lo capturado y sincronizar al reconectar no dependen de ella.
 
 ## Contexto
 

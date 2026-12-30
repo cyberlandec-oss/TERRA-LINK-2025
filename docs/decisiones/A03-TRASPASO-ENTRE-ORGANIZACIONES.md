@@ -1,6 +1,8 @@
 # A-03 — Traspaso de custodia entre organizaciones (NÚCLEO OPERATIVO ADOPTADO Y DESARROLLADO, 2026-10-21)
 
 **Estado (2026-10-21): el propietario adoptó el núcleo operativo (§0) y se desarrolló y demostró en local (§12). Sigue PENDIENTE la activación operativa de la salida (D4) y la revisión competente de D2 (§13).** Es una ampliación autorizada (RF-50, `docs/03`) distinta de los criterios
+
+> **Actualización 2026-12-18:** el propietario adoptó **D4 (a)** (salida con calidad liberada por decisión humana; `custody/transfer-gate.ts`, sin bypass ni herencia de D-34) y **D3 (c)** (consentimiento de la emisora + reconocimiento de la receptora por huella; migración 0090). La salida real ya NO está bloqueada de forma incondicional: solo bloquea si el lote no es de la emisora, la cantidad no es positiva o la calidad no está liberada. D2 sigue pendiente de revisión competente. Detalle y validación (`a460ffb`, `33d058a`): `docs/23_ESTADO_DESARROLLO.md`. El texto de abajo conserva el estado histórico.
 originales, de A-01 y de A-02; no cambia coberturas. Origen: el recorrido integral web (`docs/qa/RECORRIDO_INTEGRAL_WEB_2026-10-21.md`, T15) mostró que la Exportadora tiene 0 lotes y no ve
 los de la cooperativa porque la documentación no define cómo pasa un lote de una organización a otra.
 

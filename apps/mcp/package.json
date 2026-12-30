@@ -1,0 +1,33 @@
+{
+  "name": "@terra-link/mcp",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Conector MCP de solo lectura para asistentes de IA: local por stdio (A-11 / D-55) y remoto por HTTP con OAuth (D-56)",
+  "type": "module",
+  "bin": {
+    "terra-link-mcp": "dist/main.js",
+    "terra-link-mcp-http": "dist/http-main.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint src --max-warnings 0",
+    "test": "vitest run",
+    "start:http": "node dist/http-main.js",
+    "pack:mcpb": "npm run build && node scripts/empaquetar.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "ajv": "^8.20.0",
+    "esbuild": "^0.25.12",
+    "eslint": "^10.17.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
+  }
+}

@@ -76,6 +76,16 @@ export class PlatformElevationService {
       await this.db.transaction().execute(async (trx) => {
         const previa = await trx.selectFrom('platform_elevations').select('id').where('organization_id', '=', orgId).where('operation_id', '=', dto.operation_id).executeTakeFirst();
         if (previa) return;
+        // Una aprobación vencida conserva `APPROVED` en la fila (se informa como EXPIRED al leer) y seguiría
+        // ocupando el índice de «elevación viva»: sin esto no se podría volver a solicitar nunca (auditoría
+        // 2026-12-28, H-09). Se cierra como EXPIRED, con auditoría, solo si ya venció según la hora del servidor.
+        const vencidas = await trx.updateTable('platform_elevations').set({ status: 'EXPIRED' } as never)
+          .where('organization_id', '=', orgId).where('requested_by', '=', user.id).where('status', '=', 'APPROVED')
+          .where(sql<boolean>`expires_at <= now()`).returning('id').execute();
+        for (const v of vencidas) {
+          await this.audit.record(trx, { organizationId: orgId, actorUserId: user.id, action: 'elevation.expire', entityType: 'platform_elevation', entityId: v.id, requestId, result: 'SUCCESS',
+            after: { status: 'EXPIRED', closed_on: 'new_request' } });
+        }
         await trx.insertInto('platform_elevations').values({
           id, organization_id: orgId, requested_by: user.id, purpose: dto.purpose.trim(), reason: dto.reason.trim(),
           scope_note: dto.scope_note.trim(), actions: dto.actions, duration_seconds: dto.duration_seconds, status: 'PENDING',

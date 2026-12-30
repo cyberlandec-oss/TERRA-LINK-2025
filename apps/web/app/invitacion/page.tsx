@@ -1,10 +1,12 @@
 'use client';
 
 import Link from 'next/link';
+import { Logo } from '../../lib/brand';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ApiError, ROLE_LABELS, api, session, tokenFromHash } from '../../lib/api';
 import { Alert, ErrorPanel, Loading } from '../../lib/ui';
+import { PasswordInput } from '../../lib/password-input';
 
 interface Preview {
   organization_name: string;
@@ -66,7 +68,7 @@ export default function InvitationPage() {
 
   return (
     <main className="tl-access"><div className="tl-access-card">
-    <p className="tl-access-brand" aria-label="Terra Link">TERRA LINK</p>
+    <Logo variant="lockup" tone="claro" className="tl-access-logo" alt="Terra Link" />
     <section className="card">
       <h1>Invitación</h1>
       {error && (
@@ -93,9 +95,9 @@ export default function InvitationPage() {
                   <label htmlFor="first">Nombre</label><input id="first" required {...field('first_name')} />
                   <label htmlFor="last">Apellido</label><input id="last" required {...field('last_name')} />
                   <label htmlFor="pass">Contraseña (mínimo 12 caracteres)</label>
-                  <input id="pass" type="password" autoComplete="new-password" required minLength={12} {...field('password')} />
+                  <PasswordInput id="pass" autoComplete="new-password" required minLength={12} {...field('password')} />
                   <label htmlFor="confirm">Repite la contraseña</label>
-                  <input id="confirm" type="password" autoComplete="new-password" required minLength={12} {...field('confirm')} />
+                  <PasswordInput id="confirm" autoComplete="new-password" required minLength={12} {...field('confirm')} />
                 </>
               )}
               {formError && <p className="error" role="alert">{formError}</p>}

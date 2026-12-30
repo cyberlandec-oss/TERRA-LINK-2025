@@ -1,5 +1,7 @@
 import { Body, Controller, Get, Inject, Injectable, Param, ParseUUIDPipe, Post, Req } from '@nestjs/common';
-import { satelliteInputs } from '../satellite/inputs';
+import { evidenceSufficient, satelliteInputs, withSufficiency } from '../satellite/inputs';
+import { geoConfigContent } from '../geo/geo-config';
+import { geolocationRequirement } from '../dd/requirements';
 import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import { IsIn, IsOptional, IsString, IsUUID, Length, Matches } from 'class-validator';
 import { createHash, randomUUID } from 'crypto';
@@ -13,6 +15,7 @@ import type { Permission } from '../authz/catalog';
 import { CurrentUser, type AuthUser, type AuthedRequest } from '../auth/auth';
 import { EVENT_STORE, type EventStore } from '../events/events';
 import { reconcile } from '../inventory/ledger';
+import { TokenScope } from '../auth/pat';
 
 // P0-020 Riesgo (RF-20, QA-10; docs/13). Evaluación técnica reproducible de un LOTE sobre su grafo de origen:
 // - reglas del catálogo de sistema versionado (NO APROBADO): sin pesos, umbrales, puntuaciones ni severidades;
@@ -148,9 +151,11 @@ export class RiskService {
     // AJ-08 (H7): los análisis satelitales de las versiones VIGENTES de las parcelas de origen entran en la instantánea, con su referencia (proveedor, resultado,
     // huella de la geometría, cobertura y fecha declaradas, método y huella del original). La clave solo existe si hay algún resultado: así las evaluaciones y los
     // hashes anteriores NO cambian por esta ampliación, y un resultado nuevo sí deja desactualizada la evaluación que no lo incluía.
-    const sat = await satelliteInputs(db as never, orgId, [...new Set(origins.map((o) => o.current_version_id).filter((v): v is string => !!v))]);
+    const sat = await withSufficiency(db as never, orgId, await satelliteInputs(db as never, orgId, [...new Set(origins.map((o) => o.current_version_id).filter((v): v is string => !!v))]));
     const satellite = sat.map((x) => ({ ...x, plot_code: origins.find((o) => o.current_version_id === x.plot_version_id)?.plot_code ?? null }));
-    return { lot: { id: lot.id, code: lot.lot_code, origin_status: lot.origin_status }, lots, receptions, origins, supports, corrections, ledger_differences: ledgerDiffs, mitigations, ...(satellite.length ? { satellite } : {}) };
+    // SAT-07 / catálogo 1.0.3: estado de la CONFIGURACIÓN de geolocalización adoptada (misma lectura que el expediente). La clave solo aparece si la organización adoptó una: los hashes anteriores no cambian.
+    const geolocation = origins.length ? await geoConfigContent(db as never, orgId, [...new Map(origins.map((o) => [o.plot_id, { plot_id: o.plot_id, version_id: o.current_version_id }])).values()]) : null;
+    return { lot: { id: lot.id, code: lot.lot_code, origin_status: lot.origin_status }, lots, receptions, origins, supports, corrections, ledger_differences: ledgerDiffs, mitigations, ...(satellite.length ? { satellite } : {}), ...(geolocation ? { geolocation } : {}) };
   }
 
   private evaluateRules(rules: Awaited<ReturnType<RiskService['currentRuleSet']>>['rules'], s: Awaited<ReturnType<RiskService['snapshot']>>): Factor[] {
@@ -185,6 +190,26 @@ export class RiskService {
         case 'ledger_reconciliation':
           return s.ledger_differences.length ? { ...f, result: 'HIT', reason: `${s.ledger_differences.length} diferencia(s) entre el ledger y el dominio en el grafo.`, references: s.lots.filter((l) => s.ledger_differences.some((d) => d.id === l.id)).map((l) => l.lot_code) }
             : { ...f, result: 'NOT_HIT', reason: 'El ledger concilia en los lotes y recepciones del grafo.', references: [] };
+        case 'satellite_coverage': {
+          // SAT-07 F2 (catálogo 1.1.0). Cobertura CONOCIDA de una parcela de origen = resultado real y operativo (no sintético ni de ensayo) cuya evidencia basta: la
+          // cobertura declarada COVERED o una evaluación de suficiencia SUFFICIENT vigente (que manda sobre la declarada). Una evaluación INSUFFICIENT vigente de cualquier resultado real de la versión impide darla por conocida. No interpreta indicadores ni concluye.
+          if (!s.origins.length) return { ...f, result: 'NOT_EVALUABLE', reason: 'Sin parcelas de origen declaradas: no hay cobertura satelital que evaluar.', references: [] };
+          const reales = (s.satellite ?? []).filter((a) => !a.is_synthetic && a.scope !== 'LOCAL_TRIAL');
+          const sinCobertura = s.origins.filter((o) => !o.current_version_id || !reales.some((a) => a.plot_version_id === o.current_version_id && evidenceSufficient(a)) || reales.some((a) => a.plot_version_id === o.current_version_id && a.sufficiency?.sufficiency === 'INSUFFICIENT')).map((o) => o.plot_code);
+          // Cobertura desconocida NO es un hallazgo sobre el cacao: es no haber podido mirar. Por eso es NOT_EVALUABLE (afecta a la completitud), nunca HIT.
+          return sinCobertura.length
+            ? { ...f, result: 'NOT_EVALUABLE', reason: `${sinCobertura.length} parcela(s) de origen sin cobertura satelital conocida y suficiente: sin análisis operativo, con cobertura no declarada o con evidencia sin evaluar. La ausencia de alertas no prueba ausencia de deforestación.`, references: sinCobertura }
+            : { ...f, result: 'NOT_HIT', reason: 'Cada parcela de origen tiene un análisis operativo con cobertura declarada completa o evidencia evaluada como suficiente. No prueba ausencia de deforestación ni conformidad.', references: s.origins.map((o) => o.plot_code) };
+        }
+        case 'geolocation_requirement': {
+          // Catálogo 1.0.3. Aplica el MISMO criterio que el requisito GEOLOCATION_PROFILE del expediente (D-05.B Q4): sin configuración adoptada, sin revisión favorable aplicable o con
+          // parcelas sin evaluación vigente, no se puede evaluar; solo una configuración revisada y aplicable con todas las parcelas conformes da NOT_HIT. Nunca es un hallazgo sobre el cacao.
+          if (!s.origins.length) return { ...f, result: 'NOT_EVALUABLE', reason: 'Sin parcelas de origen declaradas: no hay geolocalización que evaluar.', references: [] };
+          const [estado, detalle, , refs] = geolocationRequirement(s.geolocation ?? null);
+          if (estado === 'MET') return { ...f, result: 'NOT_HIT', reason: detalle, references: s.origins.map((o) => o.plot_code) };
+          if (estado === 'INVALID') return { ...f, result: 'HIT', reason: detalle, references: refs ?? [] };
+          return { ...f, result: 'NOT_EVALUABLE', reason: detalle, references: refs ?? [] };
+        }
         case 'mitigation_status': {
           if (!s.mitigations.length) return { ...f, result: 'NOT_HIT', reason: 'El sujeto no tiene mitigaciones abiertas.', references: [] };
           const pending = s.mitigations.filter((m) => m.status !== 'VERIFIED');
@@ -571,7 +596,9 @@ export class RiskService {
 export class RiskController {
   constructor(private readonly service: RiskService) {}
 
+  @TokenScope('mcp:read')
   @Get('risk/lots') list(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string) { return this.service.list(u, o); }
+  @TokenScope('mcp:read')
   @Get('risk/lots/:lotId') lot(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('lotId', ParseUUIDPipe) l: string) { return this.service.lotRisk(u, o, l); }
   @Post('risk/lots/:lotId/evaluations') evaluate(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('lotId', ParseUUIDPipe) l: string, @Body() dto: EvaluateDto, @Req() req: AuthedRequest) { return this.service.evaluate(u, o, l, dto, req.requestId); }
   @Get('risk/evaluations/:id') evaluation(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Param('id', ParseUUIDPipe) id: string) { return this.service.evaluation(u, o, id); }
