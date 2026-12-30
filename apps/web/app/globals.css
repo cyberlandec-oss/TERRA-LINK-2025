@@ -143,7 +143,7 @@ input, select, textarea {
   width: 100%; min-height: var(--tl-control-h); padding: 8px 12px; font: inherit; color: var(--tl-text);
   background: var(--tl-surface); border: 1px solid var(--tl-border-control); border-radius: var(--tl-radius-sm);
 }
-input[type="checkbox"] { width: 20px; min-height: 20px; height: 20px; accent-color: var(--tl-operation); }
+input[type="checkbox"], input[type="radio"] { width: 20px; min-height: 20px; height: 20px; accent-color: var(--tl-operation); }
 .checkbox-row input[type="radio"] { width: 20px; min-height: 20px; height: 20px; flex: none; accent-color: var(--tl-operation); }
 input:disabled, select:disabled { background: var(--tl-surface-subtle); color: var(--tl-text-secondary); }
 input[aria-invalid="true"] { border-color: var(--tl-blocked); }

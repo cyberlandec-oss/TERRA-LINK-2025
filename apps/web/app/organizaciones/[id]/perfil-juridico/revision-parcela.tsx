@@ -27,8 +27,9 @@ export function ElegirParcela({ orgId, inicial, ocupado, puedePreparar, onPrepar
   useEffect(() => {
     let vivo = true;
     const t = setTimeout(() => {
-      api<{ items: PlotOpt[] }>(`/api/v1/organizations/${orgId}/plots?limit=50${q.trim() ? `&q=${encodeURIComponent(q.trim())}` : ''}`)
-        .then((r) => { if (vivo) { setPlots(r.items); setError(null); } })
+      // La lista de parcelas trae el productor ANIDADO (producer: { id, producer_code, display_name }).
+      api<{ items: Array<{ id: string; plot_code: string; producer: { id: string; producer_code: string; display_name: string } }> }>(`/api/v1/organizations/${orgId}/plots?limit=50${q.trim() ? `&q=${encodeURIComponent(q.trim())}` : ''}`)
+        .then((r) => { if (vivo) { setPlots(r.items.map((x) => ({ id: x.id, plot_code: x.plot_code, producer_id: x.producer.id, producer_code: x.producer.producer_code, first_name: null, last_name: null, legal_name: x.producer.display_name || null }))); setError(null); } })
         .catch((e) => { if (vivo) setError(e as ApiError); });
     }, 250);
     return () => { vivo = false; clearTimeout(t); };
@@ -152,6 +153,10 @@ export function RegistrarRequisito({ orgId, item, plotId, producerId, ocupado, o
               <select id={`ev-${item.id}`} value={f.evidence_version_id} onChange={set('evidence_version_id')}>
                 <option value="">Sin documento todavía</option>
                 {docs?.map((d) => <option key={d.id} value={d.current_version_id!}>{d.type_label}: {d.title} ({d.owner_type === 'plot' ? 'parcela' : 'productor'})</option>)}
+                {item.evidence_version_id && docs && !docs.some((d) => d.current_version_id === item.evidence_version_id) && (
+                  // La evidencia ya registrada puede ser una versión anterior o de otro titular: se conserva visible y seleccionable.
+                  <option value={item.evidence_version_id}>Documento ya registrado en este requisito (versión anterior)</option>
+                )}
               </select>
               {docs && docs.length === 0 && <p className="field-help">La parcela y su productor aún no tienen documentos: súbelos en la ficha de la parcela o del productor.</p>}
             </div>

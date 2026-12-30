@@ -118,8 +118,8 @@ export function SuficienciaEvidencia({ orgId, plotId, resultId, declared, indica
         <form onSubmit={submit} aria-label={t('Evaluar la suficiencia de la evidencia')}>
           <fieldset>
             <legend>{t('¿La evidencia basta para el criterio?')}</legend>
-            <label><input type="radio" name={`suf-${resultId}`} checked={sufficiency === 'SUFFICIENT'} onChange={() => setSufficiency('SUFFICIENT')} /> {t('Suficiente')}</label>{' '}
-            <label><input type="radio" name={`suf-${resultId}`} checked={sufficiency === 'INSUFFICIENT'} onChange={() => setSufficiency('INSUFFICIENT')} /> {t('Insuficiente')}</label>
+            <label className="checkbox-row"><input type="radio" name={`suf-${resultId}`} checked={sufficiency === 'SUFFICIENT'} onChange={() => setSufficiency('SUFFICIENT')} /> {t('Suficiente')}</label>{' '}
+            <label className="checkbox-row"><input type="radio" name={`suf-${resultId}`} checked={sufficiency === 'INSUFFICIENT'} onChange={() => setSufficiency('INSUFFICIENT')} /> {t('Insuficiente')}</label>
           </fieldset>
           <label htmlFor={`suf-motivo-${resultId}`}>{t('Motivo de la decisión')}</label>
           <textarea id={`suf-motivo-${resultId}`} value={reason} onChange={(e) => setReason(e.target.value)} rows={3} minLength={3} maxLength={500} required />
@@ -127,7 +127,7 @@ export function SuficienciaEvidencia({ orgId, plotId, resultId, declared, indica
             <Alert tone="review" title={t('El proveedor emitió una señal desfavorable')}>
               <ul>{senales.map((x) => <li key={x.texto}>{t(x.texto, { v: x.valor ?? '' })}</li>)}</ul>
               <p>{t('Puedes declarar la evidencia suficiente solo si tienes otra evidencia que lo respalde (por ejemplo, una visita de campo con fotos georreferenciadas). Explica cuál en el motivo, con al menos 30 caracteres.')}</p>
-              <label><input type="checkbox" checked={reconoce} onChange={(e) => setReconoce(e.target.checked)} /> {t('He leído la señal del proveedor y justifico en el motivo por qué la evidencia basta.')}</label>
+              <label className="checkbox-row"><input type="checkbox" checked={reconoce} onChange={(e) => setReconoce(e.target.checked)} /> {t('He leído la señal del proveedor y justifico en el motivo por qué la evidencia basta.')}</label>
             </Alert>
           )}
           <p className="muted">{t('Quien encargó el análisis no puede evaluar su propia evidencia: lo hace otra persona con permiso.')}</p>
