@@ -7,6 +7,7 @@ import { ApiError, api, apiUpload } from '../../../../../lib/api';
 import { AVAILABILITY, estadoRevision, type Doc, type DocType } from '../../../../../lib/documents';
 import { useWorkspace } from '../../../../../lib/workspace';
 import { Alert, Breadcrumb, ErrorPanel, Loading, PageHeader, StatusBadge } from '../../../../../lib/ui';
+import { ReferenciaDeEntidad } from '../../../../../lib/public-reference';
 import { ErrorDetails } from '../../../../../lib/deliveries';
 import { kg } from '../../../../../lib/lots';
 import { SHIPMENT_STATUS, type Preflight, type Shipment, type ShipmentOptions } from '../../../../../lib/shipments';
@@ -65,6 +66,7 @@ export default function ShipmentDetailPage() {
       </section>
       <ExportDocuments orgId={orgId} shipmentId={s.id} summary={pf.data?.export_documents ?? null} canUpload={ws.can('shipment:attach_document') || ws.can('document:upload')} canRead={ws.can('document:read')} onChanged={loadPreflight} />
       {s.actions.manage && <Cancel s={s} base={base} onDone={done} />}
+      <ReferenciaDeEntidad orgId={orgId} tipo="SHIPMENT" id={s.id} />
     </>
   );
 }

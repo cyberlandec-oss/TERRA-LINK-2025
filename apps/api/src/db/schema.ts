@@ -830,6 +830,15 @@ export interface DeliveryClosuresTable {
   justified_by: string; justified_at: Generated<Timestamp>; operation_id: string;
 }
 export interface DdCasesTable { id: string; organization_id: string; case_number: string; subject_type: 'LOT'; subject_id: string; scope_note: string; created_by: string; created_at: Generated<Timestamp>; operation_id: string }
+// D-64 pasaporte de origen para el consumidor
+export interface ConsumerPassportsTable {
+  id: string; organization_id: string; passport_code: string; token: string; dd_snapshot_id: string; grant_id: string; buyer_user_id: string;
+  status: 'PENDING_BUYER' | 'PUBLISHED' | 'REJECTED' | 'WITHDRAWN'; blocks: unknown; origin_message: string | null; preview: unknown; preview_hash: string;
+  brand_name: string | null; product_name: string | null; product_kind: string | null; content: unknown | null; content_hash: string | null;
+  proposed_by: string; proposed_at: Generated<Timestamp>; buyer_decided_at: Timestamp | null; buyer_reason: string | null; published_at: Timestamp | null;
+  withdrawn_by: string | null; withdrawn_side: 'EXPORTER' | 'BUYER' | null; withdrawn_at: Timestamp | null; withdrawn_reason: string | null; operation_id: string;
+}
+export interface ConsumerPassportViewsTable { passport_id: string; day: string; views: number }
 export interface DdSnapshotsTable { id: string; organization_id: string; case_id: string; snapshot_number: number; content: unknown; content_hash: string; section_hashes: unknown; manifest: unknown; requirements: unknown; readiness: 'BLOCKED' | 'IN_PROGRESS' | 'READY'; captured_by: string; captured_at: Generated<Timestamp>; operation_id: string }
 export interface DdReviewsTable { id: string; organization_id: string; snapshot_id: string; action: 'START_REVIEW' | 'RETURN' | 'APPROVE'; reason: string; reviewer_id: string; reviewed_at: Generated<Timestamp>; operation_id: string }
 // P0-028 análisis satelital
@@ -1205,6 +1214,8 @@ export interface Database {
   sync_cursors: SyncCursorsTable;
   sync_attachment_uploads: SyncAttachmentUploadsTable;
   dd_snapshots: DdSnapshotsTable;
+  consumer_passports: ConsumerPassportsTable;
+  consumer_passport_views: ConsumerPassportViewsTable;
   dd_reviews: DdReviewsTable;
   dd_exports: DdExportsTable;
   public_references: PublicReferencesTable;

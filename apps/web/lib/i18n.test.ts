@@ -42,6 +42,8 @@ const PANTALLAS = [
   'lib/asistente-ia.tsx',
   // D-57: Plataforma → Demos
   'app/plataforma/demos/page.tsx',
+  // D-64: pasaportes de origen
+  'app/organizaciones/[id]/pasaportes/page.tsx',
 ];
 
 describe('internacionalización', () => {
@@ -114,5 +116,21 @@ describe('internacionalización', () => {
     }
     expect(translate('en', 'El archivo supera el límite de 65536 bytes.')).toBe('The file exceeds the limit of 65536 bytes.');
     expect(EN_PATTERNS.length).toBeGreaterThan(0);
+  });
+});
+
+describe('D-64 pasaporte de origen (página pública es/en/de)', () => {
+  it('cada texto fijo tiene español, inglés y alemán, y ninguno afirma certificación ni conformidad', async () => {
+    const { TXT } = await import('./pasaporte');
+    for (const [k, v] of Object.entries(TXT)) {
+      for (const l of ['es', 'en', 'de'] as const) expect(v[l], `${k}.${l}`).toBeTruthy();
+      for (const texto of Object.values(v)) {
+        // Solo se permite mencionar la certificación para NEGARLA (el aviso del pie).
+        if (k !== 'aviso') expect(texto).not.toMatch(/certific|zertifi|conform|EUDR-?konform|deforestation-free|libre de deforestación|entwaldungsfrei/i);
+      }
+    }
+    expect(TXT.aviso.es).toMatch(/No es una certificación/);
+    expect(TXT.aviso.en).toMatch(/not a certification/);
+    expect(TXT.aviso.de).toMatch(/weder um eine Zertifizierung/);
   });
 });

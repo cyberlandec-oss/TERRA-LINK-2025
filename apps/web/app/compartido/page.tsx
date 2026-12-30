@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, api, apiDownload, session } from '../../lib/api';
 import { Alert, EmptyState, ErrorPanel, Loading, PageHeader, StatusBadge, type Tone } from '../../lib/ui';
+import { PasaportesComprador } from '../../lib/pasaportes-comprador';
 
 // P1-001 / P1-002 — Acceso del destinatario de una concesión: **su** lista, **su** vista y **su** descarga.
 //
@@ -101,6 +102,18 @@ export default function CompartidoPage() {
     } catch (e) { setError(e as ApiError); setAbierta(null); setSoportes(null); setGeometrias(null); setDocsEnvio(null); }
   };
 
+  // Q4 — Llegada desde un QR o enlace (/r/<referencia>): `?grant=<id>` abre ESA concesión, no la lista. Solo se abre si figura entre
+  // las concesiones vigentes que la API devolvió a esta cuenta; un parámetro ajeno o vencido se ignora y queda la lista.
+  const yaAbierta = useRef(false);
+  useEffect(() => {
+    if (!grants || yaAbierta.current) return;
+    const pedida = new URLSearchParams(window.location.search).get('grant');
+    const g = pedida ? grants.find((x) => x.id === pedida) : undefined;
+    if (!g) return;
+    yaAbierta.current = true;
+    void abrir(g);
+  }, [grants]);
+
   const descargar = async (g: Concesion) => {
     try {
       const r = await apiDownload(`/api/v1/granted/${g.id}/download`, `vista-compartida-${g.id}.json`);
@@ -160,6 +173,9 @@ export default function CompartidoPage() {
           <strong> vista compartida interna</strong>: <strong>no es un paquete DD ni una declaración oficial</strong>.
         </p>
       </Alert>
+
+      {/* D-64: propuestas de pasaporte de origen para el empaque (solo aparece si hay alguna). */}
+      <PasaportesComprador />
 
       {error && <ErrorPanel error={error} onRetry={cargar} />}
       {aviso && <Alert tone="valid" title="Descarga completada"><span style={{ overflowWrap: 'anywhere' }}>{aviso}</span></Alert>}

@@ -1,6 +1,7 @@
 import { EN_CAMPO } from './i18n-en-campo';
 import { EN_GIS } from './i18n-en-gis';
 import { EN_CONCESIONES } from './i18n-en-concesiones';
+import { EN_PASAPORTES } from './i18n-en-pasaportes';
 import { EN_DOCUMENTOS_EXPORTACION } from './i18n-en-documentos-exportacion';
 import { EN_ACCESO, EN_OBSERVABILIDAD, EN_USUARIOS } from './i18n-en-acceso';
 import { EN_DEMOS } from './i18n-en-demos';
@@ -302,6 +303,7 @@ Object.assign(EN, EN_CAMPO); // A-01: recorrido de captura de campo
 Object.assign(EN, EN_GIS); // A-01: paneles de evaluación GIS y perfil de destino
 Object.assign(EN, EN_DOCUMENTOS_EXPORTACION); // 2026-12-14: documentos de la organización y lista de verificación
 Object.assign(EN, EN_CONCESIONES); // A-02: administración de concesiones
+Object.assign(EN, EN_PASAPORTES); // D-64: pasaportes de origen (QR del empaque)
 Object.assign(EN, EN_ACCESO); // D-04: acceso de plataforma
 Object.assign(EN, EN_USUARIOS);
 // Las entradas ya existentes conservan su traducción: Demos solo añade las que faltan.

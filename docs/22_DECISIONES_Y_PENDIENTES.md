@@ -199,6 +199,13 @@ cobertura y limitaciones a la vista). **No es validación jurídica ni adopción
 cambia ninguna conclusión: `UNDETERMINED`, `RISK_CATALOG_APPROVED` (sigue `NOT_EVALUABLE`), `READY` y el despacho no
 cambian. Sigue pendiente D-07.5/D-07.6 y la revisión regulatoria. Contenido y opciones: `docs/decisiones/D-07-MATRIZ-CATALOGO.md` §5.
 
+### D-64 — Pasaporte de origen para el consumidor (QR en el empaque) — **ADOPTADA por el propietario (2026-12-30)**
+- Instrucción del propietario: el QR es una propuesta fuerte de Terra Link para los fabricantes de chocolate, manteca de cacao y otros elaborados. El consumidor europeo lo escanea en la percha y ve el origen del cacao. Solo se muestra lo que autoricen el comprador europeo y la exportadora. Fuente: S3 §38 («Digital Product Passport para cacao… no como sustituto del DDS»).
+- **Doble autorización.** La exportadora propone y elige los bloques; el comprador aprueba desde su concesión y añade marca y producto. Cualquiera de los dos puede retirarlo.
+- **Base.** Solo un expediente READY y APROBADO. El contenido queda congelado, con huella, y es público sin cuenta en `/p/<token>`, en español, inglés y alemán.
+- **Nunca se muestran** nombres de productores, coordenadas, documentos, precios, cantidades ni identificadores internos. No se dice «certificado», «libre de deforestación certificado» ni «conforme a la EUDR».
+- Detalle, bloques y lo que queda fuera: `docs/decisiones/D-64-PASAPORTE-ORIGEN-CONSUMIDOR.md`.
+
 ### D-63 — Las llamadas reales a Whisp van SIEMPRE encendidas — **ADOPTADA por el propietario (2026-12-29)**
 - Instrucción del propietario: «Las llamadas a Whisp nunca deben estar apagadas. Eso es algo que nunca debe suceder. La plataforma se trata de esto, de análisis satelital».
 - **Adopta D-09 parte B:** uso real del proveedor seleccionado (Whisp) para las parcelas de las organizaciones.

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ApiError, api, session, type Member } from '../../../../../lib/api';
 import { useWorkspace } from '../../../../../lib/workspace';
 import { Alert, Breadcrumb, ErrorPanel, Loading, PageHeader, StatusBadge } from '../../../../../lib/ui';
+import { ReferenciaDeEntidad } from '../../../../../lib/public-reference';
 import { ProducerFields, STATUS_LABEL, toPayload, type Producer } from '../page';
 import { ProducerPlots } from './parcelas-productor';
 import { ProducerSelfLink } from '../../../../../lib/producer-self-link';
@@ -113,6 +114,7 @@ export default function ProducerDetailPage() {
           </section>
         </>
       )}
+      <ReferenciaDeEntidad orgId={orgId} tipo="PRODUCER" id={pid} />
     </>
   );
 }

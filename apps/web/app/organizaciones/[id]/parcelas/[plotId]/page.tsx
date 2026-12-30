@@ -8,6 +8,7 @@ import { useWorkspace } from '../../../../../lib/workspace';
 import { useI18n } from '../../../../../lib/i18n';
 import { FieldCapture } from '../../../../../lib/field-capture';
 import { Alert, Breadcrumb, EmptyState, ErrorPanel, Loading, PageHeader, StatusBadge } from '../../../../../lib/ui';
+import { ReferenciaDeEntidad } from '../../../../../lib/public-reference';
 import { accuracyLabel } from '../../../../../lib/location-capture';
 import { VersionDownloads } from '../../../../../lib/geometry-downloads';
 import { GisEvaluation } from '../../../../../lib/gis-evaluation';
@@ -196,6 +197,7 @@ export default function PlotDetailPage() {
           </section>
         </>
       )}
+      <ReferenciaDeEntidad orgId={orgId} tipo="PLOT" id={plotId} />
     </>
   );
 }

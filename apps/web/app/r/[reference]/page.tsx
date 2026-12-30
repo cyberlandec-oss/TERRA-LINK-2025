@@ -55,7 +55,7 @@ export default function ResolverReferenciaPage() {
       setError(null);
       // La audiencia decide el destino. Un destinatario de concesión **no es miembro**: llevarlo a la pantalla
       // interna le daría un 403 o una pantalla vacía. Va a su vista compartida, que es lo que le corresponde.
-      if (r.audience === 'GRANTEE') { router.replace('/compartido'); return; }
+      if (r.audience === 'GRANTEE') { router.replace(r.grant_id ? `/compartido?grant=${encodeURIComponent(r.grant_id)}` : '/compartido'); return; }
       const destino = DESTINO[r.entity_type];
       if (destino) router.replace(destino(r.organization_id, r.id));
     } catch (e) { setError(e as ApiError); }

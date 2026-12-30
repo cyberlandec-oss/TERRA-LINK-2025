@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ApiError, ROLE_LABELS, api, apiDownload } from '../../../../../lib/api';
 import { useWorkspace } from '../../../../../lib/workspace';
 import { Alert, Breadcrumb, ErrorPanel, Loading, PageHeader, StatusBadge } from '../../../../../lib/ui';
+import { ReferenciaDeEntidad } from '../../../../../lib/public-reference';
 import { ErrorDetails } from '../../../../../lib/deliveries';
 import { DD_PROCESS, READINESS_TONE, REQ_STATUS } from '../../../../../lib/dd';
 import { GeoEvaluationPanel } from '../../../../../lib/geo-eval-panel';
@@ -219,6 +220,7 @@ export default function DdCasePage() {
           <ol className="plain" aria-label="Instantáneas del expediente">{d.history.map((h) => <li key={h.id}>Instantánea {h.snapshot_number}: {h.readiness_label} al capturar · {new Date(h.captured_at).toLocaleString('es-EC')} · <code className="hash">{h.content_hash.slice(0, 16)}</code></li>)}</ol>
         </section>
       )}
+      {d.latest && <ReferenciaDeEntidad orgId={orgId} tipo="DD_SNAPSHOT" id={d.latest.id} titulo={`Referencia pública y QR de la instantánea ${d.latest.snapshot_number}`} />}
     </>
   );
 }

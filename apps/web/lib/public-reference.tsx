@@ -91,7 +91,7 @@ export function ReferenciaPublica({ reference }: { reference: string | null }) {
           {verQr && (
             <div id="ref-qr">
               {svg
-                ? (
+                ? (<>
                   <figure style={{ maxWidth: '220px', margin: '0.75rem 0' }}>
                     {/* El SVG lo emite el servidor ya autorizado; aquí solo se inserta. */}
                     <div aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />
@@ -99,12 +99,35 @@ export function ReferenciaPublica({ reference }: { reference: string | null }) {
                       Código QR del enlace <code>{enlace.reference}</code>. Al escanearlo se pide sesión y permiso.
                     </figcaption>
                   </figure>
-                )
+                  {/* Q4: etiqueta para sacos, carpetas y bodega. Interna: lleva el código operativo, no datos de nadie. */}
+                  <a href={`/etiqueta/referencia/${encodeURIComponent(enlace.reference)}`} target="_blank" rel="noreferrer">Imprimir etiqueta interna</a>
+                </>)
                 : <p className="muted">Cargando el código…</p>}
             </div>
           )}
         </>
       )}
     </section>
+  );
+}
+
+/**
+ * Q4 — Referencia pública de la entidad que la pantalla ya muestra (entrega, parcela, embarque, productor, instantánea).
+ * La pide a la API con la MISMA autorización que resolverla: si quien mira no puede, no se muestra nada (no es un error suyo).
+ * Plegada por defecto para no recargar la pantalla; el QR interno sirve para etiquetas de sacos, carpetas y bodega.
+ */
+export function ReferenciaDeEntidad({ orgId, tipo, id, titulo }: { orgId: string; tipo: 'PRODUCER' | 'PLOT' | 'DELIVERY' | 'LOT' | 'SHIPMENT' | 'DD_SNAPSHOT'; id: string | null | undefined; titulo?: string }) {
+  const [ref, setRef] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (!orgId || !id) return;
+    api<{ reference: string | null }>(`/api/v1/organizations/${orgId}/public-references/${tipo}/${id}`)
+      .then((r) => setRef(r.reference)).catch(() => setRef(undefined));
+  }, [orgId, tipo, id]);
+  if (ref === undefined) return null;
+  return (
+    <details className="card">
+      <summary>{titulo ?? 'Referencia pública y QR interno'}</summary>
+      <ReferenciaPublica reference={ref} />
+    </details>
   );
 }

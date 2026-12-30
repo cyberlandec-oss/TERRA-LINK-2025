@@ -5206,6 +5206,47 @@
         ]
       }
     },
+    "/api/v1/organizations/{orgId}/public-references/{entityType}/{entityId}": {
+      "get": {
+        "description": "Para la pantalla que ya muestra el recurso: devuelve su referencia opaca, con la MISMA autorización que resolverla (membresía, permiso del dominio y alcance asignado). Fuera de alcance o inexistente: misma respuesta opaca.",
+        "operationId": "OrgPublicReferencesController_deEntidad",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entityType",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Referencia pública de una entidad concreta (RF-33)",
+        "tags": [
+          "Trazabilidad"
+        ]
+      }
+    },
     "/api/v1/organizations/{orgId}/access-grants": {
       "post": {
         "description": "La concesión NO crea membresía ni asigna roles. Exige vencimiento futuro y solo puede conceder lo que el concedente ya tiene.",
@@ -5540,6 +5581,415 @@
         "summary": "Proyección permitida del recurso concedido",
         "tags": [
           "Autorización"
+        ]
+      }
+    },
+    "/api/v1/organizations/{orgId}/passports": {
+      "get": {
+        "operationId": "PassportsController_listar",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Pasaportes de origen de la organización (D-64)",
+        "tags": [
+          "Pasaporte de origen"
+        ]
+      },
+      "post": {
+        "operationId": "PassportsController_proponer",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProponerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Proponer un pasaporte al comprador (queda pendiente de su aprobación)",
+        "tags": [
+          "Pasaporte de origen"
+        ]
+      }
+    },
+    "/api/v1/organizations/{orgId}/passports/candidates": {
+      "get": {
+        "operationId": "PassportsController_candidatos",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Expedientes que pueden tener pasaporte (READY + APROBADO + comprador con concesión vigente)",
+        "tags": [
+          "Pasaporte de origen"
+        ]
+      }
+    },
+    "/api/v1/organizations/{orgId}/passports/preview": {
+      "post": {
+        "description": "Lista blanca de bloques. Nunca incluye productores por nombre, coordenadas, documentos, cantidades ni precios.",
+        "operationId": "PassportsController_vistaPrevia",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VistaPreviaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Vista previa EXACTA de lo que verá el consumidor, sin guardar nada",
+        "tags": [
+          "Pasaporte de origen"
+        ]
+      }
+    },
+    "/api/v1/organizations/{orgId}/passports/{id}": {
+      "get": {
+        "operationId": "PassportsController_ver",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Pasaporte de origen"
+        ]
+      }
+    },
+    "/api/v1/organizations/{orgId}/passports/{id}/qr.svg": {
+      "get": {
+        "operationId": "PassportsController_qr",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "QR del empaque (solo pasaportes publicados)",
+        "tags": [
+          "Pasaporte de origen"
+        ]
+      }
+    },
+    "/api/v1/organizations/{orgId}/passports/{id}/withdraw": {
+      "post": {
+        "operationId": "PassportsController_retirar",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MotivoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Retirar el pasaporte (la página pública deja de mostrar el contenido)",
+        "tags": [
+          "Pasaporte de origen"
+        ]
+      }
+    },
+    "/api/v1/buyer-passports": {
+      "get": {
+        "operationId": "BuyerPassportsController_listar",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Pasaportes que una exportadora me propuso (comprador)",
+        "tags": [
+          "Pasaporte de origen"
+        ]
+      }
+    },
+    "/api/v1/buyer-passports/{id}": {
+      "get": {
+        "operationId": "BuyerPassportsController_ver",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Pasaporte de origen"
+        ]
+      }
+    },
+    "/api/v1/buyer-passports/{id}/approve": {
+      "post": {
+        "description": "Exige la huella de la vista previa revisada y la concesión vigente. Congela el contenido con su huella.",
+        "operationId": "BuyerPassportsController_aprobar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AprobarDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Aprobar y publicar, con marca y producto",
+        "tags": [
+          "Pasaporte de origen"
+        ]
+      }
+    },
+    "/api/v1/buyer-passports/{id}/reject": {
+      "post": {
+        "operationId": "BuyerPassportsController_rechazar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MotivoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Pasaporte de origen"
+        ]
+      }
+    },
+    "/api/v1/buyer-passports/{id}/withdraw": {
+      "post": {
+        "operationId": "BuyerPassportsController_retirar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MotivoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Retirar un pasaporte publicado (el comprador puede hacerlo siempre)",
+        "tags": [
+          "Pasaporte de origen"
+        ]
+      }
+    },
+    "/api/v1/buyer-passports/{id}/qr.svg": {
+      "get": {
+        "operationId": "BuyerPassportsController_qr",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "QR del empaque para la marca (solo pasaportes publicados)",
+        "tags": [
+          "Pasaporte de origen"
+        ]
+      }
+    },
+    "/api/v1/public/passports/{token}": {
+      "get": {
+        "description": "Devuelve solo el contenido congelado que aprobaron la exportadora y la marca. Uno inexistente, en borrador o rechazado responde 404. Cuenta la lectura por día, sin IP ni cookies.",
+        "operationId": "PublicPassportsController_leer",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Pasaporte de origen PUBLICADO, para el consumidor (sin cuenta)",
+        "tags": [
+          "Pasaporte de origen"
         ]
       }
     },
@@ -17174,6 +17624,128 @@
         "required": [
           "operation_id",
           "reason"
+        ]
+      },
+      "VistaPreviaDto": {
+        "type": "object",
+        "properties": {
+          "dd_snapshot_id": {
+            "type": "string"
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "REGION",
+                "REGION_CANTON",
+                "PRODUCERS",
+                "PLOTS_AREA",
+                "HARVEST",
+                "SATELLITE",
+                "RISK",
+                "PROCESS",
+                "SHIPMENT",
+                "EXPORTER"
+              ]
+            }
+          },
+          "origin_message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "dd_snapshot_id",
+          "blocks"
+        ]
+      },
+      "ProponerDto": {
+        "type": "object",
+        "properties": {
+          "operation_id": {
+            "type": "string"
+          },
+          "dd_snapshot_id": {
+            "type": "string",
+            "description": "Instantánea READY y APROBADA del expediente."
+          },
+          "grant_id": {
+            "type": "string",
+            "description": "Concesión vigente del comprador sobre ESA instantánea: el comprador aprueba desde ella."
+          },
+          "blocks": {
+            "type": "array",
+            "description": "Bloques visibles. Producto, país y expediente aprobado se muestran siempre.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "REGION",
+                "REGION_CANTON",
+                "PRODUCERS",
+                "PLOTS_AREA",
+                "HARVEST",
+                "SATELLITE",
+                "RISK",
+                "PROCESS",
+                "SHIPMENT",
+                "EXPORTER"
+              ]
+            }
+          },
+          "origin_message": {
+            "type": "string",
+            "description": "Mensaje de origen de la exportadora (3–600). El comprador lo ve antes de aprobar."
+          }
+        },
+        "required": [
+          "operation_id",
+          "dd_snapshot_id",
+          "grant_id",
+          "blocks"
+        ]
+      },
+      "MotivoDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "AprobarDto": {
+        "type": "object",
+        "properties": {
+          "expected_preview_hash": {
+            "type": "string",
+            "description": "Huella de la vista previa que el comprador revisó: si cambió, no se publica."
+          },
+          "brand_name": {
+            "type": "string"
+          },
+          "product_name": {
+            "type": "string"
+          },
+          "product_kind": {
+            "type": "string",
+            "enum": [
+              "CHOCOLATE",
+              "COCOA_BUTTER",
+              "COCOA_POWDER",
+              "COCOA_LIQUOR",
+              "COCOA_NIBS",
+              "COCOA_BEANS",
+              "OTHER"
+            ]
+          }
+        },
+        "required": [
+          "expected_preview_hash",
+          "brand_name",
+          "product_name",
+          "product_kind"
         ]
       },
       "SolicitarDto": {

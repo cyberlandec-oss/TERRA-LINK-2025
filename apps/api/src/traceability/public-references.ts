@@ -104,6 +104,22 @@ export class PublicReferencesService {
     return { svg: qrSvg(link), link, resuelta };
   }
 
+  /**
+   * D-64/Q4 — Referencia de una entidad CONCRETA para la pantalla que ya la está mostrando (entrega, parcela,
+   * instantánea…). Misma regla que resolver: membresía activa, permiso del dominio y alcance asignado; todo lo
+   * demás —otra organización, fuera de alcance, inexistente, tipo desconocido— recibe la misma respuesta opaca.
+   */
+  async deEntidad(user: AuthUser, org: string, tipo: string, id: string): Promise<{ reference: string | null; entity_type: PublicReferenceEntity }> {
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!(tipo in ACCESO) || !uuid.test(id) || !uuid.test(org)) throw this.opaca;
+    const ctx = await this.authz.tenantContext(user, org);
+    if (!ctx) throw this.opaca;
+    const t = tipo as PublicReferenceEntity;
+    const fila = await this.entidad(t, id, org);
+    if (!fila || !this.autorizado(ctx, t, fila.assignee)) throw this.opaca;
+    return { reference: await referenciaDe(this.db, org, t, id), entity_type: t };
+  }
+
   async resolve(user: AuthUser, reference: string): Promise<Resuelta> {
     const ref = await this.db.selectFrom('public_references').selectAll().where('reference', '=', reference).executeTakeFirst();
     if (!ref) throw this.opaca;
@@ -233,5 +249,22 @@ export class PublicReferencesController {
     const { link, resuelta } = await this.service.qr(req.user, reference);
     return { reference: resuelta.reference, entity_type: resuelta.entity_type, code: resuelta.code, link,
       note: 'Conocer el enlace no concede acceso: al abrirlo se exige sesión y permiso sobre el recurso. No sustituye un DDS.' };
+  }
+}
+
+@ApiTags('Trazabilidad')
+@Controller('api/v1/organizations/:orgId/public-references')
+export class OrgPublicReferencesController {
+  constructor(private readonly service: PublicReferencesService) {}
+
+  @Get(':entityType/:entityId')
+  @ApiOperation({
+    summary: 'Referencia pública de una entidad concreta (RF-33)',
+    description:
+      'Para la pantalla que ya muestra el recurso: devuelve su referencia opaca, con la MISMA autorización que ' +
+      'resolverla (membresía, permiso del dominio y alcance asignado). Fuera de alcance o inexistente: misma respuesta opaca.',
+  })
+  deEntidad(@Req() req: { user: AuthUser }, @Param('orgId') orgId: string, @Param('entityType') tipo: string, @Param('entityId') id: string) {
+    return this.service.deEntidad(req.user, orgId, tipo, id);
   }
 }

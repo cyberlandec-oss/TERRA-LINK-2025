@@ -7,6 +7,7 @@ import { useWorkspace } from '../../../../../lib/workspace';
 import { UploadDocument } from '../../../../../lib/document-upload';
 import type { DocType } from '../../../../../lib/documents';
 import { Alert, Breadcrumb, ErrorPanel, Loading, PageHeader, StatusBadge } from '../../../../../lib/ui';
+import { ReferenciaDeEntidad } from '../../../../../lib/public-reference';
 import {
   AVAILABILITY, CLOSURE_TONE, ErrorDetails, GatePanel, MOMENT, PARAM, QUALITY_TONE, RECEPTION_TONE, REVIEW, STATUS_LABEL, SUPPORT_KIND, nowLocal, periodLabel, qty, todayLocal, withZone,
   type Delivery, type DeliveryOptions, type Reception,
@@ -110,6 +111,7 @@ export default function DeliveryDetailPage() {
           </ol>
         )}
       </section>
+      <ReferenciaDeEntidad orgId={orgId} tipo="DELIVERY" id={d.id} />
     </>
   );
 }

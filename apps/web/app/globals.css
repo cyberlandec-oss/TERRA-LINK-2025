@@ -299,3 +299,48 @@ form.stack fieldset input[type='radio'] { width: auto; }
 .my-location-reading { margin-top: var(--tl-space-2); }
 .map-vertex { width: 24px; height: 24px; border-radius: 50%; background: #1f4d3b; color: #fff; border: 2px solid #fff; font: 700 12px/20px system-ui, sans-serif; text-align: center; cursor: grab; }
 @media (max-width: 480px) { .map-box { height: 340px; } }
+
+/* D-64 — Pasaporte de origen (página pública del consumidor, vista previa y etiqueta). Mismos tokens de la marca. */
+.pas-pagina { min-height: 100vh; background: var(--tl-ivory); color: var(--tl-text); font-family: var(--tl-font); }
+.pas-barra { display: flex; justify-content: space-between; align-items: center; gap: var(--tl-space-3); padding: var(--tl-space-3) var(--tl-space-4); background: var(--tl-forest); color: #fff; }
+.pas-barra-marca { font-weight: 700; letter-spacing: .02em; }
+.pas-contenido { max-width: 680px; margin: 0 auto; padding: var(--tl-space-4); }
+.pas-idiomas { display: flex; gap: var(--tl-space-1); flex-wrap: wrap; }
+.pas-idiomas button { min-height: 36px; padding: 0 var(--tl-space-3); border-radius: 999px; border: 1px solid var(--tl-leaf); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.pas-idiomas button[aria-pressed="true"] { background: var(--tl-leaf); color: var(--tl-forest); font-weight: 600; }
+.pas { display: grid; gap: var(--tl-space-4); }
+.pas-hero { background: linear-gradient(160deg, var(--tl-forest), var(--tl-operation)); color: #fff; border-radius: var(--tl-radius-lg); padding: var(--tl-space-6) var(--tl-space-5); }
+.pas-hero h1 { margin: var(--tl-space-2) 0; font-size: clamp(1.6rem, 5vw, 2.2rem); line-height: 1.15; }
+.pas-kicker { margin: 0; text-transform: uppercase; letter-spacing: .12em; font-size: .78rem; color: var(--tl-leaf); font-weight: 700; }
+.pas-marca { margin: 0; font-size: 1.05rem; opacity: .95; }
+.pas-origen-linea { margin: var(--tl-space-3) 0 0; display: inline-block; padding: var(--tl-space-1) var(--tl-space-3); border-radius: 999px; background: rgba(255,255,255,.14); font-weight: 600; }
+.pas-card { background: var(--tl-surface); border: 1px solid var(--tl-border-subtle); border-radius: var(--tl-radius-lg); padding: var(--tl-space-5); }
+.pas-card h2 { margin: 0 0 var(--tl-space-3); font-size: 1.15rem; color: var(--tl-forest); }
+.pas-card h3 { margin: 0 0 var(--tl-space-1); font-size: 1rem; }
+.pas-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--tl-space-3); margin: 0; }
+.pas-dato dt { font-size: .8rem; color: var(--tl-text-secondary); }
+.pas-dato dd { margin: 2px 0 0; font-weight: 600; font-size: 1.05rem; }
+.pas-linea { list-style: none; margin: 0; padding: 0 0 0 var(--tl-space-4); border-left: 3px solid var(--tl-leaf); display: grid; gap: var(--tl-space-4); }
+.pas-linea li { position: relative; display: grid; gap: 2px; }
+.pas-linea li::before { content: ""; position: absolute; left: calc(-1 * var(--tl-space-4) - 9px); top: 4px; width: 14px; height: 14px; border-radius: 50%; background: var(--tl-operation); border: 2px solid var(--tl-surface); }
+.pas-linea span { color: var(--tl-text-secondary); }
+.pas-bloque + .pas-bloque { margin-top: var(--tl-space-4); padding-top: var(--tl-space-4); border-top: 1px solid var(--tl-border-subtle); }
+.pas-nota { color: var(--tl-text-secondary); font-size: .85rem; margin: var(--tl-space-1) 0 0; }
+.pas-mensaje blockquote { margin: 0; padding-left: var(--tl-space-3); border-left: 3px solid var(--tl-terracotta); font-style: italic; font-size: 1.05rem; }
+.pas-pie { font-size: .82rem; color: var(--tl-text-secondary); padding: 0 var(--tl-space-2) var(--tl-space-6); }
+.pas-pie .hash { word-break: break-all; }
+.pas-marca-tl { font-weight: 600; color: var(--tl-forest); }
+.pas-estado { text-align: center; padding: var(--tl-space-6) var(--tl-space-4); }
+.pas-previa { border: 2px dashed var(--tl-border-control); border-radius: var(--tl-radius-lg); padding: var(--tl-space-3); background: var(--tl-ivory); }
+/* Etiqueta imprimible del empaque */
+.pas-etiqueta-hoja { display: flex; flex-wrap: wrap; gap: var(--tl-space-5); padding: var(--tl-space-5); }
+.pas-etiqueta { width: 62mm; border: 1px solid #000; border-radius: 3mm; padding: 4mm; background: #fff; color: #000; font-family: var(--tl-font); text-align: center; break-inside: avoid; }
+.pas-etiqueta svg { width: 40mm; height: 40mm; display: block; margin: 2mm auto; }
+.pas-etiqueta-titulo { font-weight: 700; font-size: 10pt; margin: 0; }
+.pas-etiqueta-texto { font-size: 7.5pt; margin: 1mm 0 0; }
+.pas-etiqueta-pie { font-size: 6pt; margin: 2mm 0 0; color: #333; }
+@media print {
+  .no-imprimir { display: none !important; }
+  .pas-etiqueta-hoja { padding: 0; }
+  body { background: #fff; }
+}

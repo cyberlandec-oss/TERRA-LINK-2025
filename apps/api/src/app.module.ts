@@ -82,8 +82,9 @@ import { GeoProfileController, GeoProfileService } from './plots/geo-profile';
 import { ProductsController, ProductsService } from './products/products';
 import { CteController, CteService } from './traceability/cte';
 import { KdeController, KdeService } from './traceability/kde';
-import { PublicReferencesController, PublicReferencesService } from './traceability/public-references';
+import { OrgPublicReferencesController, PublicReferencesController, PublicReferencesService } from './traceability/public-references';
 import { AccessGrantsController, AccessGrantsService, GrantedController } from './authz/access-grants';
+import { BuyerPassportsController, PassportsController, PassportsService, PublicPassportsController } from './passports/passports';
 import { OperationsAlertsController, OperationsAlertsService, OperationsOrgAlertsController, evaluarDependencias } from './operations/alerts';
 import { ObservabilityController, ObservabilityInterceptor, VersionController } from './observability/observability';
 import { LegalAssessmentsController, LegalProfileController, LegalProfileService } from './legal/legal-profile';
@@ -227,7 +228,7 @@ export class AppModule implements NestModule {
       controllers: [PlotFileImportsController,
         HealthController, VersionController, ObservabilityController, OperationsAlertsController, OperationsOrgAlertsController,
         RiskConclusionController, GeoConfigPlatformController, GeoConfigOrgController, RiskProfileLinkController, LegalProfileReviewController, LegalChecklistsController, LotSatelliteController, LegalProfileController, LegalAssessmentsController, AuthController, EmailVerificationController, MeController, PersonalAccessTokensController, DemoProvisioningController, DemoTrialsPlatformController, OAuthServerController, OAuthConsentController, ConnectedAppsController, OrganizationsController, CatalogController, RbacController,
-        MembersController, InvitationsController, UsersController, ProducersController, ProducerMatchingController, PlotsController, PlotProductionCountryController, PolygonDraftsController, GeometryImportsController, GisEvaluationController, GeoProfileController, ProductsController, CteController, KdeController, PublicReferencesController, AccessGrantsController, GrantedController, PlatformElevationController, EventHistoryController, DocumentsController, EvidenceController, AuditController, DeliveriesController, LotsController, InventoryController, RiskController, MitigationsController, DdController, SyncController, ImportsController, MyWorkController, OnboardingController, ExchangeController, SimulationController, CostController, HistoryController, EconomicsController, AnalyticsController, ExtractionController, LimitsController, PlatformCostController, SsoController, WebhookController, ShipmentsController, CustodyTransfersController, SatelliteController, EvidenceAssessmentController, CoverageController, RasterRegistryController, RasterAnalysisController, EudrIsController, EudrIsSubmissionsController, ReportsController, EntityReportsController,
+        MembersController, InvitationsController, UsersController, ProducersController, ProducerMatchingController, PlotsController, PlotProductionCountryController, PolygonDraftsController, GeometryImportsController, GisEvaluationController, GeoProfileController, ProductsController, CteController, KdeController, PublicReferencesController, OrgPublicReferencesController, AccessGrantsController, GrantedController, PassportsController, BuyerPassportsController, PublicPassportsController, PlatformElevationController, EventHistoryController, DocumentsController, EvidenceController, AuditController, DeliveriesController, LotsController, InventoryController, RiskController, MitigationsController, DdController, SyncController, ImportsController, MyWorkController, OnboardingController, ExchangeController, SimulationController, CostController, HistoryController, EconomicsController, AnalyticsController, ExtractionController, LimitsController, PlatformCostController, SsoController, WebhookController, ShipmentsController, CustodyTransfersController, SatelliteController, EvidenceAssessmentController, CoverageController, RasterRegistryController, RasterAnalysisController, EudrIsController, EudrIsSubmissionsController, ReportsController, EntityReportsController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -266,6 +267,7 @@ export class AppModule implements NestModule {
         KdeService,
         PublicReferencesService,
         AccessGrantsService,
+        PassportsService,
         OperationsAlertsService,
         LegalProfileService,
         PlatformElevationService,

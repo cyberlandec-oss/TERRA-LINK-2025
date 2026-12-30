@@ -29,6 +29,7 @@ const PUBLICAS: Record<string, string> = {
   'post /api/v1/auth/email-verification/confirm': 'confirmación del correo por enlace de un solo uso (el token es la credencial)',
   'get /api/v1/public-references/{reference}': 'referencia pública (RF-47) sin datos privados',
   'get /api/v1/public-references/{reference}/qr.svg': 'QR de la referencia pública',
+  'get /api/v1/public/passports/{token}': 'D-64: pasaporte de origen PUBLICADO para el consumidor; solo contenido congelado aprobado por exportadora y marca, 404 para el resto',
   'get /api/v1/auth/sso/config': 'configuración pública del acceso federado',
   'post /api/v1/auth/sso/start': 'inicio del flujo federado',
   'post /api/v1/auth/sso/callback': 'retorno del flujo federado',
