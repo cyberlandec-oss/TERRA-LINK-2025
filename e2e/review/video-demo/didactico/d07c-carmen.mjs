@@ -11,8 +11,8 @@ await t.paso('c7-suficiencia', async () => {
   const f = p.getByRole('form', { name: 'Evaluar la suficiencia de la evidencia' }).first(); if (!(await f.count())) return;
   await f.scrollIntoViewIfNeeded(); await t.explicar(f, { titulo: 'Suficiencia de la evidencia', filas: [['Quién', 'Otra persona, no quien encargó el análisis'], ['Decide', 'Suficiente o insuficiente, con motivo'], ['Queda', 'Con su nombre']] }, { zoom: 1.2 });
   await f.getByLabel('Suficiente', { exact: true }).check(); await t.w(800);
-  await t.teclear(f.getByLabel('Motivo de la decisión'), 'Las fuentes del proveedor no muestran pérdida de bosque después de 2020 en la parcela (ejemplo)', 30);
-  const chk = f.locator('input[type=checkbox]'); if (await chk.count()) { await t.explicar(chk.first(), null, { zoom: 1.3 }); await t.w(2000); }
+  await t.teclear(f.getByLabel('Motivo de la decisión'), 'Las fuentes del proveedor no muestran pérdida de bosque después de 2020; la visita de campo de Rosa con acta y fotografía lo respalda (ejemplo)', 30);
+  const chk = f.locator('input[type=checkbox]'); if (await chk.count()) { await t.explicar(chk.first(), { titulo: 'El proveedor no cubre toda la zona', filas: [['Confirmar', 'Que se leyó la señal'], ['Motivo', 'Explica la otra evidencia']] }, { zoom: 1.3 }); await chk.first().check(); await t.w(2000); }
   await t.normal(); await t.confirmar(f.getByRole('button', { name: /Registrar (una )?evaluación/ })); await t.w(2500);
 });
 await p.goto(`${WEB}/organizaciones/${org}/parcelas/${id('DEMO-PAR-011')}`); await p.locator('#sat-title').waitFor({ timeout: 30000 }); await t.w(1500);

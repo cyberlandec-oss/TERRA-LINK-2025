@@ -1,4 +1,5 @@
 // Capítulo 9 · Carmen forma el lote con la entrega de Gloria, registra fermentación y secado (balance de masa) y concilia el inventario.
+// Si se interrumpe en el secado, d09b-secado lo cierra y concilia el inventario.
 // Datos ADITIVOS y FICTICIOS: 296 kg en baba → 254,6 kg fermentado (41,4 de pérdida) → 113,9 kg seco (140,7 de pérdida, humedad 7 %).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
@@ -35,7 +36,7 @@ async function proceso(tipo, etiqueta, de, entrada, salida, perdida, ids) {
     const s = p.getByLabel('Salida (kg)'); if (await s.count()) {
       await t.explicar(s, { titulo: 'Balance de masa', filas: [['Salida + pérdida', '= lo que entró'], ['Si no cuadra', 'No se puede cerrar']] }, { zoom: 1.4 });
       await t.teclear(s, salida, 120); await t.teclear(p.getByLabel('Pérdida (kg)'), perdida, 120);
-      const hum = p.getByLabel(/^Humedad/); if (tipo === 'DRYING' && await hum.count()) { await t.teclear(hum.first(), '7.0', 120); const u = p.getByLabel('Unidad de la humedad'); if (await u.count()) await t.teclear(u.first(), '%BH', 120); }
+      if (tipo === 'DRYING') { await t.teclear(p.locator('#cl-moist'), '7.0', 120); await t.teclear(p.locator('#cl-mm'), 'Medidor de humedad para grano (ejemplo)', 40); }
       await t.normal(); if (await t.confirmar(p.getByRole('button', { name: 'Cerrar proceso' }))) { await p.getByText('Cerrado', { exact: true }).waitFor({ timeout: 20000 }); await t.w(1500); }
       const l = p.getByRole('list', { name: 'Salidas del proceso' }); if (await l.count()) await t.explicar(l, null, { zoom: 1.35 });
     }
@@ -54,7 +55,7 @@ await t.paso('c9-secado', async () => {
     await p.getByRole('heading', { name: /PRC-/ }).first().waitFor({ timeout: 20000 }); await t.teclear(p.getByLabel(`Reservar de ${ferm}`), '254.6', 90);
     await p.getByRole('button', { name: 'Iniciar proceso' }).click(); await p.getByText('En curso (entradas reservadas)').waitFor({ timeout: 20000 }); await t.w(1200);
     await t.teclear(p.getByLabel('Salida (kg)'), '113.9', 90); await t.teclear(p.getByLabel('Pérdida (kg)'), '140.7', 90);
-    const hum = p.getByLabel(/^Humedad/); if (await hum.count()) { await t.teclear(hum.first(), '7.0', 120); const u = p.getByLabel('Unidad de la humedad'); if (await u.count()) await t.teclear(u.first(), '%BH', 120); }
+    await t.teclear(p.locator('#cl-moist'), '7.0', 120); await t.teclear(p.locator('#cl-mm'), 'Medidor de humedad para grano (ejemplo)', 40);
     await t.explicar(p.getByLabel('Salida (kg)'), { titulo: 'Secado', filas: [['Entra', '254,6 kg fermentado'], ['Sale', '113,9 kg de cacao seco'], ['Pérdida', '140,7 kg de agua'], ['Humedad final', '7 %']] }, { zoom: 1.3 });
     await t.w(2000); await t.normal(); await p.getByRole('button', { name: 'Cerrar proceso' }).click(); await p.getByText('Cerrado', { exact: true }).waitFor({ timeout: 20000 }); await t.w(1500);
     const l = p.getByRole('list', { name: 'Salidas del proceso' }); await t.explicar(l, null, { zoom: 1.35 });

@@ -15,9 +15,9 @@ await t.paso('c8-peso', async () => {
   await t.teclear(p.locator('#nr-qty'), '296', 150); await t.teclear(p.locator('#nr-method'), 'Báscula calibrada del centro (ejemplo)', 45);
 });
 await t.paso('c8-humedad', async () => {
-  const m = p.locator('#nr-moist'); await t.explicar(m, { titulo: 'Humedad y muestra', filas: [['Humedad', 'Valor y unidad (%BH)'], ['Muestra', 'Referencia del saco muestreado']] }, { zoom: 1.4 });
-  await t.teclear(p.locator('#nr-ref'), 'M-GLORIA-1 (ejemplo)', 60); await t.teclear(p.locator('#nr-qm'), 'Medidor de humedad portátil (ejemplo)', 45);
-  await t.teclear(m, '52', 150); await t.teclear(p.locator('#nr-unit'), '%BH', 120);
+  const d = p.locator('#nr-day'); await t.explicar(d, { titulo: 'Fecha y observaciones', filas: [['Fecha de pesaje', 'El día en que se pesó'], ['Observaciones', 'Novedades: sacos, humedad visible'], ['Muestras', 'No las ve: son del rol de calidad']] }, { zoom: 1.4 });
+  if (!(await d.inputValue())) await d.fill(new Date().toISOString().slice(0, 10)); await t.w(800);
+  await t.teclear(p.locator('#nr-notes'), 'Seis sacos de yute, cacao en baba fresco (ejemplo)', 45);
 });
 await t.paso('c8-confirmar', async () => {
   await t.normal(); const r = p.getByRole('button', { name: 'Revisar recepción' }); await t.explicar(r, null, { zoom: 1.4 }); await t.w(900); await t.normal(); await r.click(); await t.w(1500);

@@ -350,7 +350,7 @@ paso('c7-resultado', 'd07b-diana', rol=DIANA,
 paso('c7-suficiencia', 'd07c-carmen', rol=CARMEN,
     voz='Ahora hay que decidir si esa evidencia es suficiente. Y aquí hay una regla importante: quien encargó el análisis no puede evaluar su propia evidencia. Como lo pidió Diana, lo evalúa otra persona con permiso: Carmen. '
         'Carmen abre la parcela, lee el resultado, y en suficiencia de la evidencia elige suficiente o insuficiente. En motivo de la decisión explica por qué, con sus palabras: por ejemplo, las fuentes coinciden en que no hubo pérdida de bosque después de dos mil veinte. '
-        'Pulsa registrar evaluación. Es una decisión humana, y queda con su nombre.')
+        'Si el proveedor no cubrió toda la zona, la plataforma pide además confirmar que leyó esa señal y explicar qué otra evidencia respalda la decisión, como la visita de campo de Rosa. Pulsa registrar evaluación. Es una decisión humana, y queda con su nombre.')
 paso('c7-senal', 'd07c-carmen', rol=CARMEN,
     voz='Mire este otro caso, de otra parcela. Cuando el proveedor emitió una señal desfavorable y Carmen marca suficiente, la plataforma muestra una advertencia: solo puede declararla suficiente si tiene otra evidencia que lo respalde, como una visita de campo con fotos georreferenciadas, '
         'debe explicarla en el motivo y marcar que leyó la señal. No lo prohíbe, pero obliga a mirarlo y a justificarlo. En este ejemplo no guardamos nada.')
@@ -389,15 +389,19 @@ paso('c8-origen', 'd08-entrega', rol=CARMEN,
 paso('c8-registrar', 'd08-entrega', rol=CARMEN,
     voz='Abajo, la sección pendientes y comprobaciones dice qué falta. Con productor, producto, cantidad y origen completos, Carmen pulsa registrar entrega. La entrega queda registrada y lista para recibirse.')
 paso('c8-soportes', 'd08-entrega', rol=CARMEN,
-    voz='En soportes documentales, Carmen aporta la guía de remisión y la liquidación de compra: elige el tipo soporte de entrega, escribe el título y sube cada archivo. '
-        'Después, en documento, elige cada uno, en tipo de soporte indica si es guía o liquidación, y pulsa vincular soporte. Así queda claro qué papel respalda a qué entrega.')
+    voz='En soportes documentales, Carmen aporta la guía de remisión y la liquidación de compra de esta entrega. En tipo de documento elige soporte de entrega, escribe un título que diga qué es y de qué entrega, y elige el archivo, en pe de efe o en foto. Pulsa subir documento, una vez por cada archivo. '
+        'Cada archivo se revisa con antivirus antes de quedar disponible.')
+paso('c8-vincular', 'd08b-vincular', rol=CARMEN,
+    voz='Cuando el análisis termina, los documentos aparecen en la lista para vincular. En documento, Carmen elige la guía; en tipo de soporte indica que es una guía de remisión, y pulsa vincular soporte. Luego lo mismo con la liquidación de compra. '
+        'Ahora la entrega dice qué papeles la respaldan, con su versión y su estado de revisión. Vincular no aprueba el documento: la revisión es un paso aparte.')
 paso('c8-recepcion', 'd08-recepcion', rol=KEVIN,
     voz='Ahora Kevin, en el centro de acopio, recibe el cacao. Abre la entrega de Gloria y va a recepciones físicas. En centro de recepción elige dónde está. El momento de recepción se llena con la hora actual.')
 paso('c8-peso', 'd08-recepcion', rol=KEVIN,
     voz='En peso recibido escribe lo que marca la báscula: doscientos noventa y seis kilos. Es normal que no coincida exacto con lo declarado. '
         'En método de pesaje indica con qué pesó: báscula calibrada del centro. Si la báscula tiene certificado de calibración, conviene guardarlo como documento de la organización.')
 paso('c8-humedad', 'd08-recepcion', rol=KEVIN,
-    voz='Si en la recepción ya se mide la humedad, se registra aquí, con su unidad: por ejemplo, porcentaje en base húmeda. Y la referencia de la muestra que se tomó, para que el laboratorio sepa de qué saco salió.')
+    voz='En fecha de pesaje va el día en que se pesó. Y en observaciones, cualquier novedad útil: por ejemplo, que el cacao llegó en sacos de yute o que estaba muy húmedo. '
+        'Fíjese en algo: Kevin no ve la sección de muestras de calidad. Esa tarea es de otra persona, la de calidad, y por eso no aparece en su pantalla. Cada rol ve solo lo que le toca hacer.')
 paso('c8-confirmar', 'd08-recepcion', rol=KEVIN,
     voz='Kevin pulsa revisar recepción. La plataforma le muestra todo antes de guardar, para que lo compruebe. Si algo está mal, vuelve a editar. Si está bien, confirma. '
         'Una recepción confirmada no se borra: si después aparece un error, se registra una corrección con su motivo.')
@@ -423,10 +427,10 @@ paso('c9-reservar', 'd09-lote', rol=CARMEN,
 paso('c9-cerrar', 'd09-lote', rol=CARMEN,
     voz='Al terminar la fermentación, registra la salida y la pérdida, en kilos. Salida más pérdida debe sumar lo que entró: es el balance de masa. La plataforma no deja cerrar si no cuadra. '
         'Pulsa cerrar proceso, y nace un lote nuevo de cacao fermentado, unido al anterior.')
-paso('c9-secado', 'd09-lote', rol=CARMEN,
+paso('c9-secado', 'd09b-secado', rol=CARMEN,
     voz='Lo mismo con el secado: tipo de proceso secado, producto de salida cacao seco, entrada el cacao fermentado, y al cerrar, la salida, la pérdida de agua y la humedad final, por ejemplo siete por ciento. '
         'El resultado es el cacao seco listo para vender, con todo su camino registrado.')
-paso('c9-inventario', 'd09-lote', rol=CARMEN,
+paso('c9-inventario', 'd09b-secado', rol=CARMEN,
     voz='En inventario se ven las existencias por lote y por centro. El botón comprobar conciliación verifica que los movimientos y los saldos coincidan. '
         'Si algo no cuadra, no se corrige a mano: se registra un ajuste con su motivo, y queda auditado.')
 
@@ -451,8 +455,9 @@ paso('c10-bloqueado', 'd10-dd', rol=DIANA,
     voz='El lote de Gloria todavía no pasa: faltan requisitos legales por acreditar, como el uso del suelo, y la mitigación sigue abierta. Por eso el botón para generar el paquete no avanza. '
         'Es exactamente lo que debe pasar: la plataforma no deja preparar un expediente con huecos. Cuando Rosa suba el certificado y Diana lo revise, se captura una nueva instantánea.')
 paso('c10-ejemplo', 'd10-dd', rol=DIANA,
-    voz='Para ver cómo termina el camino, abrimos otro expediente que ya lo completó: de de, guion, dos mil veintiséis, guion, cero cero cero cero tres. Su instantánea cuatro tiene todas las compuertas cumplidas y el estado listo. '
-        'Ojo con esta palabra: listo significa preparado dentro de Terra Link. No es la declaración oficial ante la Unión Europea.')
+    voz='Para ver cómo termina el camino, abrimos otro expediente que ya lo completó: de de, guion, dos mil veintiséis, guion, cero cero cero cero tres. Su instantánea cuatro tuvo todas las compuertas cumplidas, quedó lista, se aprobó y se despachó. '
+        'Hoy la lista lo muestra como desactualizado: después cambiaron reglas y datos de la organización. La plataforma no borra lo que pasó; avisa que, para un despacho nuevo, habría que capturar y aprobar otra instantánea. '
+        'Y ojo con la palabra listo: significa preparado dentro de Terra Link. No es la declaración oficial ante la Unión Europea.')
 paso('c10-paquete', 'd10-dd', rol=DIANA,
     voz='Con el expediente listo se genera el paquete de diligencia: incluye las parcelas con su geolocalización en formato yeison, el índice de evidencias y la huella de la instantánea. '
         'Ese paquete se entrega al importador europeo, que es quien presenta la declaración de diligencia debida en el sistema oficial de la Unión Europea, llamado TRACES. Y arriba, este aviso indica en qué embarque se despachó ese cacao.')
@@ -527,7 +532,7 @@ tarjeta('c13-instalar', 'lista', 'Instalar el conector en Claude Desktop', items
     voz='Tercer paso: instalar. Haga doble clic en el archivo descargado, o arrástrelo a Claude Desktop, en configuración, extensiones. Pulse instalar. '
         'El instalador le pide el token: péguelo, y revise que la dirección de Terra Link sea la de su organización. Con eso termina. En una conversación nueva, Claude ya puede consultar la plataforma.')
 tarjeta('c13-chat', 'chat', 'Una consulta real', items=[],
-    voz='Así se ve una consulta. Diana pregunta por el panorama de su organización, y el asistente responde con los datos reales de Terra Link: productores, parcelas, lotes y expedientes. '
+    voz='Así se ve una consulta. Diana pregunta por el panorama de su organización, y el asistente responde con los datos reales de Terra Link: cuántos expedientes hay y en qué estado, cómo van las evaluaciones de riesgo de los lotes y cuántas tareas tiene pendientes. Fíjese en el aviso final: los datos llegan minimizados, sin nombres ni coordenadas, y lo desconocido sigue siendo desconocido. '
         'El asistente ayuda a encontrar y resumir información, pero no decide: las revisiones y las aprobaciones siguen siendo de las personas autorizadas, dentro de la plataforma.')
 paso('c13-revocar', 'd13-token', rol=DIANA,
     voz='Si un día deja de usarlo, o cree que alguien vio su token, vuelva a mi cuenta y pulse revocar. Desde ese momento, el conector deja de funcionar con ese token.')

@@ -20,9 +20,9 @@ await t.paso('c7-legal', async () => {
   if (await abrir.count()) await abrir.click(); else await t.confirmar(prep);
   await t.w(3000);
 });
-const item = (re) => p.locator('li, tr, article').filter({ hasText: re }).filter({ has: p.getByRole('button', { name: 'Revisar' }) }).first();
+const item = (re) => p.getByRole('table', { name: 'Requisitos de la parcela' }).locator('tbody tr').filter({ hasText: re }).filter({ has: p.getByRole('button', { name: 'Revisar' }) }).first();
 await t.paso('c7-legal-tenencia', async () => {
-  const it = item(/[Tt]enencia/); if (!(await it.count())) return;
+  const it = item(/TENURE|[Tt]enencia/); if (!(await it.count())) return;
   await it.scrollIntoViewIfNeeded(); await it.getByRole('button', { name: 'Revisar' }).click(); await t.w(1500);
   const ap = p.locator('[id^="ap-"]').first(); const id = (await ap.getAttribute('id')).slice(3);
   await t.explicar(ap, { titulo: 'Tenencia de la tierra', filas: [['¿Aplica?', 'Sí'], ['Documento', 'Título de propiedad aceptado'], ['Procedencia', 'Documento oficial'], ['Resultado', 'Satisfecho']] }, { zoom: 1.3 });
@@ -35,7 +35,7 @@ await t.paso('c7-legal-tenencia', async () => {
   await t.confirmar(p.getByRole('button', { name: 'Guardar la revisión' })); await t.w(2500);
 });
 await t.paso('c7-legal-pendiente', async () => {
-  const it = item(/[Uu]so del suelo|[Zz]onificaci/); if (!(await it.count())) return;
+  const it = item(/LAND-USE|[Uu]so del suelo/); if (!(await it.count())) return;
   await it.scrollIntoViewIfNeeded(); await it.getByRole('button', { name: 'Revisar' }).click(); await t.w(1500);
   const ap = p.locator('[id^="ap-"]').first(); const id = (await ap.getAttribute('id')).slice(3);
   await ap.selectOption('APPLICABLE'); await t.w(600);

@@ -26,7 +26,7 @@ table{border-collapse:collapse;width:100%;font-size:24px;color:#fff}th{text-alig
 td{padding:16px;border-top:1px solid rgba(255,255,255,.18);vertical-align:top;line-height:1.3}td:first-child{font-weight:700;width:24%}
 .chat{position:absolute;left:180px;right:180px;top:100px;color:#13261d}
 .q{margin-left:auto;width:900px;background:var(--oro);border-radius:28px 28px 6px 28px;padding:26px 34px;font-size:32px;font-weight:600}
-.a{margin-top:36px;width:1400px;background:#fff;border-radius:28px 28px 28px 6px;padding:30px 38px;font-size:23px;line-height:1.4;box-shadow:0 30px 70px rgba(0,0,0,.3);white-space:pre-wrap;max-height:640px;overflow:hidden}
+.a b{color:#1f4d3b}.a i{color:#5b6d63;font-size:21px}.a{margin-top:36px;width:1400px;background:#fff;border-radius:28px 28px 28px 6px;padding:30px 38px;font-size:23px;line-height:1.4;box-shadow:0 30px 70px rgba(0,0,0,.3);white-space:pre-wrap;max-height:640px;overflow:hidden}
 .a .pie{margin-top:16px;font-size:20px;color:#5b6d63;white-space:normal}
 .rol{position:absolute;left:36px;bottom:30px;background:rgba(19,38,29,.88);color:#fff;border-radius:40px;padding:12px 26px 12px 18px;font-size:26px;display:flex;align-items:center;gap:14px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 .rol:before{content:'';width:16px;height:16px;border-radius:50%;background:var(--oro)}.rol b{font-weight:800}.rol span{color:var(--suave)}
@@ -34,6 +34,13 @@ td{padding:16px;border-top:1px solid rgba(255,255,255,.18);vertical-align:top;li
 .chip{display:inline-block;align-self:flex-start;background:var(--oro);color:var(--tinta);font-weight:700;font-size:26px;padding:10px 22px;border-radius:40px}
 .titulo{font-size:58px;font-weight:800;line-height:1.1;margin-top:24px}.nota{font-size:30px;line-height:1.4;color:#e4ede7;margin-top:24px}
 .tel{position:absolute;left:1180px;top:40px;width:500px;height:1000px;border-radius:62px;background:#0d1512;box-shadow:0 40px 90px rgba(0,0,0,.45)}`;
+function resumenMcp(r) {
+  const d = r.datos; const cuenta = (xs, k) => xs.reduce((m, x) => ((m[x[k]] = (m[x[k]] || 0) + 1), m), {});
+  const cases = d.expedientes?.datos?.cases ?? []; const riesgo = d.riesgo?.datos ?? []; const tareas = d.mi_trabajo?.datos?.total ?? 0;
+  const ec = cuenta(cases, 'readiness_label'); const rc = cuenta(riesgo, 'technical_label');
+  const lst = (o) => Object.entries(o).map(([k, v]) => `   · ${v} ${k.split(':')[0].toLowerCase()}`).join('\n');
+  return `<b>${esc(d.organizacion.name)}</b> — su rol: Responsable EUDR\n\n<b>Expedientes de debida diligencia: ${cases.length}</b>\n${esc(lst(ec))}\n\n<b>Lotes en la vista de riesgo: ${riesgo.length}</b>\n${esc(lst(rc))}\n\n<b>Tareas pendientes en su bandeja:</b> ${tareas}\n\n<i>${esc(r.aviso)}</i>`;
+}
 const tabla = (items) => `<table><tr><th>Documento</th><th>Quién lo emite y dónde se consigue</th><th>Quién lo sube</th><th>Quién lo revisa</th></tr>${items.map((i) => `<tr>${i.split('|').map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`;
 function html(e) {
   const marca = `<img class="marca" src="${LOGO}">`;
@@ -48,8 +55,8 @@ function html(e) {
   if (L === 'lista') return `<div class="fondo"></div><div class="lista"><h1>${esc(e.titulo)}</h1><ul>${e.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul></div>${marca}`;
   if (L === 'reparto') return `<div class="fondo"></div><div class="lista"><h1>${esc(e.titulo)}</h1><div class="rep">${e.items.map((i) => { const [n, r, o, d] = i.split('|'); return `<div><b>${esc(n)}</b><i>${esc(r)} · ${esc(o)}</i><span>${esc(d)}</span></div>`; }).join('')}</div></div>`;
   if (L === 'docs') return `<div class="fondo"></div><div class="lista" style="left:120px;right:120px"><h1>${esc(e.titulo)}</h1>${tabla(e.items)}</div>${marca}`;
-  if (L === 'chat') { const txt = mcp ? mcp.panorama.split('\n').filter((l) => l.trim()).slice(0, 18).join('\n') : '(respuesta del conector)';
-    return `<div class="fondo"></div><div class="chat"><div class="q">¿Cuál es el panorama de mi organización en Terra Link?</div><div class="a">${esc(txt)}<div class="pie">Respuesta real del conector MCP de Terra Link (panorama_organizacion) · solo lectura · datos de ejemplo</div></div></div>`; }
+  if (L === 'chat') { const txt = mcp ? resumenMcp(JSON.parse(mcp.panorama)) : '(respuesta del conector)';
+    return `<div class="fondo"></div><div class="chat"><div class="q">¿Cuál es el panorama de mi organización en Terra Link?</div><div class="a">${txt}<div class="pie">Respuesta real del conector MCP de Terra Link (panorama_organizacion) · solo lectura · datos de ejemplo</div></div></div>`; }
   return `<div class="fondo"></div>`;
 }
 const solo = process.argv.slice(2);
