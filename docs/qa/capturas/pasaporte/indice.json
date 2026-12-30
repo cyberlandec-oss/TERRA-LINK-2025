@@ -1,0 +1,37 @@
+[
+ {
+  "archivo": "01-consumidor-telefono-es.jpg",
+  "rol": "consumidor (sin sesión)",
+  "encabezado": "Tableta 70 % cacao Ecuador · Manabí"
+ },
+ {
+  "archivo": "01-consumidor-telefono-en.jpg",
+  "rol": "consumidor (sin sesión)",
+  "encabezado": "Tableta 70 % cacao Ecuador · Manabí"
+ },
+ {
+  "archivo": "01-consumidor-telefono-de.jpg",
+  "rol": "consumidor (sin sesión)",
+  "encabezado": "Tableta 70 % cacao Ecuador · Manabí"
+ },
+ {
+  "archivo": "02-exportadora-pasaportes.jpg",
+  "rol": "eudr.cooperativa",
+  "titulo": "Exportadora: pasaportes, estado y lecturas"
+ },
+ {
+  "archivo": "03-comprador-pasaportes.jpg",
+  "rol": "comprador.importador",
+  "titulo": "Comprador europeo: pasaportes en «Compartido contigo»"
+ },
+ {
+  "archivo": "04-etiqueta-empaque.jpg",
+  "rol": "comprador.importador",
+  "titulo": "Comprador: QR vectorial y hoja de etiquetas del empaque"
+ },
+ {
+  "archivo": "05-qr-interno-embarque.jpg",
+  "rol": "admin.cooperativa",
+  "titulo": "QR interno del embarque (uso interno: exige sesión y permiso)"
+ }
+]

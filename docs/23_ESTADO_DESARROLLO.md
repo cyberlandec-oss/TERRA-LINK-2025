@@ -1,5 +1,12 @@
 # Estado compartido de desarrollo
 
+## D-64: pasaporte de origen con QR para el empaque y QR internos en la cadena — DONE_LOCAL (validado sobre `fd9a217`, 2026-12-30)
+- **Pedido del propietario.** Ofrecer a fabricantes de chocolate, manteca de cacao y otros elaborados un QR en el empaque para que el consumidor europeo vea el origen del cacao, mostrando solo lo que autorizan la exportadora y el comprador. Decisión `docs/decisiones/D-64-PASAPORTE-ORIGEN-CONSUMIDOR.md`; evidencia `docs/qa/EVIDENCIA_PASAPORTE_ORIGEN_QR_2026-12-30.md`.
+- **Qué hay.** Doble autorización (exportadora propone, marca aprueba con su marca y producto); solo expedientes READY y aprobados; lista blanca de bloques; contenido congelado con SHA-256; retiro por cualquiera de las partes; página pública `/p/<token>` en español, inglés y alemán; QR vectorial y hoja de etiquetas. QR internos en entrega, parcela, embarque, productor e instantánea DD, con etiqueta imprimible; el comprador que escanea llega a su concesión.
+- **Validación.** `65f47bd` FALLIDA (inventario A-11 sin la ruta pública) → `3bb5b91` APROBADA → `fd9a217` **APROBADA** (API 1420, web 39, mcp 20, E2E 283), tras corregir un 500 del bloque de procesos que reveló la demostración.
+- **Demostración local.** PAS-2026-00001 del lote A (DD-2026-00003, instantánea 4) aprobado por el comprador como «Chocolates Europa · Tableta 70 % cacao Ecuador · Manabí»; página pública sin sesión, cero fugas de nombres, códigos o coordenadas; el QR decodifica al enlace público. 17/17 comprobaciones. Migración `0101` aditiva aplicada a la base local.
+- **Pendientes.** Dominio público para `WEB_ORIGIN` antes de imprimir empaques; revisión jurídica de los textos al consumidor (externo); mezclas de varios lotes y mapa, fuera de alcance. No es certificación, ni DDS, ni conformidad EUDR.
+
 ## Ejemplo completo de la cadena con debida diligencia en el DEMO (2026-12-29) — demostración local, sin cambios de código
 - **Pedido del propietario.** Analizar todas las parcelas de ejemplo, llenar datos y documentos ficticios por rol y recorrer la cadena hasta el comprador europeo. Evidencia: `docs/qa/EVIDENCIA_EJEMPLO_COMPLETO_CADENA_DD_2026-12-29.md`; scripts `e2e/review/ejemplo-completo/`; capturas `docs/qa/capturas/ejemplo-completo/`.
 - **Análisis satelital real.** 13 parcelas de 9 productores con Whisp, 254 indicadores cada una; ninguna muestra pérdida ni alertas después de 2020.
