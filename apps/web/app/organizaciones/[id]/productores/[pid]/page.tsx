@@ -239,7 +239,7 @@ function StatusProducer({ orgId, producer, onSaved }: { orgId: string; producer:
       <p className="muted">{archiving ? 'La baja es lógica: el productor y su historial se conservan.' : 'Vuelve a quedar disponible para operar.'}</p>
       {producer.status === 'DRAFT' && <p className="muted">Este productor es un borrador.</p>}
       <form onSubmit={submit}>
-        <label htmlFor="p-reason">Motivo (queda en el historial)</label>
+        <label htmlFor="p-reason">{archiving ? 'Motivo de la baja (queda en el historial)' : 'Motivo de la reactivación (queda en el historial)'}</label>
         <input id="p-reason" required minLength={3} value={reason} onChange={(e) => setReason(e.target.value)} />
         {error && <ErrorPanel error={error} />}
         <button type="submit" className={archiving ? 'danger' : ''}>{archiving ? 'Dar de baja' : 'Reactivar'}</button>

@@ -125,7 +125,7 @@ test('edición con conflicto concurrente entre dos pestañas', async ({ browser 
 });
 
 test('baja lógica: sale del listado por defecto y conserva historial', async () => {
-  await adminPage.getByLabel('Motivo (queda en el historial)').fill('Vendió la finca');
+  await adminPage.getByLabel('Motivo de la baja (queda en el historial)').fill('Vendió la finca');
   await adminPage.getByRole('button', { name: 'Dar de baja' }).click();
   await expect(adminPage.getByText('Productor de baja: Vendió la finca')).toBeVisible();
   await expect(adminPage.getByRole('button', { name: 'Guardar cambios' })).toHaveCount(0);

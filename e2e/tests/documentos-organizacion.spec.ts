@@ -122,6 +122,11 @@ test('el Operador de recepción aporta un soporte desde la entrega con el catál
   await page.getByRole('button', { name: 'Subir documento' }).click();
   await expect(page.getByRole('list', { name: 'Etapas de la carga' })).toContainText('Análisis antimalware: limpio');
   await expect(page.getByRole('status').filter({ hasText: 'Documento registrado' })).toContainText('Guía de remisión sintética');
+  // Tras registrarlo, el formulario queda limpio: el siguiente documento no hereda título, fechas ni archivo.
+  await expect(page.getByLabel('Título')).toHaveValue('');
+  await expect(page.getByLabel(/Fecha de vencimiento/)).toHaveValue('');
+  await expect(page.getByLabel('Tipo de documento')).toHaveValue('');
+  await expect(page.getByRole('button', { name: 'Subir documento' })).toBeDisabled();
   await expect(page.getByRole('link', { name: 'Guía de remisión sintética' })).toHaveCount(0); // sin lectura de documentos no hay enlace al detalle
   // No ve la lista de documentos: acceso directo denegado, con explicación.
   await page.goto(`${orgUrl}/documentos`);

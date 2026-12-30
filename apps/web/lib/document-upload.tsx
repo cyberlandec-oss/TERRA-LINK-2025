@@ -23,8 +23,10 @@ export function UploadDocument({ orgId, types, limits, onDone, fixedOwner }: {
   const { t } = useI18n();
   const uid = useId();
   const ws = useWorkspace();
-  const [f, setF] = useState({ document_type: '', owner_type: fixedOwner?.type ?? '', owner_id: fixedOwner?.id ?? '', title: '', issuer: '', issued_at: '', expires_at: '' });
+  const vacio = () => ({ document_type: '', owner_type: fixedOwner?.type ?? '', owner_id: fixedOwner?.id ?? '', title: '', issuer: '', issued_at: '', expires_at: '' });
+  const [f, setF] = useState(vacio);
   const [file, setFile] = useState<File | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const [owners, setOwners] = useState<Array<{ id: string; label: string }>>([]);
   const [stage, setStage] = useState<Stage>('idle');
   const [result, setResult] = useState<Doc | null>(null);
@@ -54,6 +56,10 @@ export function UploadDocument({ orgId, types, limits, onDone, fixedOwner }: {
     try {
       const r = await apiUpload<{ document: Doc }>(`/api/v1/organizations/${orgId}/documents`, form);
       setResult(r.data.document); setStage('done'); op.current = null;
+      // Tras registrarlo, el formulario queda limpio: el documento siguiente no hereda título, emisor ni fechas de este.
+      // Vuelve al estado inicial (con el titular fijo, si lo hay). Ante un fallo, en cambio, se conserva todo.
+      setF(vacio());
+      setFile(null); if (fileInput.current) fileInput.current.value = '';
       await onDone();
     } catch (err) {
       const ae = err as ApiError;
@@ -107,7 +113,7 @@ export function UploadDocument({ orgId, types, limits, onDone, fixedOwner }: {
           <div><label htmlFor={`${uid}-issuer`}>{t('Emisor')} <span className="muted">({t('opcional')})</span></label><input id={`${uid}-issuer`} maxLength={160} value={f.issuer} onChange={(e) => setF({ ...f, issuer: e.target.value })} /></div>
           <div><label htmlFor={`${uid}-issued`}>{t('Fecha de emisión')} <span className="muted">({t('opcional')})</span></label><input id={`${uid}-issued`} type="date" value={f.issued_at} onChange={(e) => setF({ ...f, issued_at: e.target.value })} /></div>
           <div><label htmlFor={`${uid}-expires`}>{t('Fecha de vencimiento')} <span className="muted">({t('opcional')})</span></label><input id={`${uid}-expires`} type="date" value={f.expires_at} onChange={(e) => setF({ ...f, expires_at: e.target.value })} /></div>
-          <div><label htmlFor={`${uid}-file`}>{t('Archivo')}</label><input id={`${uid}-file`} type="file" required accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={(e) => { setFile(e.target.files?.[0] ?? null); op.current = null; }} /></div>
+          <div><label htmlFor={`${uid}-file`}>{t('Archivo')}</label><input id={`${uid}-file`} ref={fileInput} type="file" required accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={(e) => { setFile(e.target.files?.[0] ?? null); op.current = null; }} /></div>
         </div>
         <ol className="plain stages" aria-label={t('Etapas de la carga')}>
           <li>{t('Transferencia')}: {stage === 'transfer' ? t('en curso…') : stage === 'done' ? t('completa') : stage === 'error' ? t('no completada') : t('pendiente')}</li>
