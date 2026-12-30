@@ -195,10 +195,11 @@ export class PassportsService {
         WITH RECURSIVE ant(id) AS (
           SELECT ${c.subject.id}::uuid
           UNION SELECT e.parent_lot_id FROM lot_edges e JOIN ant a ON e.child_lot_id = a.id WHERE e.organization_id = ${org})
-        SELECT DISTINCT r.process_type, r.started_at::text, r.closed_at::text, r.moisture_value::text, r.moisture_unit
+        SELECT DISTINCT r.id, r.closed_at AS orden, r.process_type, r.started_at::text AS started_at, r.closed_at::text AS closed_at,
+               r.moisture_value::text AS moisture_value, r.moisture_unit
         FROM process_runs r JOIN process_outputs o ON o.run_id = r.id AND o.organization_id = r.organization_id
         WHERE r.organization_id = ${org} AND r.status = 'CLOSED' AND o.lot_id IN (SELECT id FROM ant)
-        ORDER BY r.closed_at`.execute(this.db)).rows;
+        ORDER BY orden`.execute(this.db)).rows;
       if (!pasos.length) sinDatos.push('PROCESS');
       else vista.process = pasos.map((p) => ({ step: p.process_type, started: dia(p.started_at), finished: dia(p.closed_at),
         ...(p.process_type === 'DRYING' ? { final_moisture: p.moisture_value ? `${Number(p.moisture_value).toFixed(1)} ${p.moisture_unit ?? '%'}` : null } : {}) }));

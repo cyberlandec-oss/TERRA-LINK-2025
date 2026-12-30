@@ -114,6 +114,33 @@ describeDb('D-64 pasaporte de origen: doble autorización, lista blanca, conteni
     for (const prohibido of [PRODUCTOR, 'PAS-1-P1', 'PAS-1', lot, plot, snapReady, '-80.16', '-0.84']) expect(texto).not.toContain(prohibido);
   });
 
+  it('bloque PROCESS: fermentación y secado CERRADOS del lote, uno por proceso aunque tenga varias salidas, con humedad final del secado', async () => {
+    // Sin procesos, el bloque se rechaza en vez de mostrarse vacío.
+    expect((await http().post(`${base(orgA)}/passports/preview`).set(as(EUDR)).send({ dd_snapshot_id: snapReady, blocks: ['PROCESS'] }).expect(422)).body.error.details)
+      .toEqual([{ field: 'blocks', reason: 'PROCESS' }]);
+    // Fixture SINTÉTICA en PostgreSQL real: dos procesos cerrados que producen el lote del expediente, cada uno con DOS salidas
+    // (la consulta debe deduplicar por proceso). Un tercer proceso, CANCELADO, no debe aparecer.
+    const u = (await sql<{ id: string }>`SELECT id FROM users WHERE email = ${EUDR}`.execute(h.db)).rows[0].id;
+    const prod = (await sql<{ product_id: string }>`SELECT product_id FROM lots WHERE id = ${lot}`.execute(h.db)).rows[0].product_id;
+    const proceso = async (codigo: string, tipo: string, estado: string, ini: string, fin: string | null, humedad: string | null) => {
+      const id = randomUUID();
+      await sql`INSERT INTO process_runs (id, organization_id, run_code, process_type, status, output_product_id, started_at, closed_at, loss_quantity, moisture_value, moisture_unit, moisture_method, moisture_measured_by, cancel_reason, created_by, operation_id)
+        VALUES (${id}, ${orgA}, ${codigo}, ${tipo}, ${estado}, ${prod}, ${ini}::timestamptz, ${fin}::timestamptz, ${estado === 'CLOSED' ? '1' : null}, ${humedad}, ${humedad ? '%BH' : null}, ${humedad ? 'Medidor de humedad (sintético)' : null}, ${humedad ? u : null},
+                ${estado === 'CANCELLED' ? 'sintético' : null}, ${u}, ${randomUUID()})`.execute(h.db);
+      for (const q of ['40', '60']) await sql`INSERT INTO process_outputs (id, organization_id, run_id, lot_id, quantity, unit) VALUES (${randomUUID()}, ${orgA}, ${id}, ${lot}, ${q}, 'KG')`.execute(h.db);
+    };
+    await proceso('PAS-FER-1', 'FERMENTATION', 'CLOSED', '2026-11-01T08:00:00Z', '2026-11-06T08:00:00Z', null);
+    await proceso('PAS-SEC-1', 'DRYING', 'CLOSED', '2026-11-06T09:00:00Z', '2026-11-12T17:00:00Z', '7.2');
+    await proceso('PAS-SEC-X', 'DRYING', 'CANCELLED', '2026-11-06T09:00:00Z', null, null);
+    const r = (await http().post(`${base(orgA)}/passports/preview`).set(as(EUDR)).send({ dd_snapshot_id: snapReady, blocks: ['PROCESS'] }).expect(201)).body;
+    expect(r.preview.process).toEqual([
+      { step: 'FERMENTATION', started: '2026-11-01', finished: '2026-11-06' },
+      { step: 'DRYING', started: '2026-11-06', finished: '2026-11-12', final_moisture: '7.2 %BH' },
+    ]);
+    // Ni códigos de proceso ni cantidades en lo que verá el consumidor.
+    for (const prohibido of ['PAS-FER-1', 'PAS-SEC-1', '"40', '"60']) expect(JSON.stringify(r.preview)).not.toContain(prohibido);
+  });
+
   it('autorización: solo passport:manage + dd:read propone; el auditor lee; otra organización no ve nada', async () => {
     const dto = { operation_id: randomUUID(), dd_snapshot_id: snapReady, grant_id: grant, blocks: BLOQUES };
     await http().post(`${base(orgA)}/passports`).set(as(AUD)).send(dto).expect(403);

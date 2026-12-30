@@ -56,8 +56,8 @@ ok(pub.status === 200 && pj.status === 'PUBLISHED', 'la ruta pública responde s
 ok(pj.content.brand?.brand_name === 'Chocolates Europa', 'el contenido publicado lleva la marca del comprador');
 R.contenido_publicado = pj.content; R.huella = pj.content_hash;
 // Lista blanca: ningún nombre de productor, código de parcela/entrega/lote ni coordenada.
-const productores = lista(exige(await q('admin.cooperativa', 'GET', `${B}/producers?limit=200`), [200], 'productores'));
-const parcelas = lista(exige(await q('admin.cooperativa', 'GET', `${B}/plots?limit=200`), [200], 'parcelas'));
+const productores = lista(exige(await q('admin.cooperativa', 'GET', `${B}/producers?limit=100`), [200], 'productores'));
+const parcelas = lista(exige(await q('admin.cooperativa', 'GET', `${B}/plots?limit=100`), [200], 'parcelas'));
 const texto = JSON.stringify(pj);
 const fugas = [...productores.map((x) => x.legal_name), ...productores.map((x) => x.producer_code), ...parcelas.map((x) => x.plot_code), 'LOT-2026-00009', 'EMB-2026-', 'DEL-', '"coordinates"']
   .filter((x) => x && texto.includes(x));

@@ -310,7 +310,7 @@ form.stack fieldset input[type='radio'] { width: auto; }
 .pas-idiomas button[aria-pressed="true"] { background: var(--tl-leaf); color: var(--tl-forest); font-weight: 600; }
 .pas { display: grid; gap: var(--tl-space-4); }
 .pas-hero { background: linear-gradient(160deg, var(--tl-forest), var(--tl-operation)); color: #fff; border-radius: var(--tl-radius-lg); padding: var(--tl-space-6) var(--tl-space-5); }
-.pas-hero h1 { margin: var(--tl-space-2) 0; font-size: clamp(1.6rem, 5vw, 2.2rem); line-height: 1.15; }
+.pas-hero h1 { color: #fff; margin: var(--tl-space-2) 0; font-size: clamp(1.6rem, 5vw, 2.2rem); line-height: 1.15; }
 .pas-kicker { margin: 0; text-transform: uppercase; letter-spacing: .12em; font-size: .78rem; color: var(--tl-leaf); font-weight: 700; }
 .pas-marca { margin: 0; font-size: 1.05rem; opacity: .95; }
 .pas-origen-linea { margin: var(--tl-space-3) 0 0; display: inline-block; padding: var(--tl-space-1) var(--tl-space-3); border-radius: 999px; background: rgba(255,255,255,.14); font-weight: 600; }
@@ -344,3 +344,4 @@ form.stack fieldset input[type='radio'] { width: auto; }
   .pas-etiqueta-hoja { padding: 0; }
   body { background: #fff; }
 }
+.tl-portal.no-imprimir { min-height: auto; }
