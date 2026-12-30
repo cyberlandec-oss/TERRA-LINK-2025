@@ -129,3 +129,7 @@ AJ-08 integra insumos satelitales con procedencia, versión geométrica, frescur
 | H5 suficiencia con señal del proveedor | Satélite = dato del proveedor; revisión autorizada | `satellite/evidence-assessment.ts`, `lib/satellite-suficiencia.tsx` | `satellite-suficiencia.int-spec.ts` |
 
 Validado sobre `fa1b3e0` (APROBADA). DONE_LOCAL; no acredita conformidad EUDR.
+
+| H7 formulario de subida se limpia tras registrar | Documentos versionados con metadatos propios | `lib/document-upload.tsx`, ficha del productor (etiqueta del motivo de la baja) | `e2e/tests/documentos-organizacion.spec.ts`, `e2e/tests/productores.spec.ts` |
+
+H7 validado sobre `1e96d25` (APROBADA). DONE_LOCAL.
