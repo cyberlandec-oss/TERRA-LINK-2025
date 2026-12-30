@@ -118,3 +118,14 @@ Textos desactualizados detectados: tarjeta «Mi finca… requiere vínculo» de 
 ## Conciliación vigente de H7/H8 (2026-10-29)
 
 AJ-08 integra insumos satelitales con procedencia, versión geométrica, frescura, operación, cobertura y límites en riesgo y expediente. Sus pruebas de integración quedaron incluidas en la validación posterior de `70348c7`; no se mantiene como pendiente una validación integral del antiguo corte. El ensayo Whisp real de geometría artificial acredita el transporte y el resultado conservado, **no** una conclusión favorable ni el cierre de `DEFORESTATION_ANALYSIS` con cobertura `UNKNOWN`. Ver la lista única `decisiones/CIERRE_E_PENDIENTES_2026-10-29.md`; no se abren nuevas compuertas.
+
+## Hallazgos H1–H5 del recorrido por roles (2026-12-30)
+| Hallazgo | Requisito relacionado | Implementación | Prueba |
+| --- | --- | --- | --- |
+| H1 identidad del productor | CTX documentos por rol; datos personales | migración `0102`, `lib/guia-documental.ts`, ficha del productor | `document-types-soportes.int-spec.ts`, `lib/guia-documental.test.ts` |
+| H2 legalidad por parcela | D-58 §3 lista legal propia | `legal/legal-profile.ts` (idempotente, lista por parcela), `perfil-juridico/revision-parcela.tsx` | `legal-profile.int-spec.ts` |
+| H3 tipo de proceso obligatorio | Procesos con unidades y tipo explícitos | `procesos/page.tsx` | `e2e/tests/productos.spec.ts` |
+| H4 estado tras despachar | Gate de despacho registrado | `shipments.ts` `preflight` AT_DISPATCH, `dd.ts` `dispatches` | `d34a-despacho.int-spec.ts` |
+| H5 suficiencia con señal del proveedor | Satélite = dato del proveedor; revisión autorizada | `satellite/evidence-assessment.ts`, `lib/satellite-suficiencia.tsx` | `satellite-suficiencia.int-spec.ts` |
+
+Validado sobre `fa1b3e0` (APROBADA). DONE_LOCAL; no acredita conformidad EUDR.
