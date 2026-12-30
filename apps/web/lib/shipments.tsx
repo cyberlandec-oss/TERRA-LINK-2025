@@ -23,8 +23,11 @@ export interface Shipment {
 }
 export interface Preflight {
   allowed: boolean;
+  /** LIVE: evaluación actual. AT_DISPATCH: la que el servidor guardó al despachar (un despachado no se re-evalúa). */
+  mode?: 'LIVE' | 'AT_DISPATCH';
+  evaluated_at?: string;
   checks: Array<{ code: string; label: string; status: 'OK' | 'BLOCKED'; subject: string | null; message: string }>;
-  gate: { transition: string; release: string; allowed: boolean; blocking: Array<{ code: string; name: string; result: string; message: string }> };
+  gate: { transition: string; release: string; allowed: boolean; blocking: Array<{ code: string; name: string; result: string; message: string }> } | null;
   /** Resumen INFORMATIVO de documentos de exportación: no bloquea el despacho. */
   export_documents?: { informative: true; total: number; accepted: number; rejected: number; pending_review: number; expired: number; unavailable: number; note: string };
   note: string;

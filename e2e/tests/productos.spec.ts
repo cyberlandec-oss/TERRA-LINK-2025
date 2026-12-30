@@ -458,7 +458,7 @@ test('D-32 secado en pantalla: la humedad se exige al cerrar, en %BH y con méto
   const ferm = (await (await page.request.post(`${m.o}/lots`, { headers: m.h, data: { operation_id: crypto.randomUUID(), inputs: [{ reception_id: reception, quantity: '100' }] } })).json()).lot as { id: string; lot_code: string };
 
   await page.goto(`${orgUrl}/procesos`);
-  await page.getByLabel('Tipo', { exact: true }).selectOption('DRYING');
+  await page.getByLabel('Tipo de proceso').selectOption('DRYING');
   await page.getByLabel('Producto de salida').selectOption({ label: 'Cacao seco E2E (CACAO_SECO_E2E)' });
   await page.getByRole('button', { name: 'Preparar proceso' }).click();
   await expect(page.getByRole('heading', { name: /Secado PRC-/ })).toBeVisible();
@@ -593,6 +593,11 @@ test('P0-016 lotes y fermentación: formar lote, reservar, rechazo de balance, c
   // preparar e iniciar fermentación
   await page.goto(`${orgUrl}/procesos`);
   await page.getByLabel('Producto de salida').selectOption({ label: 'Cacao fermentado E2E (CACAO_FERM_E2E)' });
+  // Hallazgo 2026-12-30: el tipo de proceso no viene preseleccionado; sin elegirlo no se prepara nada.
+  await expect(page.getByLabel('Tipo de proceso')).toHaveValue('');
+  await page.getByRole('button', { name: 'Preparar proceso' }).click();
+  await expect(page).toHaveURL(/\/procesos$/);
+  await page.getByLabel('Tipo de proceso').selectOption('FERMENTATION');
   await page.getByRole('button', { name: 'Preparar proceso' }).click();
   await expect(page.getByRole('heading', { name: /Fermentación PRC-/ })).toBeVisible();
   await page.getByLabel(`Reservar de ${lotCode}`).fill('800');

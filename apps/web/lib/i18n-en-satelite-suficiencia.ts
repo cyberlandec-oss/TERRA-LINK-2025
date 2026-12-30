@@ -29,4 +29,11 @@ export const EN_SAT_SUFICIENCIA: Record<string, string> = {
   'cubre': 'covers', 'sin extensión verificada': 'no verified extent', 'la parcela queda fuera de la extensión': 'the plot is outside the extent', 'el periodo no alcanza': 'the period is not covered',
   'el proveedor no informó valores': 'the provider reported no values', 'sin fecha de análisis': 'no analysis date',
   'Tu rol no evalúa la suficiencia de la evidencia.': 'Your role does not assess the sufficiency of the evidence.',
+  // Señal desfavorable del proveedor (hallazgo 2026-12-30)
+  'El proveedor indica para cultivo perenne (cacao) un riesgo «{v}», no «low».': 'For perennial crops (cocoa) the provider reports a risk of “{v}”, not “low”.',
+  'El proveedor declara un análisis parcial: hubo datasets no disponibles.': 'The provider declares a partial analysis: some datasets were unavailable.',
+  'El proveedor declara que el área no está cubierta.': 'The provider declares that the area is not covered.',
+  'El proveedor emitió una señal desfavorable': 'The provider issued an unfavourable signal',
+  'Puedes declarar la evidencia suficiente solo si tienes otra evidencia que lo respalde (por ejemplo, una visita de campo con fotos georreferenciadas). Explica cuál en el motivo, con al menos 30 caracteres.': 'You may declare the evidence sufficient only if other evidence supports it (for example, a field visit with geotagged photos). Explain which one in the reason, with at least 30 characters.',
+  'He leído la señal del proveedor y justifico en el motivo por qué la evidencia basta.': 'I have read the provider signal and explain in the reason why the evidence is enough.',
 };

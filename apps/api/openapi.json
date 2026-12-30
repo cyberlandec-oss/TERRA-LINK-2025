@@ -1172,7 +1172,7 @@
     },
     "/api/v1/organizations/{orgId}/legal-assessments": {
       "post": {
-        "description": "Requiere `dd:manage`. Crea un ítem por regla candidata, en aplicabilidad DESCONOCIDA y resultado NO EVALUABLE.",
+        "description": "Requiere `dd:manage`. Crea un ítem por regla candidata, en aplicabilidad DESCONOCIDA y resultado NO EVALUABLE. Si ya hay una evaluación ABIERTA de la parcela con el mismo perfil, la devuelve (`reused: true`).",
         "operationId": "LegalAssessmentsController_preparar",
         "parameters": [
           {
@@ -1205,6 +1205,42 @@
           }
         ],
         "summary": "Preparar la evaluación legal de una parcela",
+        "tags": [
+          "Perfil jurídico (P1-005)"
+        ]
+      },
+      "get": {
+        "description": "Requiere `dd:read` y alcance sobre la parcela. La primera (más reciente) es la que cuenta.",
+        "operationId": "LegalAssessmentsController_listar",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "plot_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Evaluaciones legales de una parcela",
         "tags": [
           "Perfil jurídico (P1-005)"
         ]
@@ -19960,6 +19996,10 @@
           "supersedes_id": {
             "type": "string",
             "description": "Evaluación vigente que esta corrige. Obligatoria si el resultado ya tiene una."
+          },
+          "acknowledge_provider_signal": {
+            "type": "boolean",
+            "description": "Obligatorio (true) para declarar SUFFICIENT cuando el proveedor emitió una señal desfavorable (p. ej. risk_pcrop distinto de «low» o cobertura parcial): quien evalúa reconoce esa señal y la justifica (motivo ≥ 30 caracteres)."
           }
         },
         "required": [

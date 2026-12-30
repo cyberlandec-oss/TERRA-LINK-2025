@@ -175,6 +175,7 @@ await transicion('T7', 'Administración prepara, inicia y cierra la fermentació
   const prods = lista((await pedir(s.token, 'GET', `${s.base}/products?limit=100`)).b);
   const ferm = prods.find((p) => p.code === 'CACAO_FERMENTADO');
   await page.goto(url('/procesos'));
+  await page.getByLabel('Tipo de proceso').selectOption('FERMENTATION');
   await page.getByLabel('Producto de salida').selectOption({ label: `${ferm.name} (${ferm.code})` });
   await page.getByRole('button', { name: 'Preparar proceso' }).click();
   await page.getByRole('heading', { name: /Fermentación PRC-/ }).waitFor({ timeout: 15000 });

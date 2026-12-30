@@ -58,7 +58,7 @@ export default function ShipmentDetailPage() {
       <Items s={s} orgId={orgId} base={base} onDone={done} />
       {s.actions.manage && <AddItem s={s} orgId={orgId} base={base} onDone={done} />}
       <section className="card" aria-labelledby="sh-pf">
-        <h2 id="sh-pf">Comprobaciones para despachar</h2>
+        <h2 id="sh-pf">{pf.data?.mode === 'AT_DISPATCH' ? 'Comprobaciones al despachar' : 'Comprobaciones para despachar'}</h2>
         {pf.error && <ErrorPanel error={pf.error} onRetry={loadPreflight} />}
         {!pf.data && !pf.error && <Loading label="Evaluando comprobaciones…" />}
         {pf.data && <PreflightView p={pf.data} />}
@@ -230,7 +230,9 @@ function AddItem({ s, orgId, base, onDone }: { s: Shipment; orgId: string; base:
 function PreflightView({ p }: { p: Preflight }) {
   return (
     <>
-      {p.allowed ? <Alert tone="valid">Todas las comprobaciones pasan.</Alert> : <Alert tone="blocked" title="No se puede despachar todavía">Resuelve cada comprobación bloqueada. Ningún bloqueo se omite.</Alert>}
+      {p.mode === 'AT_DISPATCH'
+        ? <Alert tone="valid" title="Despachado con todas las comprobaciones cumplidas">Así se evaluaron en el momento del despacho{p.evaluated_at ? ` (${new Date(p.evaluated_at).toLocaleString('es-EC')})` : ''}. Ya no se re-evalúan: las existencias se consumieron al despachar.</Alert>
+        : p.allowed ? <Alert tone="valid">Todas las comprobaciones pasan.</Alert> : <Alert tone="blocked" title="No se puede despachar todavía">Resuelve cada comprobación bloqueada. Ningún bloqueo se omite.</Alert>}
       <ul className="plain" aria-label="Comprobaciones">
         {p.checks.map((c, k) => (
           <li key={k}><StatusBadge tone={c.status === 'OK' ? 'valid' : 'blocked'}>{c.status === 'OK' ? 'Cumple' : 'Bloquea'}</StatusBadge> {c.label}{c.subject ? ` · ${c.subject}` : ''}: <span className="muted">{c.message}</span></li>

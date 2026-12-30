@@ -145,4 +145,11 @@ export const EN_MIFINCA: Record<string, string> = {
   'Revisado: aceptado': 'Reviewed: accepted',
   'Con observaciones': 'With comments',
   'Pendiente de revisión': 'Pending review',
+  // Identificación del productor (0102, 2026-12-30)
+  'Identificación del productor': 'Producer identification',
+  'Permite saber con certeza quién es la persona productora que entrega el cacao y a quién corresponden sus parcelas.': 'It establishes who the producer delivering the cocoa is and whom their plots belong to.',
+  'Cédula de ciudadanía o pasaporte (la emite el Registro Civil)': 'National ID card or passport (issued by the Civil Registry)',
+  'RUC en régimen RIMPE, si la persona lo tiene (lo emite el SRI)': 'Taxpayer number (RUC, RIMPE regime), if the person has one (issued by the SRI tax authority)',
+  'Declaración juramentada firmada por la persona productora': 'Sworn statement signed by the producer',
+  'No todo productor tiene RUC: no tenerlo no impide registrarlo. Sube copias legibles, completas y solo lo necesario.': 'Not every producer has a RUC: lacking one does not prevent registration. Upload legible, complete copies and only what is needed.',
 };

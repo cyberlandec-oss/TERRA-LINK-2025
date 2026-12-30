@@ -47,7 +47,9 @@ export default function RunsPage() {
 function NewRun({ orgId }: { orgId: string }) {
   const router = useRouter();
   const [opts, setOpts] = useState<LotOptions | null>(null);
-  const [f, setF] = useState({ process_type: 'FERMENTATION', output_product_id: '', notes: '' });
+  // Hallazgo 2026-12-30: el tipo venía preseleccionado en «Fermentación» y un secado se guardó como fermentación
+  // (el registro es inmutable). Ahora se elige siempre de forma explícita.
+  const [f, setF] = useState({ process_type: '', output_product_id: '', notes: '' });
   const [error, setError] = useState<ApiError | null>(null);
   const [op, setOp] = useState(() => crypto.randomUUID());
   useEffect(() => { api<LotOptions>(`/api/v1/organizations/${orgId}/lot-options`).then(setOpts).catch((e) => setError(e as ApiError)); }, [orgId]);
@@ -64,7 +66,7 @@ function NewRun({ orgId }: { orgId: string }) {
       <h2 id="nr-title">Preparar proceso</h2>
       <form onSubmit={submit}>
         <div className="grid-3">
-          <div><label htmlFor="pr-type">Tipo</label><select id="pr-type" value={f.process_type} onChange={(e) => setF({ ...f, process_type: e.target.value })}><option value="FERMENTATION">Fermentación</option><option value="DRYING">Secado</option></select></div>
+          <div><label htmlFor="pr-type">Tipo de proceso</label><select id="pr-type" required value={f.process_type} onChange={(e) => setF({ ...f, process_type: e.target.value })}><option value="">Selecciona…</option><option value="FERMENTATION">Fermentación</option><option value="DRYING">Secado</option></select></div>
           <div><label htmlFor="pr-prod">Producto de salida</label><select id="pr-prod" required value={f.output_product_id} onChange={(e) => setF({ ...f, output_product_id: e.target.value })}><option value="">Selecciona…</option>{opts?.products.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.code})</option>)}</select></div>
           <div><label htmlFor="pr-notes">Observaciones <span className="muted">(opcional)</span></label><input id="pr-notes" maxLength={500} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></div>
         </div>

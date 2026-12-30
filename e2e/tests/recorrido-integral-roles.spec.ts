@@ -161,6 +161,7 @@ test('W4 proceso · GERENCIA forma el lote; TRAZABILIDAD fermenta (480 = 450 + 3
   await g.context().close();
 
   const t = await como(browser, 'trazabilidad', '/procesos');
+  await t.getByLabel('Tipo de proceso').selectOption('FERMENTATION');
   await t.getByLabel('Producto de salida').selectOption({ label: 'Cacao fermentado (CACAO_FERMENTADO)' });
   await t.getByRole('button', { name: 'Preparar proceso' }).click();
   await expect(t.getByRole('heading', { name: /Fermentación PRC-/ })).toBeVisible({ timeout: 15000 });

@@ -94,7 +94,7 @@ export default function ProducerDetailPage() {
           {p.can_archive && <StatusProducer orgId={orgId} producer={p} onSaved={load} />}
           <ProducerPlots orgId={orgId} producerId={p.id} producerActive={p.status !== 'INACTIVE'} />
           {/* A-05: documentos del productor con su guía orientativa. Subir exige poder actualizar el productor (la API lo comprueba igual). */}
-          <EntityDocuments orgId={orgId} ownerType="producer" ownerId={p.id} ownerLabel={`${p.producer_code}`} canUpload={p.can_update && p.status !== 'INACTIVE' && ws.can('document:upload')} excludeTypes={['FIELD_EVIDENCE', 'FIELD_PHOTO']} />
+          <EntityDocuments orgId={orgId} ownerType="producer" ownerId={p.id} ownerLabel={`${p.producer_code}`} canUpload={p.can_update && p.status !== 'INACTIVE' && ws.can('document:upload')} excludeTypes={['FIELD_PHOTO']} />
           <EventHistory orgId={orgId} kind="producers" id={p.id}
             correction={p.can_update && p.status !== 'INACTIVE' ? { current: p as unknown as Record<string, string | null>, rowVersion: p.row_version, onCorrected: load } : null} />
           <section className="card">

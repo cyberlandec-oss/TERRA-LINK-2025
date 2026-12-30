@@ -540,8 +540,18 @@ export class DdService {
     const snaps = (await sql<{ id: string; snapshot_number: number; readiness: string; captured_at: string; content_hash: string }>`
       SELECT id, snapshot_number, readiness, captured_at, content_hash FROM dd_snapshots WHERE case_id = ${id} ORDER BY snapshot_number DESC`.execute(this.db)).rows;
     const latest = snaps[0] ? await this.snapshotView(ctx, snaps[0].id) : null;
+    // Hallazgo 2026-12-30: tras despachar, una instantánea nueva sale BLOQUEADA (ya no hay existencias) y la cabecera
+    // parecía decir que el lote exportado estaba bloqueado. Se informa qué instantánea APROBADA acreditó cada despacho.
+    const dispatches = (await sql<{ shipment_id: string; shipment_code: string; dispatch_at: string; snapshot_number: number }>`
+      SELECT sh.id AS shipment_id, sh.shipment_code, sh.dispatch_at, s.snapshot_number
+      FROM shipment_items i
+      JOIN shipments sh ON sh.id = i.shipment_id AND sh.organization_id = i.organization_id
+      JOIN dd_exports e ON e.id = i.dd_package_export_id AND e.organization_id = i.organization_id
+      JOIN dd_snapshots s ON s.id = e.snapshot_id
+      WHERE i.organization_id = ${ctx.organizationId} AND s.case_id = ${id} AND sh.status = 'DISPATCHED'
+      ORDER BY sh.dispatch_at DESC`.execute(this.db)).rows;
     return { id: c.id, case_number: c.case_number, subject: { type: 'LOT', id: c.subject_id, code: c.lot_code }, scope_note: c.scope_note, created_at: c.created_at, created_by: name(c.f, c.l),
-      latest, history: snaps.map((s) => ({ ...s, readiness_label: READINESS_LABEL[s.readiness] })),
+      latest, dispatches, history: snaps.map((s) => ({ ...s, readiness_label: READINESS_LABEL[s.readiness] })),
       actions: { snapshot: ctx.permissions.includes('dd:manage') && ctx.organizationStatus === 'ACTIVE' } };
   }
 

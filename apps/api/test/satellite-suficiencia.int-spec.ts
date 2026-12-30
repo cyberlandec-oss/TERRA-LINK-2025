@@ -23,7 +23,7 @@ describeDb('SAT-07 F1 suficiencia de evidencia satelital', () => {
     await http().post('/api/v1/invitations/accept').send({ token: inv.body.token, first_name: 'Persona', last_name: email.split('@')[0], password: PASSWORD }).expect(200);
     await h.login(email);
   }
-  async function resultado(over: { synthetic?: boolean; scope?: 'OPERATIONAL' | 'LOCAL_TRIAL' } = {}) {
+  async function resultado(over: { synthetic?: boolean; scope?: 'OPERATIONAL' | 'LOCAL_TRIAL'; coverage?: string; indicators?: Record<string, unknown> } = {}) {
     const uid = (await h.db.selectFrom('users').select('id').where('email', '=', ADMIN).executeTakeFirstOrThrow()).id;
     const v = await h.db.selectFrom('plot_versions').select(['geometry_hash', 'geometry_type']).where('id', '=', versionId).executeTakeFirstOrThrow();
     const synthetic = over.synthetic ?? false;
@@ -36,7 +36,7 @@ describeDb('SAT-07 F1 suficiencia de evidencia satelital', () => {
     } as never).execute();
     const res = randomUUID();
     await sql`INSERT INTO satellite_results (id, organization_id, job_id, provider_code, is_synthetic, method, coverage_status, coverage_note, limitations, indicators)
-      VALUES (${res}, ${orgA}, ${job}, ${synthetic ? 'FIXTURE_SYNTHETIC' : 'WHISP'}, ${synthetic}, 'metodo de prueba', 'UNKNOWN', 'El proveedor no declara cobertura.', 'Resultado de prueba SAT-07.', '{}'::jsonb)`.execute(h.db);
+      VALUES (${res}, ${orgA}, ${job}, ${synthetic ? 'FIXTURE_SYNTHETIC' : 'WHISP'}, ${synthetic}, 'metodo de prueba', ${over.coverage ?? 'UNKNOWN'}, 'El proveedor no declara cobertura.', 'Resultado de prueba SAT-07.', ${JSON.stringify(over.indicators ?? {})}::jsonb)`.execute(h.db);
     return res;
   }
   const assess = (res: string, who: string, body: Record<string, unknown> = {}, org = orgA) =>
@@ -71,6 +71,25 @@ describeDb('SAT-07 F1 suficiencia de evidencia satelital', () => {
     const l = await list();
     expect(l.assessments.find((a: { id: string }) => a.id === r.body.assessment.id)).toMatchObject({ current: true, stale: false, superseded: false });
     expect(l.can_assess).toBe(true);
+  });
+
+  it('una señal desfavorable del proveedor exige reconocerla y justificarla para declarar «Suficiente» (hallazgo 2026-12-30)', async () => {
+    const res = await resultado({ indicators: { risk_pcrop: 'more_info_needed', risk_acrop: 'low' } });
+    // Sin reconocer la señal: rechazado, con la señal leída tal cual del proveedor.
+    const r1 = await assess(res, E1).expect(422);
+    expect(r1.body.error.code).toBe('PROVIDER_SIGNAL_NOT_ACKNOWLEDGED');
+    expect(JSON.stringify(r1.body.error.details)).toMatch(/more_info_needed/);
+    // Reconocida pero con un motivo demasiado corto: rechazado.
+    expect((await assess(res, E1, { acknowledge_provider_signal: true, reason: 'Vale así.' }).expect(422)).body.error.code).toBe('PROVIDER_SIGNAL_NOT_ACKNOWLEDGED');
+    // «Insuficiente» nunca necesita reconocimiento.
+    const res2 = await resultado({ coverage: 'PARTIAL', indicators: { risk_pcrop: 'low' } });
+    await assess(res2, E1, { sufficiency: 'INSUFFICIENT', reason: 'Faltan datasets.' }).expect(201);
+    // Reconocida y justificada: se registra y queda auditada la señal reconocida.
+    const ok = await assess(res, E1, { acknowledge_provider_signal: true, reason: 'Visita de campo del 12/12 con fotos georreferenciadas: cacao bajo sombra, sin tala.' }).expect(201);
+    const audit = await h.db.selectFrom('audit_logs').select('after').where('entity_id', '=', ok.body.assessment.id).executeTakeFirstOrThrow();
+    expect(audit.after).toMatchObject({ provider_signal_acknowledged: true });
+    // Sin señal (risk_pcrop «low», cobertura desconocida) no cambia nada respecto de antes.
+    await assess(await resultado({ indicators: { risk_pcrop: 'low' } }), E1).expect(201);
   });
 
   it('la ficha satelital de la parcela expone el identificador del resultado que se evalúa', async () => {

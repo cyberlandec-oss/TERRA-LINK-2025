@@ -382,10 +382,27 @@ export class ShipmentsService {
 
   async preflight(user: AuthUser, orgId: string, id: string) {
     const ctx = await this.ctx(user, orgId, 'shipment:read', false);
-    const s = await this.db.selectFrom('shipments').select('id').where('organization_id', '=', orgId).where('id', '=', id).executeTakeFirst();
+    const s = await this.db.selectFrom('shipments').select(['id', 'status', 'dispatch_at']).where('organization_id', '=', orgId).where('id', '=', id).executeTakeFirst();
     if (!s) throw notFound('El embarque no existe en tu organización.');
+    // Hallazgo 2026-12-30: un embarque DESPACHADO ya no se re-evalúa «en vivo» (la reserva se consumió y el estado cambió,
+    // así que todo saldría bloqueado y confundía). Se devuelve la evaluación que el servidor GUARDÓ en la misma
+    // transacción del despacho (gate_evaluations), que es la que lo permitió.
+    if (s.status === 'DISPATCHED') {
+      const g = await this.db.selectFrom('gate_evaluations').select(['result', 'evaluated_at', 'allowed'])
+        .where('organization_id', '=', orgId).where('entity_type', '=', 'shipment').where('entity_id', '=', id).where('allowed', '=', true)
+        .orderBy('evaluated_at', 'desc').executeTakeFirst();
+      if (g) {
+        const r = (typeof g.result === 'string' ? JSON.parse(g.result) : g.result) as { checks: Array<{ code: string; subject: string | null; status: 'OK' | 'BLOCKED' }> };
+        return {
+          allowed: true, mode: 'AT_DISPATCH' as const, evaluated_at: g.evaluated_at,
+          checks: r.checks.map((c) => ({ ...c, label: CHECK_LABEL[c.code] ?? c.code, message: c.status === 'OK' ? 'Cumplida al despachar.' : 'No cumplida al despachar.' })),
+          gate: null, export_documents: await this.exportDocumentsSummary(this.db, orgId, id),
+          note: 'Comprobaciones tal como se evaluaron en el momento del despacho. Un paquete de diligencia exportado no es una DDS presentada.',
+        };
+      }
+    }
     const p = await this.preflightChecks(this.db, ctx, id);
-    return { allowed: p.allowed, checks: p.checks, gate: { transition: p.gate.transition, release: p.gate.release, allowed: p.gate.allowed, blocking: p.gate.blocking },
+    return { allowed: p.allowed, mode: 'LIVE' as const, evaluated_at: new Date(), checks: p.checks, gate: { transition: p.gate.transition, release: p.gate.release, allowed: p.gate.allowed, blocking: p.gate.blocking },
       export_documents: await this.exportDocumentsSummary(this.db, orgId, id),
       note: 'Despachar exige todas las comprobaciones. Un paquete de diligencia exportado no es una DDS presentada; READY indica preparación interna.' };
   }

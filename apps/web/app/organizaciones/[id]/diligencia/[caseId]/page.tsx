@@ -35,7 +35,8 @@ interface Snapshot {
   submission: { status: string; note: string }; exports: Exp[];
   actions: { start_review: boolean; return: boolean; approve: boolean; approve_blocked_reason: string | null; export_internal: boolean; export_package: boolean; export_package_blocked_reason: string | null };
 }
-interface DdCase { id: string; case_number: string; subject: { code: string; id: string }; scope_note: string; created_by: string; latest: Snapshot | null; history: Array<{ id: string; snapshot_number: number; readiness_label: string; captured_at: string; content_hash: string }>; actions: { snapshot: boolean } }
+interface DdCase { id: string; case_number: string; subject: { code: string; id: string }; scope_note: string; created_by: string; latest: Snapshot | null;
+  dispatches?: Array<{ shipment_id: string; shipment_code: string; dispatch_at: string; snapshot_number: number }>; history: Array<{ id: string; snapshot_number: number; readiness_label: string; captured_at: string; content_hash: string }>; actions: { snapshot: boolean } }
 
 // Declarado / desconocido / sin declarar: tres cosas distintas. La fecha de entrega o de recepción nunca sustituye a la cosecha, ni la organización al país de producción.
 const cosechaDe = (h?: { precision: string; start: string | null; end: string | null; correction_number: number }) => {
@@ -111,6 +112,19 @@ export default function DdCasePage() {
       <Breadcrumb items={[...crumbs, { label: d.case_number }]} />
       <PageHeader title={`Expediente ${d.case_number}`} meta={<>Lote {d.subject.code} · {s ? <StatusBadge tone={READINESS_TONE[s.readiness.effective]}>{s.readiness.label}</StatusBadge> : 'Sin instantánea'}</>} />
       <Alert tone="info">Preparación interna y paquete generado no son una DDS. <strong>La DDS la presenta el operador de la UE</strong> (normalmente el importador) en su propio sistema, con el paquete y el GeoJSON que se descargan aquí; Terra Link no presenta DDS.</Alert>
+      {d.dispatches && d.dispatches.length > 0 && (
+        <Alert tone="valid" title="Lote despachado con un expediente aprobado">
+          {d.dispatches.map((x) => (
+            <p key={x.shipment_id}>
+              Despachado en <Link href={`/organizaciones/${orgId}/embarques/${x.shipment_id}`}>{x.shipment_code}</Link> el {new Date(x.dispatch_at).toLocaleString('es-EC')},
+              acreditado con la <strong>instantánea {x.snapshot_number}</strong> (lista y aprobada).
+            </p>
+          ))}
+          {s && d.dispatches.every((x) => x.snapshot_number !== s.snapshot_number) && (
+            <p>La instantánea {s.snapshot_number} se capturó después del despacho y refleja el estado actual del lote (por ejemplo, sin existencias): no cambia lo ya despachado.</p>
+          )}
+        </Alert>
+      )}
       {notice && <Alert tone="valid">{notice}</Alert>}
       {actionError && <><ErrorPanel error={actionError} /><ErrorDetails details={actionError.body.details} /></>}
       <section className="card" aria-labelledby="dd-data">

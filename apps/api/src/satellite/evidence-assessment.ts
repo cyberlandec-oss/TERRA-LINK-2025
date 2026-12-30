@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Inject, Injectable, Param, ParseUUIDPipe, Post, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
-import { IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
+import { IsBoolean, IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
 import { randomUUID } from 'crypto';
 import { DB } from '../db/database';
 import type { Kysely } from 'kysely';
@@ -39,6 +39,26 @@ export class AssessEvidenceDto {
   @IsOptional()
   @IsUUID()
   supersedes_id?: string;
+
+  @ApiPropertyOptional({ description: 'Obligatorio (true) para declarar SUFFICIENT cuando el proveedor emitió una señal desfavorable (p. ej. risk_pcrop distinto de «low» o cobertura parcial): quien evalúa reconoce esa señal y la justifica (motivo ≥ 30 caracteres).' })
+  @IsOptional()
+  @IsBoolean()
+  acknowledge_provider_signal?: boolean;
+}
+
+/**
+ * Hallazgo 2026-12-30: se podía declarar «Suficiente» sin advertir que el propio proveedor pedía más información. Las señales se
+ * LEEN tal como el proveedor las entregó (sin reinterpretarlas): columna de riesgo para cultivo perenne (cacao) distinta de «low»,
+ * o cobertura declarada parcial / sin cobertura. No se bloquea la decisión humana; se exige reconocerla y justificarla.
+ */
+export function providerSignals(coverage: string, indicators: unknown): string[] {
+  const out: string[] = [];
+  const ind = indicators && typeof indicators === 'object' ? indicators as Record<string, unknown> : {};
+  const pcrop = ind.risk_pcrop;
+  if (typeof pcrop === 'string' && pcrop.trim() && pcrop.trim().toLowerCase() !== 'low') out.push(`El proveedor indica risk_pcrop = «${pcrop}» (no «low») para cultivo perenne.`);
+  if (coverage === 'PARTIAL') out.push('El proveedor declara un análisis parcial (datasets no disponibles).');
+  if (coverage === 'NOT_COVERED') out.push('El proveedor declara que el área no está cubierta.');
+  return out;
 }
 
 @Injectable()
@@ -80,7 +100,7 @@ export class EvidenceAssessmentService {
     }
 
     const res = await this.db.selectFrom('satellite_results as r').innerJoin('satellite_jobs as j', (j) => j.onRef('j.organization_id', '=', 'r.organization_id').onRef('j.id', '=', 'r.job_id'))
-      .select(['r.id', 'r.is_synthetic', 'r.coverage_status', 'j.plot_id', 'j.plot_version_id', 'j.geometry_hash', 'j.requested_by', 'j.scope'])
+      .select(['r.id', 'r.is_synthetic', 'r.coverage_status', 'r.indicators', 'j.plot_id', 'j.plot_version_id', 'j.geometry_hash', 'j.requested_by', 'j.scope'])
       .where('r.organization_id', '=', orgId).where('r.id', '=', resultId).executeTakeFirst();
     if (!res) throw notFound();
     // La parcela debe ser visible para quien evalúa (alcance); el UUID no concede acceso.
@@ -91,6 +111,12 @@ export class EvidenceAssessmentService {
     const latest = await this.latestFor(resultId, orgId);
     if (latest && dto.supersedes_id !== latest.id) throw conflict('ASSESSMENT_SUPERSEDES_REQUIRED', 'Este resultado ya tiene una evaluación vigente; indica cuál corriges con supersedes_id.');
     if (!latest && dto.supersedes_id) throw new AppError(422, 'ASSESSMENT_SUPERSEDES_INVALID', 'No hay evaluación previa que corregir.');
+
+    const signals = providerSignals(res.coverage_status, res.indicators);
+    if (dto.sufficiency === 'SUFFICIENT' && signals.length > 0 && (dto.acknowledge_provider_signal !== true || dto.reason.trim().length < 30)) {
+      throw new AppError(422, 'PROVIDER_SIGNAL_NOT_ACKNOWLEDGED', 'El proveedor emitió una señal desfavorable: para declarar la evidencia suficiente debes reconocerla y justificar con al menos 30 caracteres por qué basta.',
+        signals.map((m) => ({ field: 'acknowledge_provider_signal', reason: m })));
+    }
 
     // F4: la cobertura CALCULADA se fija al evaluar, con las extensiones verificadas vigentes en ese momento (NOT_COMPUTABLE si no hay base). Informa; no decide.
     const calc = await computeForResult(this.db, orgId, resultId);
@@ -103,7 +129,7 @@ export class EvidenceAssessmentService {
       }).execute();
       await this.audit.record(trx, {
         organizationId: orgId, actorUserId: user.id, action: 'satellite.evidence_assessed', entityType: 'satellite_evidence_assessment', entityId: id, requestId, result: 'SUCCESS',
-        reason: dto.reason.trim(), after: { result_id: resultId, sufficiency: dto.sufficiency, declared_coverage: res.coverage_status, computed_coverage: calc.computed_coverage, supersedes_id: dto.supersedes_id ?? null },
+        reason: dto.reason.trim(), after: { result_id: resultId, sufficiency: dto.sufficiency, declared_coverage: res.coverage_status, computed_coverage: calc.computed_coverage, supersedes_id: dto.supersedes_id ?? null, provider_signals: signals, provider_signal_acknowledged: signals.length > 0 && dto.acknowledge_provider_signal === true },
       });
     });
     const row = await this.db.selectFrom('satellite_evidence_assessments').selectAll().where('id', '=', id).executeTakeFirstOrThrow();

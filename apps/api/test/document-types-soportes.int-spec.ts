@@ -45,12 +45,29 @@ describeDb('AJ-03 soportes ambientales, laborales y de derechos de terceros', ()
     // Los tipos de exportación (titular embarque, 0081) tienen su propia prueba; aquí solo se comprueban los tipos de origen.
     const por = Object.fromEntries(r.filter((t) => !t.allowed_owner_types.includes('shipment')).map((t) => [t.code, t]));
     // Más los tipos de la 0082 (organización, BPA/orgánico y permiso ambiental), con su propia prueba en documentos-organizacion.
-    expect(Object.keys(por).sort()).toEqual(['DELIVERY_SUPPORT', 'ENVIRONMENTAL_PERMIT', 'ENVIRONMENTAL_SUPPORT', 'FIELD_EVIDENCE', 'FIELD_PHOTO', 'GOOD_PRACTICES_CERT', 'LABOR_SUPPORT', 'LAND_TENURE', 'ORG_AGROCALIDAD_REGISTRY', 'ORG_IESS_COMPLIANCE', 'ORG_RUC', 'ORG_SURO_REGISTRY', 'ORG_TAX_COMPLIANCE', 'THIRD_PARTY_RIGHTS_SUPPORT']);
+    expect(Object.keys(por).sort()).toEqual(['DELIVERY_SUPPORT', 'ENVIRONMENTAL_PERMIT', 'ENVIRONMENTAL_SUPPORT', 'FIELD_EVIDENCE', 'FIELD_PHOTO', 'GOOD_PRACTICES_CERT', 'LABOR_SUPPORT', 'LAND_TENURE', 'ORG_AGROCALIDAD_REGISTRY', 'ORG_IESS_COMPLIANCE', 'ORG_RUC', 'ORG_SURO_REGISTRY', 'ORG_TAX_COMPLIANCE', 'PRODUCER_IDENTITY', 'PRODUCER_SWORN_STATEMENT', 'PRODUCER_TAX_REGISTRY', 'THIRD_PARTY_RIGHTS_SUPPORT']);
     expect(por.ENVIRONMENTAL_SUPPORT).toMatchObject({ classification: 'OPERATIONAL', allowed_owner_types: ['plot', 'producer'] });
     expect(por.LABOR_SUPPORT).toMatchObject({ classification: 'PERSONAL_DATA' });
     expect(por.THIRD_PARTY_RIGHTS_SUPPORT).toMatchObject({ classification: 'PERSONAL_DATA' });
     expect(por.LAND_TENURE.classification).toBe('PERSONAL_DATA');            // sin cambios
     expect(por.FIELD_EVIDENCE.classification).toBe('OPERATIONAL');           // sin cambios
+  });
+
+  it('identificación del productor (0102): tres tipos de datos personales, solo con titular productor, visibles en su ficha', async () => {
+    const r = (await http().get(`${base}/${org}/document-types`).set(as('admin@test.local')).expect(200)).body.types as Array<{ code: string; classification: string; allowed_owner_types: string[] }>;
+    for (const code of ['PRODUCER_IDENTITY', 'PRODUCER_TAX_REGISTRY', 'PRODUCER_SWORN_STATEMENT']) {
+      expect(r.find((t) => t.code === code)).toMatchObject({ classification: 'PERSONAL_DATA', allowed_owner_types: ['producer'] });
+    }
+    const antes = await conteos();
+    const d = (await upload('admin@test.local', 'PRODUCER_IDENTITY', 'producer', pOwn, 'Cédula (sintética)').expect(201)).body.document;
+    expect(d).toMatchObject({ document_type: 'PRODUCER_IDENTITY', owner_type: 'producer', owner_id: pOwn });
+    expect(d.versions[0].review).toBeNull();                                // subir no aprueba
+    await upload('admin@test.local', 'PRODUCER_TAX_REGISTRY', 'plot', plotOwn).expect(422);   // titular que no corresponde
+    // Datos personales: el Productor vinculado ve metadatos, no el contenido; la administración sí lo ve.
+    const lista = (await http().get(`${base}/${org}/documents?owner_type=producer&owner_id=${pOwn}&document_type=PRODUCER_IDENTITY`).set(as('productor@test.local')).expect(200)).body;
+    expect(lista[0].content_access).toBe('RESTRICTED');
+    await http().get(`${base}/${org}/documents/${d.id}/versions/${d.versions[0].id}/content`).set(as('admin@test.local')).expect(200);
+    expect(await conteos()).toEqual(antes);                                 // no mueve riesgo, expediente ni revisiones
   });
 
   it('el Productor vinculado aporta cada tipo a SU parcela: queda recibido, sin revisión y sin ninguna aprobación automática', async () => {

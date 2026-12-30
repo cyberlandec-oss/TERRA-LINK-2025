@@ -1,5 +1,5 @@
-import { Body, Controller, Get, Inject, Injectable, Param, ParseUUIDPipe, Post, Put, Req } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, Inject, Injectable, Param, ParseUUIDPipe, Post, Put, Query, Req } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { IsIn, IsOptional, IsString, IsUUID, Length } from 'class-validator';
 import { randomUUID } from 'crypto';
 import { sql, type Kysely } from 'kysely';
@@ -273,10 +273,20 @@ export class LegalProfileService {
     await this.plots.load(this.db, ctx, dto.plot_id, 'read');
     const perfil = await listaLegalDeOrganizacion(this.db, orgId);
     if (!perfil) throw new AppError(422, 'LEGAL_PROFILE_NOT_ADOPTED', 'La organización no ha adoptado ningún perfil jurídico.', [{ reason: 'NOT_ADOPTED' }]);
+    // Idempotente por sujeto (hallazgo 2026-12-30): si ya hay una evaluación ABIERTA de esta parcela con el mismo perfil,
+    // se devuelve esa. Antes, cada «Preparar» creaba otra vacía y, como cuenta la más reciente, borraba en la práctica
+    // lo ya revisado. Con otro perfil (versión nueva o lista propia) sí corresponde una evaluación nueva.
+    // Dos «Preparar» simultáneos se ordenan con un candado transaccional por parcela (no hay índice único: los datos
+    // históricos pueden tener varias abiertas y no se borran).
     const reglas = await this.db.selectFrom('legal_profile_rules').select(['code']).where('version', '=', perfil.version).execute();
-
-    const id = randomUUID();
-    await this.db.transaction().execute(async (trx) => {
+    const resultado = await this.db.transaction().execute(async (trx) => {
+      await sql`SELECT pg_advisory_xact_lock(hashtextextended(${'legal_assessment:' + orgId + ':' + dto.plot_id}, 0))`.execute(trx);
+      const abierta = await trx.selectFrom('legal_assessments').select(['id'])
+        .where('organization_id', '=', orgId).where('subject_type', '=', 'PLOT').where('subject_id', '=', dto.plot_id)
+        .where('version', '=', perfil.version).where('status', '=', 'OPEN')
+        .orderBy('created_at', 'desc').executeTakeFirst();
+      if (abierta) return { id: abierta.id, reused: true };
+      const id = randomUUID();
       await trx.insertInto('legal_assessments').values({
         id, organization_id: orgId, subject_type: 'PLOT', subject_id: dto.plot_id,
         version: perfil.version, status: 'OPEN', created_by: user.id, operation_id: dto.operation_id,
@@ -292,8 +302,22 @@ export class LegalProfileService {
         entityType: 'legal_assessment', entityId: id, requestId, result: 'SUCCESS',
         after: { version: perfil.version, plot_id: dto.plot_id, items: reglas.length },
       });
+      return { id, reused: false };
     });
-    return this.ver(user, orgId, id);
+    return { ...(await this.ver(user, orgId, resultado.id)), reused: resultado.reused };
+  }
+
+  /** Evaluaciones de una parcela, la más reciente primero (la que cuenta para el expediente). Alcance por recurso. */
+  async listarPorParcela(user: AuthUser, orgId: string, plotId: string) {
+    const ctx = await this.ctx(user, orgId, 'dd:read', false);
+    await this.plots.load(this.db, ctx, plotId, 'read');
+    const filas = await this.db.selectFrom('legal_assessments as a')
+      .select(['a.id', 'a.version', 'a.status', 'a.created_at',
+        sql<number>`(SELECT count(*)::int FROM legal_assessment_items i WHERE i.assessment_id = a.id AND i.organization_id = a.organization_id)`.as('items'),
+        sql<number>`(SELECT count(*)::int FROM legal_assessment_items i WHERE i.assessment_id = a.id AND i.organization_id = a.organization_id AND i.result IN ('SATISFIED','NOT_APPLICABLE'))`.as('resolved')])
+      .where('a.organization_id', '=', orgId).where('a.subject_type', '=', 'PLOT').where('a.subject_id', '=', plotId)
+      .orderBy('a.created_at', 'desc').limit(20).execute();
+    return { items: filas.map((f, i) => ({ ...f, current: i === 0 })), note: 'Para el expediente cuenta la evaluación más reciente de cada parcela.' };
   }
 
   async ver(user: AuthUser, orgId: string, id: string) {
@@ -473,9 +497,16 @@ export class LegalAssessmentsController {
   constructor(private readonly service: LegalProfileService) {}
 
   @Post()
-  @ApiOperation({ summary: 'Preparar la evaluación legal de una parcela', description: 'Requiere `dd:manage`. Crea un ítem por regla candidata, en aplicabilidad DESCONOCIDA y resultado NO EVALUABLE.' })
+  @ApiOperation({ summary: 'Preparar la evaluación legal de una parcela', description: 'Requiere `dd:manage`. Crea un ítem por regla candidata, en aplicabilidad DESCONOCIDA y resultado NO EVALUABLE. Si ya hay una evaluación ABIERTA de la parcela con el mismo perfil, la devuelve (`reused: true`).' })
   preparar(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Body() dto: PrepararDto, @Req() req: AuthedRequest) {
     return this.service.preparar(u, o, dto, req.requestId);
+  }
+
+  @Get()
+  @ApiOperation({ summary: 'Evaluaciones legales de una parcela', description: 'Requiere `dd:read` y alcance sobre la parcela. La primera (más reciente) es la que cuenta.' })
+  @ApiQuery({ name: 'plot_id', required: true })
+  listar(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) o: string, @Query('plot_id', ParseUUIDPipe) plotId: string) {
+    return this.service.listarPorParcela(u, o, plotId);
   }
 
   @Get(':id')

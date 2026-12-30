@@ -115,6 +115,8 @@ a:hover { color: var(--tl-forest); }
 .tl-page-header .meta { color: var(--tl-text-secondary); font-size: 14px; display: flex; flex-wrap: wrap; gap: var(--tl-space-2); align-items: center; }
 .card { background: var(--tl-surface); border: 1px solid var(--tl-border-subtle); border-radius: var(--tl-radius-md); padding: var(--tl-space-5); margin-bottom: var(--tl-space-4); }
 .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--tl-space-4); }
+.grid-3 > .span-2 { grid-column: span 2; }
+.grid-3 > .span-3 { grid-column: 1 / -1; }
 .sketch { margin: 0; }
 .capture { margin-top: var(--tl-space-5); }
 .capture-review { margin-top: var(--tl-space-3); background: var(--tl-surface-subtle); }
@@ -230,6 +232,7 @@ ul.plain > li:last-child { border-bottom: 0; }
   .tl-content { padding: var(--tl-space-4); }
   .card { padding: var(--tl-space-4); }
   .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  .grid-3 > .span-2, .grid-3 > .span-3 { grid-column: auto; }
   dl.props { grid-template-columns: 1fr; }
   h1 { font-size: 24px; }
 }

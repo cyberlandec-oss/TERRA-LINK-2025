@@ -281,7 +281,7 @@ export function SatelliteAnalysis({ orgId, plotId }: { orgId: string; plotId: st
         </div>
       )}
       {j.result && <ResultadoDelAnalisis j={j as Job & { result: Result }} busy={busy} onDownload={(id) => void descargar(id)} onDownloadCsv={(id) => void descargarCsv(id)} />}
-      {j.result?.id && !j.result.is_synthetic && !j.is_ensayo && <SuficienciaEvidencia orgId={orgId} plotId={plotId} resultId={j.result.id} declared={j.result.coverage.status} />}
+      {j.result?.id && !j.result.is_synthetic && !j.is_ensayo && <SuficienciaEvidencia orgId={orgId} plotId={plotId} resultId={j.result.id} declared={j.result.coverage.status} indicators={j.result.indicators ?? null} />}
       {j.status === 'FAILED' && (
         <div className="error" role="alert">
           <p className="alert-title">{t('El análisis no produjo resultado.')}</p>
