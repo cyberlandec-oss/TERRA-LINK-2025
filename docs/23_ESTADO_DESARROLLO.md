@@ -4,7 +4,7 @@
 - **Origen.** Al grabar el video didáctico, el RUC y la declaración juramentada de la productora de ejemplo heredaron la fecha de vencimiento de la cédula: tras registrar un documento, el formulario conservaba tipo, título, emisor y fechas.
 - **Corrección.** `lib/document-upload.tsx` vacía tipo, título, emisor, fechas y archivo tras un registro exitoso (el titular fijo de la ficha se conserva). En la ficha del productor, el motivo de la baja o reactivación tiene etiqueta propia («Motivo de la baja (queda en el historial)»), distinta del responsable asignado.
 - **Pruebas dirigidas.** `documentos-organizacion.spec.ts` comprueba el formulario vacío y el botón deshabilitado tras subir; `productores.spec.ts` actualizado; 27/27 con legalidad-soportes y mi-finca.
-- **Validación.** `1e96d25` **APROBADA** (`validation-results/2026-12-30T16-39-38-347Z`; API 1423, web 39, mcp 20, E2E completo).
+- **Validación.** `1e96d25` **APROBADA** (`validation-results/2026-12-30T16-39-38-347Z`; API 1423, web 39, mcp 20, E2E 292).
 - **Despliegue local comprobado.** Web reconstruida con `.env` y reiniciada. En el navegador, tras subir un documento ficticio de la organización («Verificación H7: formulario se limpia (ejemplo)»), título, vencimiento y tipo quedaron vacíos y el botón deshabilitado; la etiqueta del motivo de la baja se muestra correctamente.
 - **Datos de ejemplo.** Los dos documentos afectados se corrigen con versiones nuevas, sin vencimiento heredado (toma `d03b-correccion` del video); las versiones anteriores se conservan.
 
