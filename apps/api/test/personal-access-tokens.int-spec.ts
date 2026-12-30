@@ -216,7 +216,8 @@ describeDb('A-11 tokens personales de acceso (solo lectura, PostgreSQL real)', (
     const publicas = alcanzadas.filter((c) => !ALCANZABLES.has(c));
     expect(anomalas).toEqual([]);
     expect([...ALCANZABLES].filter((c) => !alcanzadas.includes(c))).toEqual([]);
-    expect(publicas.every((c) => /^(get|post) \/(health|version|operations\/alerts|api\/v1\/(auth|invitations|public-references|catalog|provisioning\/demo-trials)|\.well-known\/oauth-|oauth\/)/.test(c))).toBe(true);
+    // D-64: `get /api/v1/public/passports/{token}` es pública por diseño (página del consumidor; solo contenido publicado por las dos partes).
+    expect(publicas.filter((c) => !/^(get|post) \/(health|version|operations\/alerts|api\/v1\/(auth|invitations|public-references|catalog|provisioning\/demo-trials|public\/passports\/\{token\}$)|\.well-known\/oauth-|oauth\/)/.test(c))).toEqual([]);
     expect(alcanzadas.filter((c) => !c.startsWith('get ') && ALCANZABLES.has(c))).toEqual([]);
   }, 300_000);
 });
